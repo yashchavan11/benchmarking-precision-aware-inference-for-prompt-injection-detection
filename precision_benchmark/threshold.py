@@ -50,6 +50,8 @@ def from_run(run_path, expected_sha256):
     artifacts.require(run.get("data_role") == "eligible_validation" and run.get("precision") == "fp32"
                       and run.get("status") == "complete", "Only complete FP32 validation runs may select thresholds")
     artifacts.require(run.get("threshold_rule") == RULE, "Run must bind the predeclared selection rule")
+    from .benchmark import validate_run
+    validate_run(run_path, expected_sha256)
     provenance = {"run": expected_sha256}
     examples = artifacts.read_rows(artifacts.checked_file(run_path.parent, run.get("examples"), provenance))
     predictions = artifacts.read_rows(artifacts.checked_file(run_path.parent, run.get("predictions"), provenance))

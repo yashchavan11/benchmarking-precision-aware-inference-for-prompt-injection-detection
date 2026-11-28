@@ -409,3 +409,14 @@ before commit. The plan command requires a real scientific approval reference, a
 requires a review reference plus recomputation from a complete FP32 validation run. No such
 real run/freeze is created in this session. Parsing the original test JSON necessarily reads
 its containing bytes, but only selected Test-A rows enter records, tokenization or inference.
+
+Commit 4 adds the full-population validation/Test-A runner and compatible report assembly.
+It reuses verified native loading, precision checks and original batch-one tokenization;
+no pilot size/constants or old predictions are changed. Saved runs bind original population
+membership, plan/code, assets, actual token schedule and environment. Test-A analysis now
+requires a matching freeze and validated native run artifacts, and reports paired intervals.
+An end-to-end synthetic test exercises validation -> selection -> freeze -> three Test-A
+runs -> report, spies against Test-B prompts, and verifies failure markers and hash rejection.
+Full suite at this boundary: 150 tests, 149 passed, one optional-dependency skip. Native GPU
+execution is still unperformed. Shreyas identified Yash as the runtime owner; exact connection
+access remains unavailable, so a runnable handoff will accompany the implementation.

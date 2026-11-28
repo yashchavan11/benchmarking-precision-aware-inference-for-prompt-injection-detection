@@ -73,8 +73,15 @@ def load_comparison(path):
     require(type(manifest.get("schema_version")) is int and manifest["schema_version"] == 1,
             "schema_version must be 1")
     role = manifest.get("data_role")
-    # shortcut: development only; enable held-out analysis after the P1-C freeze and uncertainty checks.
-    require(role in ("synthetic", "eligible_training", "eligible_validation"),
+    frozen = None
+    if role == "test_a":
+        from .study import load_freeze
+        frozen_path = checked_file(path.parent, manifest.get("freeze"), {})
+        frozen = load_freeze(frozen_path, manifest["freeze"]["sha256"], manifest.get("plan_sha256"))
+        require(manifest.get("threshold") == frozen["threshold"]
+                and manifest.get("threshold_source") == "freeze:sha256:" + manifest["freeze"]["sha256"],
+                "Comparison threshold differs from freeze")
+    require(role in ("synthetic", "eligible_training", "eligible_validation", "test_a"),
             "only synthetic or eligible development data is supported; held-out evaluation is not enabled")
     text(manifest.get("population_id"), "population_id")
     threshold = probability(manifest.get("threshold"), "threshold")
@@ -99,6 +106,11 @@ def load_comparison(path):
     for entry in run_entries:
         run_path = checked_file(path.parent, entry, provenance)
         run = read_json(run_path)
+        if frozen is not None:
+            from .benchmark import validate_run
+            _, registered_examples = validate_run(run_path, entry["sha256"])
+            require(registered_examples == examples and run.get("plan_sha256") == manifest.get("plan_sha256"),
+                    "Comparison examples/plan differ from registered run")
         precision = run.get("precision")
         require(isinstance(precision, str) and precision in PRECISIONS and precision not in runs,
                 "each precision must occur exactly once: fp32, fp16, int8")

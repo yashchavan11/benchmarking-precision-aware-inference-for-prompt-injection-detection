@@ -38,7 +38,7 @@ def analyze(path):
         if precision != "fp32":
             paired[precision], rows = compare(examples, predictions["fp32"], scores, threshold)
             errors.extend({"precision": precision, **row} for row in rows)
-    return {"schema_version": 1, "data_role": manifest["data_role"],
+    result = {"schema_version": 1, "data_role": manifest["data_role"],
             "population_id": manifest["population_id"], "threshold": threshold,
             "threshold_source": manifest["threshold_source"], "runs": runs,
             "source_sha256": provenance,
@@ -49,6 +49,12 @@ def analyze(path):
                             "Runtime and memory are unmeasured by this offline evaluator.",
                             "Metadata consistency does not independently verify assets, labels, eligibility, or effective precision.",
                             "Undefined metrics are null (JSON), empty (CSV), or N/A (Markdown)."]}
+
+    if manifest["data_role"] == "test_a":
+        from .uncertainty import paired_intervals
+        result["uncertainty"] = paired_intervals(examples, predictions, threshold)
+        result["limitations"][0] = "Frozen Test-A subset of the official test split; pointwise group-bootstrap intervals."
+    return result
 
 
 def display(value):
@@ -67,9 +73,11 @@ def markdown_table(fields, rows):
 
 def render_report(result):
     synthetic = result["data_role"] == "synthetic"
-    lines = ["# Precision comparison: " + ("SYNTHETIC DEMONSTRATION" if synthetic else "PRELIMINARY DEVELOPMENT"),
+    heldout = result["data_role"] == "test_a"
+    lines = ["# Precision comparison: " + ("SYNTHETIC DEMONSTRATION" if synthetic else "FROZEN TEST-A" if heldout else "PRELIMINARY DEVELOPMENT"),
              "", "These values are invented test fixtures, not model results." if synthetic else
-             "These are development observations, not held-out benchmark results.", "",
+             ("Frozen Part 1 comparison on the designated Test-A subset of PromptShield official test." if heldout else
+              "These are development observations, not held-out benchmark results."), "",
              f"Population: {display(result['population_id'])}; role: {display(result['data_role'])}.",
              f"Shared threshold: {result['threshold']}; positive when score >= threshold.",
              f"Threshold source: {display(result['threshold_source'])}.", "",
@@ -94,6 +102,14 @@ def render_report(result):
              "results.json records complete run metadata and SHA-256 hashes of inputs and analysis source.",
              "", "## Limitations", ""]
     lines.extend("- " + limitation for limitation in result["limitations"])
+    if "uncertainty" in result:
+        u = result["uncertainty"]
+        lines += ["", "## Paired uncertainty", "",
+                  f"{u['confidence']:.0%} pointwise percentile intervals, {u['replicates']} paired class-stratified exact-group draws, seed {u['seed']}.",
+                  "Candidate minus FP32 in percentage points.", "",
+                  markdown_table(("precision", "metric", "estimate_pp", "lower_pp", "upper_pp", "valid_replicates"),
+                    [dict(precision=p, metric=m, **v) for p, ms in u["paired_vs_fp32"].items() for m, v in ms.items()])]
+        lines.extend("- " + item for item in u["limitations"])
     return "\n".join(lines) + "\n"
 
 
