@@ -420,3 +420,15 @@ runs -> report, spies against Test-B prompts, and verifies failure markers and h
 Full suite at this boundary: 150 tests, 149 passed, one optional-dependency skip. Native GPU
 execution is still unperformed. Shreyas identified Yash as the runtime owner; exact connection
 access remains unavailable, so a runnable handoff will accompany the implementation.
+
+Commit 5 adds fresh-process profiling workers and matched-trial aggregation. The candidate
+uses a deterministic uniform 128-row validation subset, two complete warm-up passes over
+all measured shapes and six trials per treatment with cyclic rotation. Forward samples
+retain the native synchronized boundary. End-to-end samples include one capped tokenizer
+call, transfers, inference and host-visible score/logits. Sustained throughput uses a
+continuous wall window including loop/validation overhead, excluding loading and file I/O.
+Each result retains individual requests, warm-up shapes, trial identities, environment,
+precision evidence and allocated/reserved peaks. Aggregation rejects absent/duplicate trials,
+changed boundaries, unmatched inputs/devices, invalid timings and overlapping/wrong-order
+trial timestamps. Synthetic worker/aggregation tests passed; no real GPU timing is claimed.
+Full suite: 153 tests, 152 passed, one optional-dependency skip.

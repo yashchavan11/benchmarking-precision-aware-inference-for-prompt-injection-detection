@@ -392,6 +392,9 @@ class TorchRunner:
                 "flags": self.flags(), "score_conversion": "torch.softmax(logits.float(), dim=-1)[0,1]",
                 "computation_limits": "Tensor/module storage and executed output evidence; not a claim that every internal operation uses the named dtype"}
 
+    def synchronize(self):
+        self.torch.cuda.synchronize(self.device)
+
     def start_measurement(self):
         self.torch.cuda.synchronize(self.device)
         self.torch.cuda.reset_peak_memory_stats(self.device)
