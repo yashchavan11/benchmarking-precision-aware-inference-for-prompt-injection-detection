@@ -436,3 +436,16 @@ memory observations with explicit warmup/boundaries. One pass and fixed treatmen
 are insufficient for the final profiling comparison; there is no end-to-end throughput,
 repeated-trial uncertainty, total device-memory or speedup claim. Larger batching, the
 final threshold/configuration/analysis freeze and held-out execution remain later work.
+
+
+## Part 1 study execution contracts (D-013)
+
+`study` binds code/settings and registered populations to a plan; a checked FP32 validation
+run produces `threshold` selection and an explicit P1-C freeze. `benchmark` reuses native
+batch-one inference for full validation and frozen Test-A, retaining membership, predictions
+and runtime evidence. `report` accepts this guarded Test-A format and `uncertainty` supplies
+paired whole-group intervals. `profiling` retains fresh-process repeated measurements and
+validates the seeded validation workload. `study_workflow` runs separate validate/profile/
+test-a stages; `scripts/run_part1.sbatch` supplies the existing CUDA runtime. Older pilot
+formats remain supported. All stage destinations must be new; incomplete runs never acquire
+a successful final manifest. See USAGE for commands and V-046 for verification limits.

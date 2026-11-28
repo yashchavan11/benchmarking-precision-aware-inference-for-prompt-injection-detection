@@ -432,3 +432,13 @@ precision evidence and allocated/reserved peaks. Aggregation rejects absent/dupl
 changed boundaries, unmatched inputs/devices, invalid timings and overlapping/wrong-order
 trial timestamps. Synthetic worker/aggregation tests passed; no real GPU timing is claimed.
 Full suite: 153 tests, 152 passed, one optional-dependency skip.
+
+
+Commit 6 completes staged subprocess orchestration, Slurm entry point, executable handoff
+and independent scientific review fixes (V-046). Worker failures preserve partial outputs
+and stop dependent execution; Test-A requires an explicit freeze. All 158 local tests ran
+(157 passed, one optional-dependency skip), and shell syntax passed. The independent
+reviewer rechecked both evidence-consistency fixes and 21 targeted tests. No native jobs
+were submitted and no results or phase closure were invented. Shreyas asked whether he
+can run it himself: either teammate can use their own Explorer access and authorized
+shared assets; Yash's login is not required. No teammate messages sent, no push performed.

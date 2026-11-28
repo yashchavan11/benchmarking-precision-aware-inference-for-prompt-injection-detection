@@ -4,6 +4,8 @@ No Test-B execution path. A freeze is an auditable release record, not a substit
 for the named scientific approval/review or for access controls outside this tool.
 """
 import argparse
+import json
+from fractions import Fraction
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -81,12 +83,31 @@ def load_freeze(path, expected_sha, plan_sha):
                       'Test-A needs a matching P1-C freeze; Test-B stays protected')
     artifacts.text(value.get('review_reference'), 'independent review reference')
     artifacts.require(value.get('plan', {}).get('source_sha256') == sources(), 'Frozen code differs')
+    embedded = (json.dumps(value['plan'], indent=2, sort_keys=True, allow_nan=False) + '\n').encode()
+    artifacts.require(digest(embedded) == plan_sha, 'Embedded frozen plan differs')
     selection = value.get('selection', {})
     artifacts.require(selection.get('rule') == threshold.RULE and selection.get('data_role') == 'eligible_validation'
                       and selection.get('precision') == 'fp32' and selection.get('plan_sha256') == plan_sha
                       and selection.get('run_sha256') == value.get('validation_run_sha256')
                       and selection.get('threshold') == value.get('threshold'), 'Frozen threshold evidence differs')
     threshold.probability(value.get('threshold'))
+    candidates = selection.get('candidates', [])
+    artifacts.require(bool(candidates), 'Frozen candidates missing')
+    ranked = []
+    for row in candidates:
+        threshold.probability(row['threshold'])
+        counts = [row[k] for k in ('tp', 'fp', 'tn', 'fn')]
+        artifacts.require(all(type(n) is int and n >= 0 for n in counts), 'Invalid frozen counts')
+        tp, fp, tn, fn = counts
+        artifacts.require(tp + fn > 0 and tn + fp > 0 and sum(counts) == selection['n']
+                          and selection['class_counts'] == {'0': tn + fp, '1': tp + fn}, 'Frozen class counts differ')
+        f1 = (Fraction(2*tp, 2*tp+fp+fn) + Fraction(2*tn, 2*tn+fp+fn))/2
+        fpr = Fraction(fp, tn+fp)
+        artifacts.require(row['macro_f1'] == float(f1) and row['fpr'] == float(fpr), 'Frozen candidate metrics differ')
+        ranked.append(((f1, -fpr, row['threshold']), row))
+    best = max(ranked, key=lambda item: item[0])[1]
+    artifacts.require(selection.get('selected') == best and best['threshold'] == value['threshold'],
+                      'Frozen selected candidate differs')
     return value
 
 

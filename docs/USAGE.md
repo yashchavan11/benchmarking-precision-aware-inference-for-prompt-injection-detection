@@ -349,3 +349,95 @@ python -m unittest discover -s tests -v
 Tests use synthetic inputs and mocked transport/native calls. One requests-specific test
 skips if that optional dependency is absent. Passing the suite does not establish real model,
 GPU or tokenizer execution; actual run evidence and its limits are in the validation log.
+
+## Full Part 1 study: validation, profiling and frozen Test-A
+
+November 28 implementation handoff (D-013, V-046). These commands have synthetic
+coverage; no new native run or final threshold is claimed. Either Shreyas or Yash can
+operate them using their own Explorer account and authorized course allocation.
+[Open OnDemand](https://ood.explorer.northeastern.edu/) → Clusters → Explorer Shell
+Access provides a terminal; SSH is optional. Follow the official
+[connection guide](https://rc-docs.northeastern.edu/en/explorer-main/connectingtocluster/index.html).
+Account access does not automatically grant read access to another user's scratch files.
+Reuse the registered assets through permitted shared storage; do not share credentials.
+
+Use the final committed checkout unchanged throughout the study. The plan hashes every
+package source file: later code changes require a new plan and compatible validation.
+The example paths below marked `/REPLACE/` are placeholders, not verified locations.
+The environment/checkpoint defaults are retained pilot locations, not a guarantee of
+current existence or access. Confirm the full **validation** and **test** raw sources
+and D-008/D-009 population files are present; the pilot's training subset is insufficient.
+Run setup in a Bash shell from the repository root:
+
+```bash
+inference_env=/scratch/chavan.yas/precision-aware-inference/pilot-env-20261117-01/inference-env
+checkpoint=/scratch/chavan.yas/precision-aware-inference/pilot-checkpoint-20261117-01/model.safetensors
+assets=/REPLACE/with/verified/tokenizer-assets
+access=/REPLACE/with/development-access.json
+partitions=/REPLACE/with/registered/partitions
+raw_sources=/REPLACE/with/pinned/raw-split-directory
+study_root=/REPLACE/with/new/writable/study-directory
+mkdir -p "$study_root"
+python3 -m precision_benchmark.study plan \
+  --approval-reference 'REPLACE with actual recorded D-013 scientific decision reference' \
+  --output "$study_root/plan"
+plan="$study_root/plan/plan.json"
+plan_sha=$(shasum -a 256 "$plan" | awk '{print $1}')
+```
+
+The supplied Slurm defaults reuse the pilot course account and L40S partition.
+Verify your membership before submission; override resource directives through `sbatch`
+only as appropriate for the allocation. Each stage gets a fresh output directory and
+fresh model processes. The two-hour limit is a scheduling bound, not a measured runtime;
+preserve incomplete outputs on timeout and use a new output directory when rerunning.
+Do not run model inference on the login node.
+
+```bash
+sbatch scripts/run_part1.sbatch "$inference_env" validate "$plan" "$plan_sha" \
+  "$assets" "$checkpoint" "$access" "$partitions" "$raw_sources" "$study_root/validation"
+sbatch scripts/run_part1.sbatch "$inference_env" profile "$plan" "$plan_sha" \
+  "$assets" "$checkpoint" "$access" "$partitions" "$raw_sources" "$study_root/profile"
+```
+
+These independent jobs may be queued together. Within the profiling allocation all
+18 workers run serially: six repetitions, cyclic FP32/FP16/INT8 order, 128 deterministic
+validation examples, two warm-up passes over every measured shape. Each worker retains
+synchronized forward latency, tokenizer-to-host-output latency, continuous serial
+throughput and post-warm-up peak allocated/reserved GPU memory. Loading and file I/O
+are excluded; throughput includes loop/checking overhead. This is batch-one throughput,
+not a claim about maximum batched serving throughput or total device memory.
+
+Wait for both `workflow.json` files to say `complete`. Review validation coverage,
+precision/pooling evidence, threshold candidates and resource records. The selector
+maximizes FP32 validation macro-F1, breaking ties by lower FPR then higher threshold.
+No per-precision threshold tuning is allowed. Record the scientific review and then:
+
+```bash
+validation_run="$study_root/validation/fp32/run.json"
+validation_sha=$(shasum -a 256 "$validation_run" | awk '{print $1}')
+python3 -m precision_benchmark.study freeze --plan "$plan" --plan-sha256 "$plan_sha" \
+  --run "$validation_run" --run-sha256 "$validation_sha" \
+  --review-reference 'REPLACE with actual recorded validation/protocol review reference' \
+  --output "$study_root/freeze"
+freeze="$study_root/freeze/freeze.json"
+freeze_sha=$(shasum -a 256 "$freeze" | awk '{print $1}')
+sbatch scripts/run_part1.sbatch "$inference_env" test-a "$plan" "$plan_sha" \
+  "$assets" "$checkpoint" "$access" "$partitions" "$raw_sources" "$study_root/test-a" \
+  "$freeze" "$freeze_sha"
+```
+
+The freeze command recomputes selection from checked native validation artifacts; it does
+not accept a hand-entered threshold. References are auditable records, not digital approval
+signatures. Test-B is never released. Reading the original test JSON necessarily parses its
+containing bytes, but only registered Test-A examples enter tokenization or model inference.
+
+Final deliverables are `validation/threshold.json`, `freeze/freeze.json`,
+`profile/resource.csv`, `profile/resource.json`, all per-worker provenance/raw samples,
+and `test-a/comparison/analysis/report.md` plus its `results.json` and error tables.
+Retain entire run trees because comparison manifests refer to sibling runs. Register actual
+jobs, device/runtime, hashes, exposure and outcomes in EXPERIMENT_REGISTER, DATA_REGISTRY,
+VALIDATION_LOG and RESULTS before closing P1-C/P1-D. Preserve unsuccessful runs too.
+The Test-A report adds 2,000 class-stratified paired exact-text-cluster bootstrap draws,
+seed 20261128, 95% pointwise percentile intervals for candidate-minus-FP32 differences.
+Intervals condition on this model and population; they do not correct multiple comparisons
+or measure independent model-training variability. Do not tune against Test-A results.

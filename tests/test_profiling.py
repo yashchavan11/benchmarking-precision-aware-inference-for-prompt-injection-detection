@@ -85,3 +85,12 @@ class ProfilingTests(unittest.TestCase):
         record = InputRecord('synthetic', 'validation', 0, 'a'*64, 'validation 0')
         with self.assertRaisesRegex(ValueError, 'Warmup token'):
             profiling.measure(self.runner('fp32', None, None), None, [record], [('synthetic', [99], [1])], 1)
+
+    def test_consistently_wrong_population_rejected(self):
+        paths = self.trials()
+        for path in paths:
+            trial = profiling.artifacts.read_json(path)
+            trial['examples'][0]['raw_text_sha256'] = 'a'*64
+            write_json(path, trial)
+        with self.assertRaisesRegex(ValueError, 'Registered profiling subset'):
+            profiling.aggregate(paths)

@@ -109,6 +109,12 @@ def run_trial(output, plan_path, plan_sha, assets, checkpoint, access, partition
         for name, value in [('environment.json', environment), ('precision-evidence.json', runner.precision_evidence()),
                             ('synthetic-checks.json', synthetic), ('measurements.json', measurements)]:
             write_json(output/name, value)
+        summary_raw = input_data.checked_bytes(input_data.fixed_path(partitions, 'summary.json'), study.SUMMARY_SHA)
+        (output/'population-summary.json').write_bytes(summary_raw)
+        summary = input_data.parsed(summary_raw)
+        population_file = summary['populations']['eligible_validation']['file']
+        (output/'population.jsonl').write_bytes(input_data.checked_bytes(
+            input_data.fixed_path(partitions, population_file), summary['output_files'][population_file]))
         (output/'plan.json').write_bytes(input_data.checked_bytes(plan_path, plan_sha))
         result = dict(schema_version=1, status='complete', precision=precision, trial=trial,
                       treatment_order=list(order(trial)), data_role='eligible_validation',
@@ -156,6 +162,16 @@ def aggregate(paths):
         boundary = dict(forward=FORWARD, end_to_end=END_TO_END, memory=MEMORY,
                         throughput='Completed requests / measured continuous wall window; includes loop and validation overhead')
         artifacts.require(trial.get('boundaries') == boundary, 'Measurement boundaries differ')
+        summary = input_data.parsed(input_data.checked_bytes(path.parent/'population-summary.json', study.SUMMARY_SHA))
+        pop = summary['populations']['eligible_validation']
+        membership = input_data.membership_rows(input_data.checked_bytes(path.parent/'population.jsonl',
+                     summary['output_files'][pop['file']]), 'eligible_validation', pop)
+        ranked = sorted(membership, key=lambda r: (digest(f"profile:{study.PROFILE['subset_seed']}:{r['example_id']}".encode()), r['example_id']))
+        chosen = {r['example_id'] for r in ranked[:plan['profiling']['examples']]}
+        expected = [r for r in membership if r['example_id'] in chosen]
+        artifacts.require(len(expected) == len(trial['examples']) and all(
+            all(example.get(k) == v for k, v in row.items())
+            for example, row in zip(trial['examples'], expected)), 'Registered profiling subset differs')
         comparable = {k: trial[k] for k in ('plan_sha256', 'token_schedule_sha256', 'ordered_id_sha256', 'examples',
                                            'environment_id', 'boundaries', 'checkpoint')}
         if reference is None:

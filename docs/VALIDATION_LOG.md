@@ -736,3 +736,23 @@ Python 3.13). Outputs are retained in `docs/evidence/p1b-resource-20261118/`; th
 visually inspected for overlap. Limits: this validates arithmetic and evidence consistency only. It
 does not re-measure hardware or test the RES-006 hypotheses. Automated checks only; human
 review pending.
+
+
+### V-046 — November 28 Part 1 implementation and independent review
+
+Local macOS/Python 3.13 checks: `python3 -m unittest discover -s tests -q` ran 158
+tests: 157 passed, one optional requests-dependency test skipped. `bash -n
+scripts/run_part1.sbatch` passed. Synthetic integration covers complete validation,
+selection, freeze, all three Test-A treatments, report/paired intervals, protected Test-B,
+partial failure preservation, rotated profiling and workflow failure handling.
+
+An independent automated reviewer examined threshold/uncertainty, holdout controls and
+measurement boundaries. Two P2 evidence-consistency findings were fixed: the embedded
+freeze plan/selected candidate now binds to the declared plan/threshold, and profiling
+aggregation reconstructs the registered seeded validation subset instead of only comparing
+workers to one another. Tamper regressions pass. The reviewer rechecked both fixes and
+ran 21 targeted tests successfully, with no remaining actionable finding in reviewed scope.
+This is automated review, not an unperformed human contribution or native CUDA validation.
+No real FP32 validation, selected numerical threshold, Test-A score, or repeated resource
+measurement was produced. Existing pilot evidence is unchanged. GPU execution/access and
+actual study registration/closeout remain pending; USAGE contains the runnable handoff.

@@ -130,3 +130,19 @@ class BenchmarkTests(unittest.TestCase):
         self.execute()
         with self.assertRaisesRegex(ValueError, 'new'):
             self.execute()
+
+    def test_inconsistent_freeze_evidence_rejected(self):
+        import copy
+        path = self.execute()
+        original = study.freeze(self.plan_path, self.plan_sha, path, file_hash(path), self.root/'locked', 'synthetic review')
+        frozen = self.root/'locked/freeze.json'
+        changed = copy.deepcopy(original)
+        changed['plan']['primary_endpoint'] = 'accuracy'
+        write_json(frozen, changed)
+        with self.assertRaisesRegex(ValueError, 'Embedded frozen plan'):
+            study.load_freeze(frozen, file_hash(frozen), self.plan_sha)
+        changed = copy.deepcopy(original)
+        changed['selection']['selected'] = changed['selection']['candidates'][0]
+        write_json(frozen, changed)
+        with self.assertRaisesRegex(ValueError, 'selected candidate'):
+            study.load_freeze(frozen, file_hash(frozen), self.plan_sha)

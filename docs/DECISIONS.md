@@ -143,3 +143,12 @@ claim is introduced. A machine-readable plan must precede validation; the eventu
 binds the plan, selected-threshold evidence, population and source identities. Test-B stays denied.
 Runtime access and actual scientific execution remain to be established; no new empirical
 result follows from implementing these components.
+
+D-013 implementation details: primary endpoint macro-F1; uncertainty uses 2,000 paired,
+class-stratified exact-text-cluster bootstrap draws with seed 20261128 and 95% pointwise
+percentile intervals. Profiling uses a seeded hash-ranked 128-example validation subset,
+two all-shape warm-up passes and six cyclically rotated trials per treatment. Batch one
+retains verified pooling and avoids introducing a padded inference path. Continuous serial
+throughput includes request-loop/checking overhead; loading and file I/O are excluded.
+These settings require their recorded pre-run scientific decision, then the checked native
+validation/review freeze before Test-A. Code completion does not constitute phase closeout.

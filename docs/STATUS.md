@@ -1,6 +1,17 @@
 # Current project state and handoff
 
-S-20261118-03 is complete. V-045 records the verified resource-summary fix, independent review and report checks. All 134 tests passed. There are no active reservations or research jobs.
+November 28: the six-commit Part 1 implementation is complete locally (D-013, V-046).
+Validation selection, guarded full Test-A execution, paired cluster intervals and repeated
+profiling have synthetic integration coverage. Full suite: 158 tests, 157 passed and one
+optional-dependency skip. Independent automated scientific review found two evidence
+consistency gaps; both are fixed and rechecked. No native GPU job was submitted.
+
+**Next action:** Shreyas or Yash can use their own authorized Explorer account, verify access
+to the registered model/tokenizer/full raw splits and execute the staged commands in
+[USAGE](USAGE.md#full-part-1-study-validation-profiling-and-frozen-test-a). This local session
+has no configured Explorer access. Actual validation scores, numerical threshold, repeated
+GPU measurements and full Test-A results remain pending. P1-C is not closed and both test
+populations remain protected. No active reservations or research jobs remain from this session.
 
 ## Current snapshot - November 18 progress report
 
