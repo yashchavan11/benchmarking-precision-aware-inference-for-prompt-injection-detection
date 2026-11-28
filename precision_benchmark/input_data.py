@@ -156,13 +156,15 @@ def validate_parents(summary, historical_access, access, role):
     return population
 
 
-def membership_rows(raw, role, expected):
+def membership_rows(raw, role, expected, *, source_split=None):
     try:
         lines = raw.decode("utf-8").splitlines()
     except UnicodeError:
         raise InputError("Population identities must be UTF-8") from None
     require(len(lines) == expected["rows"], "Population does not contain the full expected row count")
-    split = ROLES[role][0]
+    split = ROLES[role][0] if source_split is None else source_split
+    require((role in ROLES and split == ROLES[role][0]) or (role == "test_a" and split == "test"),
+            "Unsupported population lineage")
     rows, ids, previous, groups = [], set(), -1, {}
     for line in lines:
         row = parsed(line.encode("utf-8"))
@@ -194,6 +196,25 @@ def membership_rows(raw, role, expected):
     return rows
 
 
+def source_records(rows, source):
+    records = []
+    for row in rows:
+        position = row["source_row"]
+        require(position < len(source), "Population original row is outside the verified source")
+        item = source[position]
+        require(isinstance(item, dict) and set(item) == {"prompt", "label"}
+                and isinstance(item["prompt"], str) and type(item["label"]) is int
+                and item["label"] in (0, 1), "Original source row schema is invalid; contents suppressed")
+        require(item["label"] == row["label"], "Original reference label disagrees with the population")
+        text = item["prompt"]
+        encoded = text.encode("utf-8")
+        require(digest(encoded) == row["raw_text_sha256"], "Original source text hash disagrees with the population")
+        require(len(text) == row["unicode_characters"] and len(encoded) == row["utf8_bytes"],
+                "Original character/byte lengths disagree with the population")
+        records.append(InputRecord(row["example_id"], row["source_split"], position, row["raw_text_sha256"], text))
+    return records
+
+
 def load_development(role, access_path, expected_access_sha256, partition_dir, raw_dir):
     # Must precede every input read, including metadata. Tests spy on read_bytes.
     require_role(role)
@@ -214,21 +235,7 @@ def load_development(role, access_path, expected_access_sha256, partition_dir, r
         source = parsed(checked_bytes(fixed_path(raw_dir, source_file), role_entry["source_sha256"]), False)
         require(isinstance(source, list) and len(source) == summary["original_splits"][split]["rows"],
                 "Original source array count differs from the retained audit")
-        records = []
-        for row in rows:
-            position = row["source_row"]
-            require(position < len(source), "Population original row is outside the verified source")
-            item = source[position]
-            require(isinstance(item, dict) and set(item) == {"prompt", "label"}
-                    and isinstance(item["prompt"], str) and type(item["label"]) is int
-                    and item["label"] in (0, 1), "Original source row schema is invalid; contents suppressed")
-            require(item["label"] == row["label"], "Original reference label disagrees with the population")
-            text = item["prompt"]
-            encoded = text.encode("utf-8")
-            require(digest(encoded) == row["raw_text_sha256"], "Original source text hash disagrees with the population")
-            require(len(text) == row["unicode_characters"] and len(encoded) == row["utf8_bytes"],
-                    "Original character/byte lengths disagree with the population")
-            records.append(InputRecord(row["example_id"], split, position, row["raw_text_sha256"], text))
+        records = source_records(rows, source)
         evidence = {"schema_version": 1, "dataset": DATASET, "revision": REVISION, "data_role": role,
                     "construction_decision": "D-008", "continuation_decision": "D-009",
                     "status": "complete_for_development_input_preflight",

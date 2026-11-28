@@ -400,3 +400,12 @@ treatment and row-weighted recomputation. Defaults are 2,000 draws, seed 2026112
 pointwise intervals; these are plan settings, not a claim about population uncertainty.
 Four synthetic tests verify known point effects, identical-treatment zero differences,
 whole-group extreme draws, deterministic sampling and invalid-group rejection.
+
+Commit 3 adds a code/hash-bound Part 1 plan and freeze command, with Test-A source access
+requiring the freeze and Test-B rejected before reads. The ordinary development loader
+retains its original role guard. Source-row validation is shared with the new guarded loader.
+An initial test caught a refactoring scope error and mutable plan defaults; both were fixed
+before commit. The plan command requires a real scientific approval reference, and freeze
+requires a review reference plus recomputation from a complete FP32 validation run. No such
+real run/freeze is created in this session. Parsing the original test JSON necessarily reads
+its containing bytes, but only selected Test-A rows enter records, tokenization or inference.
