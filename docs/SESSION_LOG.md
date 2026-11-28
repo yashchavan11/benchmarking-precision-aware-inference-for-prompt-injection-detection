@@ -393,3 +393,10 @@ has no registered GPU/checkpoint runtime; access details have been requested whi
 implementation continues. Commit 1 introduces the exact-rational threshold sweep and a
 validation-only artifact entry point. Four tests pass, including exhaustive small-grid
 comparison against the existing independent metric implementation. D-013 records the candidate.
+
+Commit 2 adds paired percentile intervals for accuracy, macro-F1, recall and FPR.
+Resampling is class-stratified over whole exact-text groups, with the same draws for every
+treatment and row-weighted recomputation. Defaults are 2,000 draws, seed 20261128 and 95%
+pointwise intervals; these are plan settings, not a claim about population uncertainty.
+Four synthetic tests verify known point effects, identical-treatment zero differences,
+whole-group extreme draws, deterministic sampling and invalid-group rejection.
