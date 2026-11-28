@@ -383,3 +383,13 @@ The compact independent recheck record/verifier, reporting clarification and upd
 are retained under the standing commit/push authorization. No teammate message, submission,
 GitHub comment/issue/PR or visibility change was made. Publication identity and remote state
 are recorded in the local receipt after verification.
+
+## S-20261128-01 — Six-commit Part 1 implementation
+
+At Shreyas's request, implement the remaining Part 1 threshold, benchmark, uncertainty and
+profiling work. The initial checkout was clean at 4a858d4. Existing native pilot evidence is
+preserved. The local SSH configuration contains no Explorer host/account and this checkout
+has no registered GPU/checkpoint runtime; access details have been requested while offline
+implementation continues. Commit 1 introduces the exact-rational threshold sweep and a
+validation-only artifact entry point. Four tests pass, including exhaustive small-grid
+comparison against the existing independent metric implementation. D-013 records the candidate.

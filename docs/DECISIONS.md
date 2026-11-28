@@ -130,3 +130,16 @@ history, not an instruction to repeat the obsolete method.
 - **Boundaries:** No official-test model use, final cap/threshold/endpoint/uncertainty freeze, gate work, submission or messages. Existing publication authorization covers properly completed reviewed code/record milestones. Main study choices still require their predeclared decisions.
 
 **Runtime selection follow-up:** The planned A100 target had a late scheduler estimate. Before model outcomes, the same bounded task used an available compatible NVIDIA L40S in the sharing partition. All three treatments ran on that one allocated device; job 11959388 completed within the original 20-minute GPU ceiling. This changes the runtime target, not the data, model, treatment or evaluation design.
+
+### D-013 — Part 1 implementation candidate, November 28
+
+Shreyas requested completion of threshold selection, benchmark execution, paired uncertainty
+and reliable profiling in six stable commits. Implement the existing protocol's macro-F1
+candidate with unique-score plus endpoint search, ties preferring lower FPR then higher
+threshold, using FP32 eligible-validation predictions only. Comparisons use score >= threshold.
+This is a concrete executable candidate, not a selected numerical threshold or Test-A release.
+Keep the verified cap 1024, unpadded batch one and existing precision policies. No padded-batch
+claim is introduced. A machine-readable plan must precede validation; the eventual freeze
+binds the plan, selected-threshold evidence, population and source identities. Test-B stays denied.
+Runtime access and actual scientific execution remain to be established; no new empirical
+result follows from implementing these components.
