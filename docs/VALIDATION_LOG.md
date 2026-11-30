@@ -756,3 +756,34 @@ This is automated review, not an unperformed human contribution or native CUDA v
 No real FP32 validation, selected numerical threshold, Test-A score, or repeated resource
 measurement was produced. Existing pilot evidence is unchanged. GPU execution/access and
 actual study registration/closeout remain pending; USAGE contains the runnable handoff.
+
+### V-047 — Pinned input and access evidence recheck, November 30
+
+Recomputed SHA-256 for the checked-in partition summary, base access manifest and
+D-009 amendment. All three matched the registered digests. The amendment binds
+both parent files and authorizes only eligible training and validation. Its
+development role entries agree with the summary and base manifest on names,
+source and population hashes, row counts and ordered-ID hashes. Both holdouts
+retain pending release status.
+
+Cross-checked the D-008 summary against the source provenance, source audit and
+independent membership review. All split counts, class/group counts and reviewed
+membership and order hashes agreed. The source audit records integer labels
+0 (benign) and 1 (injection), zero blank prompts and zero conflicting-label
+groups. The membership review accounts for all 43,425 rows, preserves all 71
+duplicate test groups and reports zero cross-population exact-text groups.
+All six pairwise intersections in the D-008 summary are zero. The
+[v2 recheck](evidence/p1a-partition-guard-review-20261117.json) confirms unchanged
+population, exclusion and access bytes from the independently reviewed construction.
+The seven pinned tokenizer/configuration hashes in the
+[authenticated receipt](evidence/p1a-authenticated-contract-20261117.json)
+match the [native tokenizer record](evidence/p1a-native-tokenizer-summary-20261117.json).
+
+Re-ran 40 tests across source auditing, partitioning, input access, tokenizer
+auditing and holdout length controls using fixtures. All passed. This session
+verified checked-in metadata bytes and reconciled retained audit results. Current
+Explorer availability and raw source, population and tokenizer bytes still need
+an authorized on-host check. The session accessed only administrative evidence
+and fixtures. No protected row files, prompts, tokens or outcomes were opened
+and no release changed. Exact-text hashing does not establish near-duplicate
+separation or annotation accuracy. Prior external exposure remains unknown.

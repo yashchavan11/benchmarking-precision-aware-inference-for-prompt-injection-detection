@@ -1,5 +1,11 @@
 # Current project state and handoff
 
+November 30: V-047 verifies the checked-in input and access metadata against the
+registered audits. The [handover draft](DATASET_PREPROCESSING_HANDOFF.md#november-30-handover-draft-for-yash-and-shreyas)
+lists paths and hashes for the authorized Explorer check. Runtime payload access
+and hashes remain unverified in this session. Both holdouts retain their release
+conditions. No jobs or reservations were created.
+
 November 28: the six-commit Part 1 implementation is complete locally (D-013, V-046).
 Validation selection, guarded full Test-A execution, paired cluster intervals and repeated
 profiling have synthetic integration coverage. Full suite: 158 tests, 157 passed and one

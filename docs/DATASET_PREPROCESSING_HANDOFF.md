@@ -41,7 +41,8 @@ intersections across the four eligible/protected populations. The registered
 development loader accepts eligible training and validation only. The separately
 authorized official-test tokenizer audit retained aggregate total lengths only.
 Neither holdout has recorded model predictions. [Population manifests and hashes](evidence/p1a-partitions-20261117.json) ·
-[Independent membership verification](evidence/p1a-partition-guard-revalidation-20261117.json)
+[Independent membership verification](evidence/p1a-partition-review-v1-20261117.json) ·
+[Compatibility with the current v2 files](evidence/p1a-partition-guard-review-20261117.json)
 
 ## Lengths and shared preprocessing
 
@@ -100,3 +101,33 @@ cap comparison and the verified unpadded reference policy to P1-C. Record the
 agreed setting and rationale before Test-A release. Keep source labels and
 memberships tied to the registered revision and document any preprocessing change
 that makes earlier predictions incompatible.
+
+## November 30 handover draft for Yash and Shreyas
+
+Yash and Shreyas,
+
+The registered input records agree with the original audit and independent
+membership check. Labels are 0 for benign and 1 for injection. Train has 18,909
+rows (9,457 benign and 9,452 injection), validation has 1,000 (497 and 503), and
+the official test has 23,516 (17,030 and 6,486). Test-A and Test-B each have
+11,758 rows (8,515 and 3,243). All 71 test duplicate groups stay intact, with
+35 in A and 36 in B. The four populations have zero pairwise exact-text group
+intersections. The 40 local audit and access tests passed. [V-047](VALIDATION_LOG.md#v-047--pinned-input-and-access-evidence-recheck-november-30)
+
+Use these registered paths and receipts to resolve the input locations under an
+authorized Explorer account. The checked-in records were verified here. The
+listed payload locations are historical and still need an on-host byte check.
+
+| Input | Registered path and identity reference |
+|---|---|
+| Raw PromptShield splits | `data/raw/promptshield/a5234cb1f5cdb256600cab64b8c961195b5e8404/` contains the registered names `train.json`, `validation.json`, and `test.json`. [Source hashes](evidence/p1a-data-provenance-20261117.json) |
+| Sentinel v2 tokenizer/configuration | Original audit directory `outputs/contract-20261117/model-auth/`. The completed development copy is registered under Explorer scratch run root `/scratch/chavan.yas/precision-aware-inference/tokenizer-audit-20261117-04/`. Match the seven files to revision `05ff9bfd1f28c5228e53121d5ee4427bb5205212`. [Authenticated receipt](evidence/p1a-authenticated-contract-20261117.json) |
+| Population files and base access | Original directory `outputs/contract-20261117/partitions-v2/`. Match `summary.json`, `access-manifest.json` and the eligible population files to the retained records. [Partition summary](evidence/p1a-partitions-20261117.json) · [Base access](evidence/p1a-partition-access-20261117.json) |
+| Development access for the runner | Point the access argument to the checked-in [D-009 amendment](evidence/p1a-development-access-20261117.json). It binds the D-008 summary and access manifest and covers eligible training and validation. |
+
+Before validation, confirm the exact paths and compare the required development
+and tokenizer file hashes with these receipts. Use the guarded study commands
+after the recorded scientific decision. Test-A access for performance follows the
+P1-C freeze. Keep Test-B out of all development and Part 1 execution and keep its
+rows and outcomes sealed until the P2-D policy freeze authorizes P2-E.
+[Part 1 commands](USAGE.md#full-part-1-study-validation-profiling-and-frozen-test-a)
