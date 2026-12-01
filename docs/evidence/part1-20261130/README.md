@@ -1,6 +1,6 @@
 # Part 1 validation and profiling review packet
 
-**Status: both development workflows verified. Yash and Shreyas's joint review and Test-A release are pending.** Executed code commit `5f393bd77c113d553bb356ec06a2d6d36ca7a048`. Both jobs ran on NVIDIA A100 80GB PCIe hardware with matching model, precision settings, runtime and source identities.
+**November 30 development packet.** The subsequent [December 1 release record](../part1-20261201/release.json) identifies the approved freeze and the human-review reference. Executed code commit `5f393bd77c113d553bb356ec06a2d6d36ca7a048`. Both jobs ran on NVIDIA A100 80GB PCIe hardware with matching model, precision settings, runtime and source identities.
 
 ## Validation decision to review
 

@@ -1,5 +1,13 @@
 # Hari: verified development resource handoff
 
+**December 1 handoff:** Part 1 is complete. Use the [held-out results, effect intervals
+and figures](evidence/part1-20261201/README.md) alongside the validation resource table
+below. The first real benchmark is job 12287348. FP32 and FP16 gave identical aggregate
+confusion counts, despite ten changed decisions. INT8 gained injection recall and increased
+FPR; the primary macro-F1 interval includes zero. Keep the two populations labelled when
+combining these tables for the presentation. The original November 30 packet below
+preserves how the resource study was conducted.
+
 Prepared for Hareeshwar Muthu Kumaran from the November 30 evidence. **FP32 validation
 and all 18 A100 profiling trials are complete and independently checked.** The joint
 Yash/Shreyas review and Test-A release were pending when this handoff was prepared;
@@ -144,7 +152,7 @@ used Python 3.11.9 and Matplotlib 3.11.2; its computed inputs and source digests
 The PNG was visually checked for legibility; length-band medians/p95s and denominators
 were also rechecked against the raw archive when preparing this handoff.
 
-## Next handoff after the frozen Test-A run
+## Planned handoff at the November 30 checkpoint
 
 Hari can use the existing figure, per-trial records and interpretation above for the
 resource section now. Coordinate any additional profiling proposal and budget before

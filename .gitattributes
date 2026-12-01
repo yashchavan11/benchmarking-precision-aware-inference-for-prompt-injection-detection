@@ -18,3 +18,9 @@ precision_benchmark/*.py text eol=lf
 # Regenerated resource evidence: keep text bytes stable across platforms.
 docs/evidence/p1b-resource-20261118/*.md text eol=lf
 docs/evidence/p1b-resource-20261118/*.svg text eol=lf
+# These receipts retain the exact audit bytes (including original line endings).
+docs/evidence/part1-20261201/reviews/*.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+docs/evidence/part1-20261201/**/*.svg text eol=lf
+docs/evidence/part1-20261201/*.svg text eol=lf
+docs/evidence/part1-20261201/**/*.md text eol=lf
+scripts/plot_part1_paired_effects.py text eol=lf

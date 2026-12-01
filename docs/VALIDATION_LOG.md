@@ -868,3 +868,30 @@ The [independent result](evidence/part1-20261130/profile-independent.json) passe
 checks. The run produced 2,304 timed requests. Different allocation IDs and GPU UUIDs
 for validation and profiling correspond to matching scientific execution characteristics.
 All Test-A release checks still require the actual D-014 joint human review.
+
+
+### V-052 - Frozen Test-A execution and independent verification
+
+Job 12287348 completed with exit 0:0 in 50m02s on d3233. All three fresh processes
+reported complete coverage of the 11,758 registered IDs. The same GPU, execution flags,
+input token digest, pinned revisions and common full-precision threshold agree. The
+native evidence retains 311 parameter tensors per treatment, 196 converted INT8 projections,
+the floating classifier head and runtime synthetic pooling checks. The retrieved archive
+hash and the dependencies used to reproduce it are in the [receipt](evidence/part1-20261201/test-a-receipt.json).
+
+The [native auditor](evidence/part1-20261201/reviews/native-verification.json) verified
+35,274 predictions and replayed the original analysis. Discrete values matched exactly;
+roundoff across the two environments was at most 1.33e-15 in its scientific-field comparison.
+The separate [arithmetic auditor](evidence/part1-20261201/reviews/quality-independent.json)
+checked IDs, labels, group sizes, independent index-1 softmax, confusion, class metrics,
+AUC with ties, Brier/ECE, all paired/truncation/error records, and the frozen 2,000
+paired bootstrap draws. Statistical fields agreed within 1e-12 and maximum score
+discrepancy against double-reference softmax was below 1e-7. Resampling retained the
+11,657 exact-text groups across the two class strata. This checks saved evidence; it
+cannot adjudicate reference labels, prior training contamination or deployment utility.
+
+The offline analysis supplement regenerated the complete quality, resource and uncertainty
+tables from the relocated review/freeze/workflow references. The paired-contrast and
+reliability plots were visually inspected. Pre-existing pilot and development measurements
+remain distinct and intact. The full local suite passed all 193 tests. These checks used
+automated independent reviewers.

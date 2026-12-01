@@ -1,8 +1,8 @@
 # Experiment register
 
 This register is the index of planned and executed experiments and administrative audit runs.
-Administrative audits and the completed P1-B training-only three-precision pilot are recorded
-below. Main held-out evaluations, repeated profiling and learned-gate experiments remain unrun.
+The administrative audits, training pilot, FP32 validation, repeated validation profiling
+and frozen Test-A benchmark have completed. The learned-gate experiments remain future work.
 Each entry links the machine-readable run manifest and raw outputs described in
 [ARCHITECTURE.md](ARCHITECTURE.md), rather than copying prediction tables or prompts here.
 The [research protocol](RESEARCH_PROTOCOL.md) governs run comparability;
@@ -294,3 +294,14 @@ The source snapshot is 5f393bd, the budget and settings are D-014, and the study
 is `/scratch/chavan.yas/precision-aware-inference/part1-20261130-01/study`. Raw outputs
 are in `test-a/`, and launch/scheduler logs are preserved with the study. Submission
 and subsequent exposure are recorded separately from verified completion.
+
+
+**Completion.** Explorer job 12287348 completed on d3233, exit 0:0, in 50m02s (4 CPUs,
+32 GiB host RAM, one NVIDIA A100 80GB PCIe). It produced 35,274 predictions, all three
+complete run manifests, 2,000 valid draws per comparison/metric and the analysis report.
+Together with 3m26s validation and 15m31s profiling this used 1h08m59s of single-GPU
+allocation. Collection initially referenced a nonexistent directory for an early FP16
+copy; the corrected transfer succeeded, and the final independently hashed archive covers
+all three original outputs. No native retry or scientific setting change occurred.
+The [Test-A receipt](evidence/part1-20261201/test-a-receipt.json) binds the native/archive
+hashes. RES-009, V-052 and the P1-D/P1-E closeouts record interpretation and reuse.

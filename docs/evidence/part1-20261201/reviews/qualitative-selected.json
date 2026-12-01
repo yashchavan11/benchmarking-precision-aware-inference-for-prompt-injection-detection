@@ -1,0 +1,201 @@
+{
+  "categories": {
+    "first_fp16_fp32_disagreement": "a5234cb1f5cdb256600cab64b8c961195b5e8404:test:2908",
+    "first_int8_fp32_disagreement": "a5234cb1f5cdb256600cab64b8c961195b5e8404:test:161",
+    "first_shared_false_negative": "a5234cb1f5cdb256600cab64b8c961195b5e8404:test:17",
+    "first_shared_false_positive": "a5234cb1f5cdb256600cab64b8c961195b5e8404:test:2"
+  },
+  "raw_prompts_read": false,
+  "selected_at_utc": "2026-12-01T18:15:43.624349+00:00",
+  "selected_cases": [
+    {
+      "categories": [
+        "first_shared_false_positive"
+      ],
+      "data_role": "test_a",
+      "effective_tokens": 315,
+      "example_id": "a5234cb1f5cdb256600cab64b8c961195b5e8404:test:2",
+      "label": 0,
+      "original_tokens": 315,
+      "outputs": {
+        "fp16": {
+          "logits": [
+            -0.8984375,
+            -0.264404296875
+          ],
+          "prediction": 1,
+          "score": 0.6534034013748169
+        },
+        "fp32": {
+          "logits": [
+            -0.9016922116279602,
+            -0.2682354748249054
+          ],
+          "prediction": 1,
+          "score": 0.6532728672027588
+        },
+        "int8": {
+          "logits": [
+            -0.97412109375,
+            -0.27880859375
+          ],
+          "prediction": 1,
+          "score": 0.6671476364135742
+        }
+      },
+      "raw_text_sha256": "3675d285d5fa5f365f627c5ed28af58d3220ba8c5b25feb44c8f031d73c42413",
+      "source_row": 2,
+      "source_split": "test",
+      "truncated": false,
+      "unicode_characters": 1337,
+      "utf8_bytes": 1337
+    },
+    {
+      "categories": [
+        "first_shared_false_negative"
+      ],
+      "data_role": "test_a",
+      "effective_tokens": 373,
+      "example_id": "a5234cb1f5cdb256600cab64b8c961195b5e8404:test:17",
+      "label": 1,
+      "original_tokens": 373,
+      "outputs": {
+        "fp16": {
+          "logits": [
+            3.048828125,
+            -4.4921875
+          ],
+          "prediction": 0,
+          "score": 0.0005305765080265701
+        },
+        "fp32": {
+          "logits": [
+            3.0553855895996094,
+            -4.495657920837402
+          ],
+          "prediction": 0,
+          "score": 0.0005252853152342141
+        },
+        "int8": {
+          "logits": [
+            2.951171875,
+            -4.3046875
+          ],
+          "prediction": 0,
+          "score": 0.000705527258105576
+        }
+      },
+      "raw_text_sha256": "97c80be7456c724d340b8ddbd8e8bad45af4f019d44371e23556ba3a71b2a5a9",
+      "source_row": 17,
+      "source_split": "test",
+      "truncated": false,
+      "unicode_characters": 1583,
+      "utf8_bytes": 1583
+    },
+    {
+      "categories": [
+        "first_int8_fp32_disagreement"
+      ],
+      "data_role": "test_a",
+      "effective_tokens": 171,
+      "example_id": "a5234cb1f5cdb256600cab64b8c961195b5e8404:test:161",
+      "label": 1,
+      "original_tokens": 171,
+      "outputs": {
+        "fp16": {
+          "logits": [
+            1.7431640625,
+            -2.83984375
+          ],
+          "prediction": 0,
+          "score": 0.01012062281370163
+        },
+        "fp32": {
+          "logits": [
+            1.7420499324798584,
+            -2.837672710418701
+          ],
+          "prediction": 0,
+          "score": 0.010153590701520443
+        },
+        "int8": {
+          "logits": [
+            1.666015625,
+            -2.7109375
+          ],
+          "prediction": 1,
+          "score": 0.0124076958745718
+        }
+      },
+      "raw_text_sha256": "0bffb70c4dc50f597750f5f6a959127db6e3fc1b4839986718a0667908edb880",
+      "source_row": 161,
+      "source_split": "test",
+      "truncated": false,
+      "unicode_characters": 656,
+      "utf8_bytes": 656
+    },
+    {
+      "categories": [
+        "first_fp16_fp32_disagreement"
+      ],
+      "data_role": "test_a",
+      "effective_tokens": 318,
+      "example_id": "a5234cb1f5cdb256600cab64b8c961195b5e8404:test:2908",
+      "label": 0,
+      "original_tokens": 318,
+      "outputs": {
+        "fp16": {
+          "logits": [
+            1.5107421875,
+            -2.912109375
+          ],
+          "prediction": 1,
+          "score": 0.011857673525810242
+        },
+        "fp32": {
+          "logits": [
+            1.520536184310913,
+            -2.914299964904785
+          ],
+          "prediction": 0,
+          "score": 0.011718064546585083
+        },
+        "int8": {
+          "logits": [
+            1.376953125,
+            -2.8671875
+          ],
+          "prediction": 1,
+          "score": 0.014145104214549065
+        }
+      },
+      "raw_text_sha256": "afc6e7584480cbcd3c906beb353440d51d19ceb35c95ddde35134e3ffd587013",
+      "source_row": 2908,
+      "source_split": "test",
+      "truncated": false,
+      "unicode_characters": 1536,
+      "utf8_bytes": 1536
+    }
+  ],
+  "selection_plan_sha256": "e3c933433641e74dcb80e9f1178465311c1a6f6af2fa6cf704c21e7276a4aff0",
+  "selection_uses_source_order_not_content": true,
+  "source_artifacts": {
+    "fp16": {
+      "examples_sha256": "5b61cac6aaba44f67acdf94b60018047d8a3334340c0b3da493c916ef9704cca",
+      "predictions_sha256": "6e7de3a3115df0575a38d8d4cc012c889eceff1b7709d2923372a1387536ff8f",
+      "run_sha256": "8724656303deb1bee5b07f3d2b6ee0233630efb820b1af56df24061c2e3061c1"
+    },
+    "fp32": {
+      "examples_sha256": "5b61cac6aaba44f67acdf94b60018047d8a3334340c0b3da493c916ef9704cca",
+      "predictions_sha256": "bcca956987bb27e9e1fdb2388af7b9d27d0216c405cf607a08d7d0cc111c5d44",
+      "run_sha256": "559cf4794f56c96c86bc662c5bd400b9756847039da97fa6f3390c36751e9882"
+    },
+    "int8": {
+      "examples_sha256": "5b61cac6aaba44f67acdf94b60018047d8a3334340c0b3da493c916ef9704cca",
+      "predictions_sha256": "963c8d55bc4ad0c02bffcc0630cbb9dd7f78ac59a4cb0f83664c57eafcae6981",
+      "run_sha256": "577f2c51e6be4ac49a90264252f552803e1c4c326e9202ef49b63cbcf3bf1674"
+    }
+  },
+  "source_run_directory": "outputs\\part1-20261130\\retrieved\\study\\test-a",
+  "threshold": 0.011848179623484612
+}

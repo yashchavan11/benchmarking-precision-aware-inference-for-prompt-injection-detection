@@ -1,0 +1,14 @@
+{
+  "artifact_sha256": {
+    "figure.json": "2fc99216c11dfa444b4ccae93cf9f45d3954c0f4e5a5530ea12799d712c7e681",
+    "paired-effects-inputs.json": "3816edbc9f9ac5832c4fffdad392ef540c90b1fde5c3973796c436707a5f1a54",
+    "paired-effects.png": "2dfe89722cc5d43d99eeae2892e77bc35f9bc1859320693bf8de5ae0ed9861c2",
+    "paired-effects.svg": "25bc33f32bc5fb517ee64b72eab2786e1ab2dba535d34fb4aec5ea7d818f672f"
+  },
+  "data_role": "test_a",
+  "model_execution": false,
+  "schema_version": 1,
+  "stage": "complete",
+  "status": "complete",
+  "synthetic_self_check": false
+}

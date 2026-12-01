@@ -1,0 +1,121 @@
+{
+  "algorithm": "sha256",
+  "files": {
+    "README.md": {
+      "bytes": 6283,
+      "sha256": "cae9753c11992090e83f1b65f9aa683279564e26fe6ffb674848fc6346182be6"
+    },
+    "analysis-pack.tgz": {
+      "bytes": 1102731,
+      "sha256": "5f19acd781b976dce190aada48cc8af164a78ad001aa5817252d68ab254efa7f"
+    },
+    "effects/complete.json": {
+      "bytes": 563,
+      "sha256": "421d51c943e6fdbd3bdd93aa8a111c01a3e2bb67a09ed60cfed6878dc0468785"
+    },
+    "effects/figure.json": {
+      "bytes": 159,
+      "sha256": "2fc99216c11dfa444b4ccae93cf9f45d3954c0f4e5a5530ea12799d712c7e681"
+    },
+    "effects/paired-effects-inputs.json": {
+      "bytes": 12349,
+      "sha256": "3816edbc9f9ac5832c4fffdad392ef540c90b1fde5c3973796c436707a5f1a54"
+    },
+    "effects/paired-effects.png": {
+      "bytes": 275000,
+      "sha256": "2dfe89722cc5d43d99eeae2892e77bc35f9bc1859320693bf8de5ae0ed9861c2"
+    },
+    "effects/paired-effects.svg": {
+      "bytes": 16349,
+      "sha256": "25bc33f32bc5fb517ee64b72eab2786e1ab2dba535d34fb4aec5ea7d818f672f"
+    },
+    "paired.csv": {
+      "bytes": 443,
+      "sha256": "f0bd0d02b799c519030e50976b3562690c9f120024c4e3f395edd50fb9743cca"
+    },
+    "paired_intervals.csv": {
+      "bytes": 634,
+      "sha256": "86ee636cd9509935407dd079bb912c9d1070e21c80c43f51c46215ba935ea0bd"
+    },
+    "qualitative-cases.md": {
+      "bytes": 5499,
+      "sha256": "2662e95298a9b52f2c075148324871021a2f8380683baa04c5eaf14b3b9c5dcd"
+    },
+    "quality.csv": {
+      "bytes": 1074,
+      "sha256": "3ea0d75c7174ee65c92a9b16294fd49a86bb6ab86c1643b1a4af5b1156cc0fb3"
+    },
+    "release-evidence.tgz": {
+      "bytes": 35848,
+      "sha256": "8ac2fd94e4b29b859b7ec3f23cefe9fe3e020e491f8d143b0c186f1932fc10e3"
+    },
+    "release-review.json": {
+      "bytes": 767,
+      "sha256": "dae6f9a621f15ae7a0311381fa445f3b98a0e4831dabeba9a89d0f1dfa1f7bc1"
+    },
+    "release.json": {
+      "bytes": 887,
+      "sha256": "06df58652504ed56c3d77e6306cf282004bd6d0aac563e842ca159b112f5dc35"
+    },
+    "reliability.png": {
+      "bytes": 383252,
+      "sha256": "080c5cc886a0fe7575f4ab8e39bc4f3bae6fda4bf42a1e4b4621fa6c0d2d2612"
+    },
+    "reliability.svg": {
+      "bytes": 62196,
+      "sha256": "cff0e8403ce3b60a988118d8556b8dc619d21ab5d6f104da6b83ea98c9a925d7"
+    },
+    "reliability_bins.csv": {
+      "bytes": 1985,
+      "sha256": "a0053e0186909ba28c48d1544053db504621a98f7c77fce637f9bb267a6c51c5"
+    },
+    "retained-test-a.tgz": {
+      "bytes": 6485086,
+      "sha256": "1c423f5fed3efc4eb0c0cc3c80d7170cac32974f2e62d181a311b1d770748bbc"
+    },
+    "reviews/audit-sources.tgz": {
+      "bytes": 24928,
+      "sha256": "b982e546e6a4ff938a7c3c446101eddc69fb5757d809364dde43b7b83b9bd860"
+    },
+    "reviews/native-review.md": {
+      "bytes": 4089,
+      "sha256": "cfcdc0144951a14fe77d0262d3ed8f1a587c0da9745dccbd755a2766fb5858cf"
+    },
+    "reviews/native-verification.json": {
+      "bytes": 10878,
+      "sha256": "c541f9085aa41cfbd961320dda0536ecda4f14be4d46d1354ac0bb45da6cb93a"
+    },
+    "reviews/qualitative-exposure.json": {
+      "bytes": 1031,
+      "sha256": "0b908b6e448102bac7603c04ec1fd1e7ed60f8b27719653849f9ca4170f1fa59"
+    },
+    "reviews/qualitative-findings.json": {
+      "bytes": 7022,
+      "sha256": "7693a80e87c6a4922f4829a122848f09e475c8de5eb20fb65ca276d556aac5c1"
+    },
+    "reviews/qualitative-selected.json": {
+      "bytes": 5976,
+      "sha256": "d638fdab96e462afe35897156595db738d578697d07b91644da75ab41383eea6"
+    },
+    "reviews/qualitative-selection-plan.json": {
+      "bytes": 2889,
+      "sha256": "e3c933433641e74dcb80e9f1178465311c1a6f6af2fa6cf704c21e7276a4aff0"
+    },
+    "reviews/quality-independent.json": {
+      "bytes": 31950,
+      "sha256": "00c2e7c628fa52ee719bb4b7eb7051434beb92a12d4f53721ca907f47d0beb24"
+    },
+    "test-a-receipt.json": {
+      "bytes": 2890,
+      "sha256": "6a4c5e44f817f81ea06eb703d2ab3914ccaa0c327c7b9fd519545e573fb156ea"
+    },
+    "truncation_groups.csv": {
+      "bytes": 1964,
+      "sha256": "d4c383790e43f0ce72dfc5f602f327af925b6849d0a4090858141146b4c2830f"
+    },
+    "validation_resources.csv": {
+      "bytes": 562,
+      "sha256": "9b519fb6c34788901512e507be01978c5dadfe0e768a38f5a31b551bfc67e5a6"
+    }
+  }
+}

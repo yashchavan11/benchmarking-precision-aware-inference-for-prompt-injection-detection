@@ -1,8 +1,8 @@
 # Findings and claim register
 
-Administrative findings and the completed training-only P1-B precision/resource pilot
-are recorded below. Confirmatory quality, repeated profiling and gate findings remain
-pending. This register stores conclusions and their evidence;
+Part 1 is complete. RES-009 gives the locked Test-A quality comparison, RES-008 gives
+repeated validation resource measurements, and earlier entries retain the pilot and
+validation-selection checkpoints. Gate effectiveness remains a Part 2 question. This register stores conclusions and their evidence;
 [REPORTING.md](REPORTING.md) defines how they become tables, figures and final deliverables.
 Statistical and measurement definitions belong to [RESEARCH_PROTOCOL.md](RESEARCH_PROTOCOL.md),
 and the gate's separate quality/cost claims belong to [EXTENSION.md](EXTENSION.md).
@@ -17,8 +17,9 @@ and the gate's separate quality/cost claims belong to [EXTENSION.md](EXTENSION.m
 | RES-004 | Part 1 / P1-B | Three precision treatments execute with mixed quality/resource observations | Class/length-enriched 128-row training pilot, provisional threshold | R-P1-B-20261117-01; V-041/V-042 | Native and arithmetic evidence independently checked; no final ranking or gate benefit |
 | RES-005 | Part 1 / P1-B | Three source-checked development error illustrations | Selected training cases with original text/label identities and retained predictions | PILOT-001; EXP-009; V-045 | Assistant analysis and independent automated recheck; no annotation adjudication or human signoff |
 | RES-006 | Part 1 / P1-B | Observed parameter/peak-memory ratios and latency band medians | Offline reanalysis of RES-004's retained single-pass samples | R-P1-B-20261117-01; V-044/V-045 | Descriptive values checked; mechanisms and deployment ranking unestablished |
-| RES-007 | Part 1 / P1-C | FP32 validation operating point | All 1,000 eligible validation examples | R-P1-C-20261130-01 / V-049 | Selection evidence, pending joint review for release |
-| RES-008 | Part 1 / P1-C | Matched repeated validation profiling | 128 registered validation examples, six trials per treatment | R-P1-C-20261130-02 / V-050 | Native measurements and independent arithmetic verified, pending joint review for release |
+| RES-007 | Part 1 / P1-C | FP32 validation operating point | All 1,000 eligible validation examples | R-P1-C-20261130-01 / V-049 | Selected in validation and frozen under the December 1 joint release |
+| RES-008 | Part 1 / P1-C | Matched repeated validation profiling | 128 registered validation examples, six trials per treatment | R-P1-C-20261130-02 / V-050 | Native measurements and arithmetic verified and included in the December 1 freeze |
+| RES-009 | Part 1 / P1-D | Frozen comparison of FP32, FP16 and INT8 detection quality | 11,758 Test-A examples | R-P1-D-20261201-01 / V-052 | Complete; independently verified |
 
 ### RES-001 — Source audit establishes exact-group constraints, not model performance
 
@@ -291,3 +292,40 @@ close to FP32 on this workload. All observations use the same recorded NVIDIA A1
 PCIe and execution conditions. See the [review packet](evidence/part1-20261130/README.md)
 for denominators, p95s, trial ranges, length effects, raw measurements and limitations.
 The earlier L40S pilot remains separate. Gate performance has yet to be measured.
+
+
+### RES-009 - Frozen Test-A precision comparison
+
+At the common FP32-validation threshold of 0.011848179623484612, FP32 and FP16 both
+achieved macro-F1 0.732655 and 9,212/11,758 correct. FP16 changed ten decisions,
+correcting five errors and introducing five. Their confusion counts match despite their
+different scores. INT8 reached macro-F1 0.733297 and 9,186/11,758 correct. Compared with
+FP32 it changed 238 decisions (106 corrected, 132 introduced). Injection recall increased
+from 63.00% to 64.75%, and FPR increased from 15.81% to 16.78%.
+
+The primary INT8-minus-FP32 macro-F1 difference was +0.064 percentage points with a
+95% pointwise paired cluster-bootstrap interval of [-0.257, +0.390]. Estimates in that
+range include effects in either direction. The accuracy contrast was -0.221 points
+[-0.474, +0.043]. The secondary recall contrast was +1.758 points [+1.110, +2.436];
+FPR was +0.975 points [+0.719, +1.228]. These conditional intervals are unadjusted for
+multiple comparisons. No equivalence tolerance was tested for FP16. AUC was 0.84250,
+0.84249 and 0.83840 respectively. A frozen FP32 threshold gives 87.0% accuracy on its
+validation-selection set and 78.35% on Test-A. Both conditional error rates also worsened
+on Test-A. The source and class mix differ and these observations do not identify a cause.
+
+The complete [result packet](evidence/part1-20261201/README.md) includes all three raw
+prediction files in their original archive, confidence intervals, score shifts, confusion
+counts, reliability curves and truncation groups. Scores showed considerable calibration
+error (ten-bin ECE about 0.26 in all modes). Only 144 of the 11,758 inputs were truncated;
+that subgroup comparison is descriptive. The 128-input validation resource study in
+RES-008 gave 31.45/31.32/9.26 serial examples/s and 2482.78/1321.42/932.40 MiB allocated
+for FP32/FP16/INT8. Those measurements explain the resource trade-off at this operating
+condition; the Test-A job's elapsed time is not request latency. No deployed gate was run.
+
+
+The preselected [source-checked error cases](evidence/part1-20261201/qualitative-cases.md)
+show shared failures as well as threshold sensitivity. For a prospective rerun from low
+precision to FP32 the direction reverses: among the seen INT8 predictions, FP32 would
+correct 132 but break 106 correct decisions; for FP16, five and five. This is a retrospective
+description of the locked comparison. The gate objective, routing pair and features must
+be investigated using eligible development examples and cost measurements.

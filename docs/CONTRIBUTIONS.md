@@ -172,3 +172,13 @@ and selected the D-014 execution scope. Codex implemented the corrections, exerc
 synthetic regressions and coordinated automated review. The named joint scientific review
 is pending actual development evidence. Future human review or GPU outcomes require their
 own records.
+
+
+## December 1 - Reported joint approval and Part 1 completion
+
+Yash endorsed the reviewed development evidence, sent it to Shreyas and reported his
+approval before instructing the real run. Shreyas's threshold approval is credited on
+that basis. Codex performed release verification, job operation, independent automated
+checks, qualitative inspection and result packaging using the prior team workstreams.
+The scope of each check is recorded in V-052 and EXP-011. These records do not attribute
+new human annotation or statistical reimplementation to individual teammates.

@@ -1,0 +1,8 @@
+{
+  "data_role": "test_a",
+  "model_execution": false,
+  "schema_version": 1,
+  "stage": "complete",
+  "status": "complete",
+  "synthetic_self_check": false
+}

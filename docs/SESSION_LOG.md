@@ -509,3 +509,15 @@ sharing/A100 node for a one-hour request, versus December 2 for a two-hour GPU r
 The measured validation rates gave about 34 minutes of request work, with setup and
 analysis overhead additional. Job 12287348 was submitted using the original 5f393bd
 snapshot. No local GPU substitution or method change was needed.
+
+
+**Completion and handoff.** All three native runs and the bootstrap finished on the first
+job. The complete archive was retrieved, hash-verified and replayed locally. Independent
+checks reproduced all 35,274 score/decision pairs and scientific results within specified
+floating-point tolerance. Four preselected cases were inspected under EXP-011. RES-009,
+V-052 and the Part 1 phase records distinguish held-out quality from validation-subset
+profiling and transfer only eligible development evidence to P2-A. No threshold was changed
+after exposure and no new model rerun was used to obtain a preferred result. Separate
+presentation-ready paired-effect and reliability graphics are in the final handoff. The
+November progress PDF remains a historical milestone. Publication/merge follows final
+archive-byte, regression and branch checks under Yash's standing instructions.

@@ -1,18 +1,29 @@
 # Current project state and handoff
 
-## Current state - December 1 real Test-A benchmark
+## Current state - Part 1 complete, December 1
 
-Yash reports Shreyas approved the selected threshold in response to the review packet and
-instructed completion of Part 1. The [release record](evidence/part1-20261201/release-review.json)
-identifies the reviewers, the relayed decision and the reviewed workflow hashes. The pinned
-freeze CLI rederived the evidence locally and on Explorer. The selected threshold is
-0.011848179623484612. Test-A job 12287348 started on d3233 using the original study
-snapshot. The first valid outcome is the registered result. Test-B is reserved for Part 2.
+**P1-A through P1-E are complete. The next scientific phase is P2-A.** Job 12287348
+completed in 50m02s on the matched A100, with 11,758 predictions in each of FP32, FP16
+and INT8. RES-009, V-052 and EXP-011 register the results, verification and exposure.
+All native jobs are finished. No active work reservations remain for this milestone.
 
-S-20261201-01: the coordinator owns the freeze, execution, publication and P1-E closeout.
-Independent verification covers saved scores/paired contrasts, the analysis pack and
-resource linkage, and qualitative error review on released A rows. The job and its output
-locations are registered in EXPERIMENT_REGISTER. Completion awaits verified artifacts.
+- [Final Test-A handoff and figures](evidence/part1-20261201/README.md): held-out quality,
+  paired intervals, calibration, error cases, full raw prediction/analysis archives and
+  reproduction instructions. FP16 had the same aggregate macro-F1 as FP32, with ten
+  different decisions. INT8 improved recall and increased FPR; its macro-F1 difference
+  has a pointwise 95% interval spanning zero.
+- [Development release packet](evidence/part1-20261130/README.md): all FP32 validation
+  scores, threshold selection and all 18 matched A100 profiling trials. The exact frozen
+  decision is linked in the December 1 quality packet.
+- [Part 1 closeout and transfer](PHASE_RECORDS.md#p1-e-closeout---transfer-to-the-learned-gate-study-december-1):
+  reusable components, populations, provenance, failure/uncertainty limits, missing
+  paired development predictions and full-cascade measurements. Test-A is seen and
+  may not be reused for gate training, tuning or fresh confirmation. Test-B stays protected.
+
+For the presentation use the Test-A quality results and the separately scoped validation
+resource measurements. For the full project, next propose the bounded P2-A development
+headroom investigation before selecting a precision pair or launching experiments.
+Prior snapshots below preserve the context of earlier milestones.
 
 ## November 18 progress report checkpoint
 

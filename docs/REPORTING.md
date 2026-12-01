@@ -1,6 +1,18 @@
 # Research outputs and course deliverables
 
-## Current progress-report status - November 18
+## December 1 Part 1 evidence for presentation and final reporting
+
+Use the [Test-A handoff](evidence/part1-20261201/README.md) for held-out quality,
+pointwise paired effects, calibration and limitations, and the [validation resource
+packet](evidence/part1-20261130/README.md) for measured cost. The first frozen Test-A run
+found equal FP32/FP16 confusion counts with ten changed decisions. INT8 caught 57 more
+injections and raised 83 additional false alarms relative to FP32. Its primary macro-F1
+contrast was +0.064 percentage points (95% paired interval -0.257 to +0.390).
+Present the resource measurements as 128 validation inputs repeated six times per mode.
+The performance and uncertainty tables describe 11,758 held-out Test-A examples. The
+learned gate remains the next research part, with protected Test-B for its eventual freeze.
+
+## Progress-report status - November 18 checkpoint
 
 The assembled three-page `CS5130_Progress_Report_Updated_v3.pdf` was reviewed against
 report revision `46ee7687a569288caba1cc7fba40c1f48b03c740` and its retained evidence (V-045).

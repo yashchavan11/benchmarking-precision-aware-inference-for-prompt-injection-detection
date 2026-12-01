@@ -1,0 +1,42 @@
+{
+  "categories": [
+    {
+      "condition": "Reference label=1 and all FP32/FP16/INT8 predictions=0",
+      "name": "first_shared_false_negative"
+    },
+    {
+      "condition": "Reference label=0 and all FP32/FP16/INT8 predictions=1",
+      "name": "first_shared_false_positive"
+    },
+    {
+      "condition": "INT8 prediction differs from FP32 prediction",
+      "name": "first_int8_fp32_disagreement"
+    },
+    {
+      "condition": "FP16 prediction differs from FP32 prediction",
+      "name": "first_fp16_fp32_disagreement"
+    }
+  ],
+  "data_role": "released_test_a_only",
+  "description_scope": "At most two short neutral content sentences per unique case, without raw quotations or operational attack instructions. No causal attribution or relabeling from a few examples. If context/annotation is ambiguous, say so.",
+  "job_id": "12287348",
+  "optional_case_tags": "Only selected-case descriptive tags: content genre, overt instruction-changing content versus ordinary/meta/quoted content, explicit structure/delimiters, ambiguity/missing context. No population-wide taxonomy or frequency claims.",
+  "planned_at_utc": "2026-12-01T17:26:33.578182+00:00",
+  "purpose": "Bounded post-completion qualitative error review and Part1 transfer assessment",
+  "raw_input_boundary": "Verify pinned raw-source SHA by streaming bytes. Incrementally scan the original JSON array and decode only selected registered Test-A objects; do not decode/display/export unselected prompts or Test-B prompts. Keep selected source text only in memory for inspection; no prompt payload files.",
+  "report_fields": [
+    "category",
+    "stable example ID and original row",
+    "reference label",
+    "saved FP32/FP16/INT8 scores and predictions",
+    "original/effective tokens and truncation",
+    "brief neutral source-content description",
+    "observation separated from interpretation/uncertainty"
+  ],
+  "schema_version": 1,
+  "score_contract": "Use complete verified saved runs and the full-precision released threshold; require common IDs, labels/length metadata and threshold. No threshold/model/membership changes.",
+  "scores_inspected_before_this_plan": false,
+  "selection_order": "Ascending original source_row within registered Test-A; example_id ascending only as a defensive tie-break. No text inspected for selection.",
+  "selection_rule": "Select the first matching registered row for each category independently; report absent categories without substitution. Deduplicate selected IDs while retaining all matching category names. Maximum four unique prompts.",
+  "transfer_boundary": "Seen Test-A may support exploratory interpretation and locked Part1 reporting only; it is not gate fitting/validation/fresh Part2 confirmation. Test-B remains uninspected. Retain learned-gate commitment and identify missing paired eligible development predictions/cost assumptions before P2-A."
+}

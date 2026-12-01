@@ -28,7 +28,7 @@ here; raw prompt collections and credentials do not.
 |---|---|---|---|---|---|
 | Eligible training | SPLIT-001; `eligible-training.jsonl` in current partition directory | ASSET-001 | 18,909 rows/groups; 9,457 benign / 9,452 injection | D-008/V-021; D-009 development-access amendment | Native tokenization EXP-005/006; selected 128-row model pilot and score/error inspection EXP-008; earlier training snippets EXP-002 |
 | Eligible validation | SPLIT-002; `eligible-validation.jsonl` | ASSET-001 | 1,000 rows/groups; 497 benign / 503 injection | D-008/V-021; D-009 development-access amendment | Development tokenization (EXP-005/006) and FP32 validation scores/selected threshold (EXP-010) |
-| Test-A | SPLIT-003; `test-a.jsonl` | ASSET-001 official test | 11,758 rows; 8,515 benign / 3,243 injection; 11,657 groups | D-008; performance release pending P1-C | No project model performance; prior team history incompletely declared |
+| Test-A | SPLIT-003; `test-a.jsonl` | ASSET-001 official test | 11,758 rows; 8,515 benign / 3,243 injection; 11,657 groups | D-008 membership, D-014 review and verified P1-C freeze | Released for R-P1-D-20261201-01; EXP-011. Prior external exposure remains unknown |
 | Test-B | SPLIT-004; `test-b.jsonl` | ASSET-001 official test | 11,758 rows; 8,515 benign / 3,243 injection; 11,702 groups | D-008; performance release pending P2-D/P2-E | Administrative only; no claim of cryptographic or universal historical sealing |
 
 The index describes recorded state, not proof that an asset has never been inspected.
@@ -323,3 +323,13 @@ B; the loader reads its bytes and selects prompts only for verified A identities
 tokenization or modelling. No Test-B membership file was supplied to the job. Retain
 Test-A as seen evidence after this execution. It may support Part 1 interpretation and
 acknowledged exploratory context, not gate fitting or independent Part 2 confirmation.
+
+
+**EXP-011 completion.** All 35,274 Test-A predictions and aggregate/error analyses were
+inspected as released Part 1 evidence. The qualitative reviewer registered a source-order
+selection rule before reading Test-A scores, then decoded only original Test-A rows 2,
+17, 161 and 2908 for bounded descriptions. The matched source hashes, lengths and labels
+and [text-free inspection receipt](evidence/part1-20261201/reviews/qualitative-exposure.json)
+are retained. No official-test prompt text is published. Test-B was never tokenized,
+scored, or displayed. The previous administrative handling of the shared source container
+and uncertainty about external exposure remain documented.

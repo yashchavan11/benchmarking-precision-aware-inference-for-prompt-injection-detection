@@ -7,7 +7,7 @@ session state and the next task are summarized in [STATUS.md](STATUS.md).
 
 ## Completion ledger
 
-P1-A and the bounded batch-one P1-B pilot are complete as recorded below. A blank closeout reference for later phases means
+Part 1 is complete through P1-E. A blank closeout reference for later phases means
 no completion evidence is recorded, not that their requirements have passed.
 
 | Phase and authoritative plan | Status | Closeout / evidence reference |
@@ -15,8 +15,8 @@ no completion evidence is recorded, not that their requirements have passed.
 | [P1-A - Asset and data audit](ROADMAP.md#p1-a--asset-data-and-evaluation-design-audit) | Complete, 2026-11-17 | P1-A closeout below; V-008 through V-038 establish asset/data/input scope |
 | [P1-B - Components and pilot](ROADMAP.md#p1-b--reusable-components-and-a-small-real-pilot) | Complete for unpadded batch-one pilot, 2026-11-17 | P1-B closeout below; D-012, V-039 through V-042, RES-004 and complete three-treatment bundle |
 | [P1-C — Main-protocol freeze](ROADMAP.md#p1-c--analysis-implementation-and-main-protocol-freeze) | Complete, 2026-12-01 | D-014, V-049/V-050 and the P1-C closeout below |
-| [P1-D — Main benchmark](ROADMAP.md#p1-d--main-benchmark-and-analysis) | Executing | R-P1-D-20261201-01 |
-| [P1-E — Part 1 closeout](ROADMAP.md#p1-e--part-1-closeout-and-knowledge-transfer) | Not started | None recorded |
+| [P1-D — Main benchmark](ROADMAP.md#p1-d--main-benchmark-and-analysis) | Complete, 2026-12-01 | R-P1-D-20261201-01, RES-009 and V-052 |
+| [P1-E — Part 1 closeout](ROADMAP.md#p1-e--part-1-closeout-and-knowledge-transfer) | Complete, 2026-12-01 | Part 1 transfer inventory below |
 | [P2-A — Benefit and objective](ROADMAP.md#p2-a--benefit-characterization-and-research-objective) | Not started | None recorded |
 | [P2-B — Routing baselines](ROADMAP.md#p2-b--transparent-routing-baselines) | Not started | None recorded |
 | [P2-C — Learned-gate development](ROADMAP.md#p2-c--learned-gate-and-diagnostic-iterations) | Not started | None recorded |
@@ -158,3 +158,32 @@ the pinned source before release and verified the registered Test-A membership h
 The common threshold is 0.011848179623484612. P1-D uses the same checkpoint,
 preprocessing, threshold, uncertainty design and matched execution characteristics.
 The learned-gate study retains its independent Test-B release condition.
+
+
+## P1-D closeout - Single frozen Test-A benchmark, December 1
+
+Job 12287348 completed on its first submission, with 11,758/11,758 finite scored rows
+in each of FP32, FP16 and bitsandbytes LLM.int8. Every comparison uses the same approved
+checkpoint, identities, actual token schedule, A100 device/allocation and threshold.
+The first complete result was retained. The release receipt, raw predictions, complete
+run, corrected/introduced errors, calibration, truncation groups and all paired intervals
+are in the [quality evidence packet](evidence/part1-20261201/README.md). RES-009 and V-052
+link its empirical findings and independent verification. RES-008 supplies the separate
+matched validation profiles. Test-A has now been seen and remains dedicated to Part 1.
+
+## P1-E closeout - Transfer to the learned-gate study, December 1
+
+| Transfer item | Reusable evidence and limits |
+|---|---|
+| Frozen detector inputs and scoring | ASSET-001/002, SPLIT-001 through -004, D-008/D-009/D-014, pinned source archive, checkpoint/tokenizer digests, batch-one prefix/pooling checks and index-1 softmax. Revalidate any changed preprocessing, batching, runtime or treatment. |
+| Study results and failures | RES-007/008/009 and the Part 1 packet contain validation selection, held-out quality, shared and changed errors, calibration, length diagnostics, intervals and matched validation resource measurements. EXP-011 records the Test-A exposure. The three study jobs completed on their first attempts; earlier audit failures and archive-transport diagnostics remain documented. |
+| Development predictions for P2-A | The FP32 validation run has all 1,000 eligible validation scores. The earlier balanced 128-row training pilot has three matched scores/logits per ID on the original L40S experiment. Reuse requires checking compatibility, role, raw logits/score semantics and the frozen threshold. Its performance at provisional 0.5 and its deliberately long-input-enriched population are separate from this study. |
+| Missing development data | The 18 profiling trials export request measurements, not full FP16/INT8 validation prediction sets. Full matched eligible development predictions for gate headroom/targets still require a bounded approved workflow. The 11,758 paired Test-A rows are seen evidence and cannot supply missing training or selection data. |
+| Timing, cost and feasibility | V-050 records batch-one latency, continuous throughputs, loading scope, hardware, length bands and allocator measurements for 128 validation inputs on A100. These are single-detector costs. Gate feature time, actual request routing, added model passes, residency/loading, transfers and combined peak memory must be measured for the implemented cascade. |
+| Unresolved interpretation | Small or uncertain macro-F1 differences, shared false negatives, annotation truth, near-duplicate dependencies, pretrained contamination, uncalibrated scores and workload/hardware specificity limit claims. FP16 was close to FP32 in observed throughput; INT8 was slower. Faster or more accurate escalation has yet to be demonstrated. |
+| Next bounded task | P2-A: use eligible development data only to quantify recoverable errors, harmful reruns, shared errors and possible coverage/cost trade-offs. Compare candidate low/high pairs on permitted development evidence before selecting the pair, target, features and evaluation plan. Follow EXTENSION and Q-007 through Q-011; Test-B remains for P2-E after policy freeze. |
+
+Retain the [real quality comparison](evidence/part1-20261201/README.md),
+[reviewed profiling evidence](evidence/part1-20261130/README.md), and V-049/V-050/V-052
+as the shared handoff. A human decision on a new scientific scope or experiment budget
+is still required before that Part 2 execution.
