@@ -607,3 +607,31 @@ The Test-A analysis uses 2,000 class-stratified paired exact-text-cluster bootst
 seed 20261128 and 95% pointwise percentile intervals for candidate-minus-FP32 differences.
 These condition on the recorded model/population; they do not correct multiple comparisons
 or measure independent model-training variability. Do not tune against Test-A outcomes.
+
+### Handoff branch: verify the development evidence and export the final analysis
+
+Run the following from the handoff checkout. Keep the Explorer execution snapshot in its
+original directory. Extract both development archives as described in the [review packet](evidence/part1-20261130/README.md):
+
+```sh
+python scripts/verify_part1_development.py --study-root /path/to/extracted/study
+```
+
+For the actual completed comparison, preserve the relative paths between the three runs,
+freeze, human review and both development workflows. Point the reporting tool to the
+resulting comparison file and give it a fresh output directory:
+
+```sh
+python scripts/part1_analysis_pack.py --comparison /path/to/study/test-a/comparison/comparison.json --output outputs/part1-final-analysis
+```
+
+With Matplotlib available, this writes PNG and SVG reliability plots with bin counts,
+quality and error tables, paired intervals, truncation subgroups, verified development
+resource measurements and provenance. The `complete.json` file marks a successful export.
+Use `--plot-packages PATH` for a separate plotting installation or `--no-plots` for a
+tabular preview. To rehearse offline, use `--comparison tests/fixtures/synthetic/comparison.json`
+and a separate output directory. Its outputs carry the synthetic-fixture label.
+
+[Hari's development handoff](HARI_HANDOFF.md) links the verified figure and raw trials.
+The [operator notes](evidence/part1-20261130/test-a-operator.md) specify the actual
+Explorer layout and scheduling constraints for this study.

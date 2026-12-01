@@ -1,5 +1,24 @@
 # Correctness and validity evidence
 
+### V-051 - Handoff tooling and synthetic rehearsal
+
+On `yash/part1-handoff`, the development verifier rehashed the two published archives,
+recomputed the 1,002 threshold candidates and the 18-trial resource summary, and compared
+the scientific execution characteristics of validation and profiling. The selection and
+resource results agreed with RES-007/008. The resource figure was regenerated from the
+raw trials and visually inspected. Its image, vector graphic and numerical inputs
+reproduced under the recorded Matplotlib version.
+
+A separate temporary fixture used four invented validation rows, 18 simulated profile
+trials and four invented Test-A rows per treatment. The rehearsal exercised the original
+joint-review and freeze checks, all three workers, relocation, paired comparison and the
+branch reporting tool. The synthetic approval fixtures were confined to the tests. An
+additional render of the eight-row demonstration produced explicit synthetic labels,
+ten calibration bins with support counts per treatment and readable PNG/SVG graphics.
+No real Test-A result was generated in these checks. All 193 local tests passed, including
+nine focused tests of the offline analysis supplement. The full-chain synthetic rehearsal
+also exercised the supplement against the original validated fixture release on relocation.
+
 ### V-045 - November 18 report review and resource comparison regression
 
 **Report revision.** At `46ee768`, Windows Python 3.11.9 ran 118 tests successfully with

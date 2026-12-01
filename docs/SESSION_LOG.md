@@ -1,5 +1,19 @@
 # Session history
 
+## S-20261130-04 - Handoff branch while the joint review is pending
+
+Yash reports sending Shreyas the review packet. Yash endorsed keeping the validation-selected
+threshold and reporting the first valid Test-A comparison, including an unfavorable result.
+Shreyas's release decision is pending. The branch builds on the published development
+packet at `be4f004`. A fresh exhaustive validation check again identified a unique macro-F1
+maximum at 0.011848179623484612. V-051 records branch testing and its scope.
+
+The branch adds a verifier for the development files, a figure and handoff for Hari,
+study-specific operator notes and a postprocessing tool for a completed, released Test-A
+comparison. Synthetic fixtures exercised the full release and reporting path. The genuine
+plan, human-review requirements and native execution snapshot still refer to D-014.
+Handoff documentation and the synthetic rehearsal do not close P1-C, P1-D or P1-E.
+
 ## S-20261118-03 - Report review and resource comparison fixes
 
 Yash authorized integration and publication after reviewing the team's five commits and

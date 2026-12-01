@@ -1,5 +1,11 @@
 # Current project state and handoff
 
+S-20261130-04 on `yash/part1-handoff`: Yash reports sending Shreyas the review packet and
+endorses the threshold selected on validation. The joint release decision is pending.
+[Hari's handoff](HARI_HANDOFF.md), the [operator notes](evidence/part1-20261130/test-a-operator.md)
+and the offline analysis supplement are ready for use. V-051 records the rehearsal. No
+real Test-A attempt or scientific closeout has occurred on this branch.
+
 ## Current state - November 30 joint review
 
 The fixes are on main at `5f393bd`. Both D-014 workflows completed on d3233. FP32
