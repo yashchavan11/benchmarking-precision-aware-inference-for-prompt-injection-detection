@@ -1,5 +1,33 @@
 # Correctness and validity evidence
 
+### V-053 - Hareeshwar's independent recheck of the A100 profiling archive
+
+S-20261201-02, December 1, 2026. Hareeshwar's runtime/resource workstream, Claude Code-assisted.
+[The stdlib script](evidence/part1-resource-recheck-20261201.py) reads
+`part1-20261130/profiling-evidence.tgz` (SHA-256 `bcf59d4c...ece06af`, verified) in memory without
+importing project code. It recomputes every resource statistic from the 18 raw `measurements.json`
+files. [Output](evidence/part1-resource-recheck-20261201.json): 81/81 checks passed.
+
+The checks confirm:
+- every trial timed the same 128 inputs, lengths and order at batch size 1;
+- every trial's recorded rate equals n / wall window;
+- each trial ran two warm-up passes covering all 93 measured lengths;
+- all 18 trials used one A100 and one allocation (12268119);
+- start times show three distinct rotated orders, each used twice.
+
+Forward and end-to-end median/p95, aggregate rates, trial ranges and peak allocated memory equal
+the archive's `resource.csv` to 1e-9 and the values published in RES-008 and HARI_HANDOFF to two
+decimals. Additional derived observations: CV of trial rates 0.38/0.59/0.50%; median end-to-end
+minus forward 0.64/0.65/0.73 ms; INT8 median latency 3.64x FP32 and aggregate rate 0.294x.
+
+Limits: arithmetic and consistency only. No new measurement, kernel profiling or check of the
+native timer implementation beyond V-050.
+
+Local software note: on this Windows checkout (repository on D:, system temp on C:), three tests
+(two in test_part1_analysis_pack, one in test_resource_summary) fail because `os.path.relpath`
+cannot span drives. With TMP/TEMP on the same drive all 193 tests pass (one optional skip). This is a
+cross-drive test-environment limitation, not a result discrepancy; no code was changed for it.
+
 ### V-051 - Handoff tooling and synthetic rehearsal
 
 On `yash/part1-handoff`, the development verifier rehashed the two published archives,

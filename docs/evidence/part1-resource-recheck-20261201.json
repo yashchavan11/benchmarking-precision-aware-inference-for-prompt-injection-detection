@@ -1,0 +1,497 @@
+{
+  "all_passed": true,
+  "archive": {
+    "path": "docs/evidence/part1-20261130/profiling-evidence.tgz",
+    "sha256": "bcf59d4ca68b117c07c1c94ddcb302884a4f74ef1606e9d0f610b5c11ece06af"
+  },
+  "checks": [
+    {
+      "check": "archive sha256 matches handoff",
+      "passed": true
+    },
+    {
+      "check": "trial 0 fp32: same 128 inputs/lengths/order",
+      "passed": true
+    },
+    {
+      "check": "trial 0 fp32: batch size 1",
+      "passed": true
+    },
+    {
+      "check": "trial 0 fp32: recorded rate = n / wall window",
+      "passed": true
+    },
+    {
+      "check": "trial 0 fp32: two warm-up passes over every measured shape",
+      "passed": true
+    },
+    {
+      "check": "trial 0 fp16: same 128 inputs/lengths/order",
+      "passed": true
+    },
+    {
+      "check": "trial 0 fp16: batch size 1",
+      "passed": true
+    },
+    {
+      "check": "trial 0 fp16: recorded rate = n / wall window",
+      "passed": true
+    },
+    {
+      "check": "trial 0 fp16: two warm-up passes over every measured shape",
+      "passed": true
+    },
+    {
+      "check": "trial 0 int8: same 128 inputs/lengths/order",
+      "passed": true
+    },
+    {
+      "check": "trial 0 int8: batch size 1",
+      "passed": true
+    },
+    {
+      "check": "trial 0 int8: recorded rate = n / wall window",
+      "passed": true
+    },
+    {
+      "check": "trial 0 int8: two warm-up passes over every measured shape",
+      "passed": true
+    },
+    {
+      "check": "trial 1 fp32: same 128 inputs/lengths/order",
+      "passed": true
+    },
+    {
+      "check": "trial 1 fp32: batch size 1",
+      "passed": true
+    },
+    {
+      "check": "trial 1 fp32: recorded rate = n / wall window",
+      "passed": true
+    },
+    {
+      "check": "trial 1 fp32: two warm-up passes over every measured shape",
+      "passed": true
+    },
+    {
+      "check": "trial 1 fp16: same 128 inputs/lengths/order",
+      "passed": true
+    },
+    {
+      "check": "trial 1 fp16: batch size 1",
+      "passed": true
+    },
+    {
+      "check": "trial 1 fp16: recorded rate = n / wall window",
+      "passed": true
+    },
+    {
+      "check": "trial 1 fp16: two warm-up passes over every measured shape",
+      "passed": true
+    },
+    {
+      "check": "trial 1 int8: same 128 inputs/lengths/order",
+      "passed": true
+    },
+    {
+      "check": "trial 1 int8: batch size 1",
+      "passed": true
+    },
+    {
+      "check": "trial 1 int8: recorded rate = n / wall window",
+      "passed": true
+    },
+    {
+      "check": "trial 1 int8: two warm-up passes over every measured shape",
+      "passed": true
+    },
+    {
+      "check": "trial 2 fp32: same 128 inputs/lengths/order",
+      "passed": true
+    },
+    {
+      "check": "trial 2 fp32: batch size 1",
+      "passed": true
+    },
+    {
+      "check": "trial 2 fp32: recorded rate = n / wall window",
+      "passed": true
+    },
+    {
+      "check": "trial 2 fp32: two warm-up passes over every measured shape",
+      "passed": true
+    },
+    {
+      "check": "trial 2 fp16: same 128 inputs/lengths/order",
+      "passed": true
+    },
+    {
+      "check": "trial 2 fp16: batch size 1",
+      "passed": true
+    },
+    {
+      "check": "trial 2 fp16: recorded rate = n / wall window",
+      "passed": true
+    },
+    {
+      "check": "trial 2 fp16: two warm-up passes over every measured shape",
+      "passed": true
+    },
+    {
+      "check": "trial 2 int8: same 128 inputs/lengths/order",
+      "passed": true
+    },
+    {
+      "check": "trial 2 int8: batch size 1",
+      "passed": true
+    },
+    {
+      "check": "trial 2 int8: recorded rate = n / wall window",
+      "passed": true
+    },
+    {
+      "check": "trial 2 int8: two warm-up passes over every measured shape",
+      "passed": true
+    },
+    {
+      "check": "trial 3 fp32: same 128 inputs/lengths/order",
+      "passed": true
+    },
+    {
+      "check": "trial 3 fp32: batch size 1",
+      "passed": true
+    },
+    {
+      "check": "trial 3 fp32: recorded rate = n / wall window",
+      "passed": true
+    },
+    {
+      "check": "trial 3 fp32: two warm-up passes over every measured shape",
+      "passed": true
+    },
+    {
+      "check": "trial 3 fp16: same 128 inputs/lengths/order",
+      "passed": true
+    },
+    {
+      "check": "trial 3 fp16: batch size 1",
+      "passed": true
+    },
+    {
+      "check": "trial 3 fp16: recorded rate = n / wall window",
+      "passed": true
+    },
+    {
+      "check": "trial 3 fp16: two warm-up passes over every measured shape",
+      "passed": true
+    },
+    {
+      "check": "trial 3 int8: same 128 inputs/lengths/order",
+      "passed": true
+    },
+    {
+      "check": "trial 3 int8: batch size 1",
+      "passed": true
+    },
+    {
+      "check": "trial 3 int8: recorded rate = n / wall window",
+      "passed": true
+    },
+    {
+      "check": "trial 3 int8: two warm-up passes over every measured shape",
+      "passed": true
+    },
+    {
+      "check": "trial 4 fp32: same 128 inputs/lengths/order",
+      "passed": true
+    },
+    {
+      "check": "trial 4 fp32: batch size 1",
+      "passed": true
+    },
+    {
+      "check": "trial 4 fp32: recorded rate = n / wall window",
+      "passed": true
+    },
+    {
+      "check": "trial 4 fp32: two warm-up passes over every measured shape",
+      "passed": true
+    },
+    {
+      "check": "trial 4 fp16: same 128 inputs/lengths/order",
+      "passed": true
+    },
+    {
+      "check": "trial 4 fp16: batch size 1",
+      "passed": true
+    },
+    {
+      "check": "trial 4 fp16: recorded rate = n / wall window",
+      "passed": true
+    },
+    {
+      "check": "trial 4 fp16: two warm-up passes over every measured shape",
+      "passed": true
+    },
+    {
+      "check": "trial 4 int8: same 128 inputs/lengths/order",
+      "passed": true
+    },
+    {
+      "check": "trial 4 int8: batch size 1",
+      "passed": true
+    },
+    {
+      "check": "trial 4 int8: recorded rate = n / wall window",
+      "passed": true
+    },
+    {
+      "check": "trial 4 int8: two warm-up passes over every measured shape",
+      "passed": true
+    },
+    {
+      "check": "trial 5 fp32: same 128 inputs/lengths/order",
+      "passed": true
+    },
+    {
+      "check": "trial 5 fp32: batch size 1",
+      "passed": true
+    },
+    {
+      "check": "trial 5 fp32: recorded rate = n / wall window",
+      "passed": true
+    },
+    {
+      "check": "trial 5 fp32: two warm-up passes over every measured shape",
+      "passed": true
+    },
+    {
+      "check": "trial 5 fp16: same 128 inputs/lengths/order",
+      "passed": true
+    },
+    {
+      "check": "trial 5 fp16: batch size 1",
+      "passed": true
+    },
+    {
+      "check": "trial 5 fp16: recorded rate = n / wall window",
+      "passed": true
+    },
+    {
+      "check": "trial 5 fp16: two warm-up passes over every measured shape",
+      "passed": true
+    },
+    {
+      "check": "trial 5 int8: same 128 inputs/lengths/order",
+      "passed": true
+    },
+    {
+      "check": "trial 5 int8: batch size 1",
+      "passed": true
+    },
+    {
+      "check": "trial 5 int8: recorded rate = n / wall window",
+      "passed": true
+    },
+    {
+      "check": "trial 5 int8: two warm-up passes over every measured shape",
+      "passed": true
+    },
+    {
+      "check": "one GPU and allocation for all 18 trials",
+      "passed": true
+    },
+    {
+      "check": "treatment order rotates across trials",
+      "passed": true
+    },
+    {
+      "check": "fp32: matches archive resource.csv",
+      "passed": true
+    },
+    {
+      "check": "fp32: matches published handoff values (2 dp)",
+      "passed": true
+    },
+    {
+      "check": "fp16: matches archive resource.csv",
+      "passed": true
+    },
+    {
+      "check": "fp16: matches published handoff values (2 dp)",
+      "passed": true
+    },
+    {
+      "check": "int8: matches archive resource.csv",
+      "passed": true
+    },
+    {
+      "check": "int8: matches published handoff values (2 dp)",
+      "passed": true
+    }
+  ],
+  "generated_utc": "2026-12-01T20:38:47+00:00",
+  "ratios_vs_fp32": {
+    "fp16": {
+      "aggregate_rate": 0.9959771612916352,
+      "end_to_end_median": 1.0664007325699525,
+      "peak_allocated": 0.5322322472135727
+    },
+    "fp32": {
+      "aggregate_rate": 1.0,
+      "end_to_end_median": 1.0,
+      "peak_allocated": 1.0
+    },
+    "int8": {
+      "aggregate_rate": 0.2944587804980512,
+      "end_to_end_median": 3.6351618531727397,
+      "peak_allocated": 0.37554469385535577
+    }
+  },
+  "scope": "Independent stdlib recheck of the retained A100 profiling archive by Hareeshwar's workstream (Claude Code-assisted). Arithmetic/consistency only; no new measurement.",
+  "treatments": {
+    "fp16": {
+      "aggregate_requests_per_s": 31.32359284767798,
+      "end_to_end_median_ms": 31.81722853332758,
+      "end_to_end_p95_ms": 32.67335519194603,
+      "forward_median_ms": 31.09674993902445,
+      "forward_p95_ms": 31.698552891612053,
+      "length_bands_end_to_end": {
+        "1-128": {
+          "distinct_inputs": 98,
+          "median_ms": 31.730222515761852,
+          "p95_ms": 32.364532351493835,
+          "timed_requests": 588
+        },
+        "129-512": {
+          "distinct_inputs": 25,
+          "median_ms": 32.05008991062641,
+          "p95_ms": 32.58999437093735,
+          "timed_requests": 150
+        },
+        "513-1024": {
+          "distinct_inputs": 5,
+          "median_ms": 33.21926575154066,
+          "p95_ms": 34.30735133588314,
+          "timed_requests": 30
+        }
+      },
+      "median_e2e_minus_forward_ms": 0.6472766399383545,
+      "peak_allocated_mib": 1321.41650390625,
+      "timed_requests": 768,
+      "trial_rate_cv_percent": 0.5926414011107456,
+      "trial_rate_max": 31.542944671444346,
+      "trial_rate_min": 31.015087365768185
+    },
+    "fp32": {
+      "aggregate_requests_per_s": 31.450111573899857,
+      "end_to_end_median_ms": 29.83609028160572,
+      "end_to_end_p95_ms": 39.07962888479233,
+      "forward_median_ms": 29.211530461907387,
+      "forward_p95_ms": 37.82959841191769,
+      "length_bands_end_to_end": {
+        "1-128": {
+          "distinct_inputs": 98,
+          "median_ms": 29.793088324368,
+          "p95_ms": 30.337397009134293,
+          "timed_requests": 588
+        },
+        "129-512": {
+          "distinct_inputs": 25,
+          "median_ms": 30.155882239341736,
+          "p95_ms": 39.137084037065506,
+          "timed_requests": 150
+        },
+        "513-1024": {
+          "distinct_inputs": 5,
+          "median_ms": 62.83321790397167,
+          "p95_ms": 95.72523459792137,
+          "timed_requests": 30
+        }
+      },
+      "median_e2e_minus_forward_ms": 0.6349459290504456,
+      "peak_allocated_mib": 2482.78173828125,
+      "timed_requests": 768,
+      "trial_rate_cv_percent": 0.3756387625264055,
+      "trial_rate_max": 31.629393213832373,
+      "trial_rate_min": 31.32198541619205
+    },
+    "int8": {
+      "aggregate_requests_per_s": 9.260761500578198,
+      "end_to_end_median_ms": 108.45901723951101,
+      "end_to_end_p95_ms": 112.03997395932674,
+      "forward_median_ms": 107.7520027756691,
+      "forward_p95_ms": 110.76419986784458,
+      "length_bands_end_to_end": {
+        "1-128": {
+          "distinct_inputs": 98,
+          "median_ms": 107.75605402886868,
+          "p95_ms": 110.24300009012222,
+          "timed_requests": 588
+        },
+        "129-512": {
+          "distinct_inputs": 25,
+          "median_ms": 110.30269134789705,
+          "p95_ms": 112.07029595971107,
+          "timed_requests": 150
+        },
+        "513-1024": {
+          "distinct_inputs": 5,
+          "median_ms": 114.38606772571802,
+          "p95_ms": 120.68624794483185,
+          "timed_requests": 30
+        }
+      },
+      "median_e2e_minus_forward_ms": 0.7282784208655357,
+      "peak_allocated_mib": 932.3955078125,
+      "timed_requests": 768,
+      "trial_rate_cv_percent": 0.5025836765179411,
+      "trial_rate_max": 9.322206650363398,
+      "trial_rate_min": 9.202477731091431
+    }
+  },
+  "workload": {
+    "device": [
+      "NVIDIA A100 80GB PCIe",
+      "db3a87ff-6296-eb1d-24e5-8a104befaec6",
+      "12268119"
+    ],
+    "distinct_inputs": 128,
+    "distinct_lengths": 93,
+    "length_max": 1024,
+    "length_median": 65.5,
+    "length_min": 6,
+    "trial_start_order": {
+      "0": [
+        "fp32",
+        "fp16",
+        "int8"
+      ],
+      "1": [
+        "fp16",
+        "int8",
+        "fp32"
+      ],
+      "2": [
+        "int8",
+        "fp32",
+        "fp16"
+      ],
+      "3": [
+        "fp32",
+        "fp16",
+        "int8"
+      ],
+      "4": [
+        "fp16",
+        "int8",
+        "fp32"
+      ],
+      "5": [
+        "int8",
+        "fp32",
+        "fp16"
+      ]
+    }
+  }
+}

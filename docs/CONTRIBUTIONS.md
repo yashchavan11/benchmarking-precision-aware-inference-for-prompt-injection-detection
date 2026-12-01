@@ -12,7 +12,7 @@ Contribution-recording instructions are in [AGENTS.md](../AGENTS.md).
 | Shreyas Shukla | Directed the Codex-assisted evaluator/integration work, PR-1 source-hash correction, source-checked qualitative cases and report preparation; S-20261111-01, S-20261118-01, RES-005/EXP-009 and the PR-1 regression record. | Automated integration/case checks are recorded; human scientific signoff is not inferred. |
 | Viraj Paradkar | Delivered the merged dataset/preprocessing handoff and shared preprocessing refactor (PR-1); DATASET_PREPROCESSING_HANDOFF and the ownership-handoff session link the retained evidence and focused checks. | Reuse and software checks are documented; no independent human re-audit or native rerun is claimed. |
 | Yash Chavan | Directed pinned-asset/data audits, integration and Explorer execution; Codex-assisted implementation/execution produced P1-A/P1-B, the 384 predictions, setup guidance and rechecks (S-20261117-01 through -10, V-039–V-043). | Independent automated reviews are documented; human scientific signoff is not inferred. |
-| Hareeshwar Muthu Kumaran | Runtime/resource report section, offline resource-summary module and tests (S-20261118-02, V-044, RES-006); Claude Code-assisted. | Human review of the section pending |
+| Hareeshwar Muthu Kumaran | Runtime/resource report section, offline resource-summary module and tests (S-20261118-02, V-044, RES-006); independent recheck of the A100 profiling archive and final presentation resource interpretation (S-20261201-02, V-053); Claude Code-assisted. | Reviewed Yash's A100 profiling evidence (V-053, automated recomputation directed by Hareeshwar) |
 
 These entries credit the evidenced workstreams and direction, not personal implementation
 of every line or review inferred from Git authorship. Current active ownership belongs in
@@ -182,3 +182,11 @@ that basis. Codex performed release verification, job operation, independent aut
 checks, qualitative inspection and result packaging using the prior team workstreams.
 The scope of each check is recorded in V-052 and EXP-011. These records do not attribute
 new human annotation or statistical reimplementation to individual teammates.
+
+## December 1 - Hareeshwar's profiling review and final resource interpretation
+
+At Yash's request, Hareeshwar reviewed the A100 repeated-profiling evidence from job 12268119,
+which Yash executed. With Claude Code assistance, Hareeshwar's session independently recomputed
+every published resource value from the raw trial archive (V-053). It also wrote the
+presentation/final-report resource interpretation in REPORTING. The profiling execution and
+handoff packet are Yash's workstream and are not credited to Hareeshwar.

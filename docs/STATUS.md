@@ -20,6 +20,9 @@ All native jobs are finished. No active work reservations remain for this milest
   paired development predictions and full-cascade measurements. Test-A is seen and
   may not be reused for gate training, tuning or fresh confirmation. Test-B stays protected.
 
+Hareeshwar's review of the A100 profiling is complete (V-053), and the slide-ready resource
+interpretation is in REPORTING's "December 2 presentation" section.
+
 For the presentation use the Test-A quality results and the separately scoped validation
 resource measurements. For the full project, next propose the bounded P2-A development
 headroom investigation before selecting a precision pair or launching experiments.

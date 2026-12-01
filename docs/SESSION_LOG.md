@@ -1,5 +1,17 @@
 # Session history
 
+## S-20261201-02 - Hareeshwar's A100 profiling review and presentation interpretation
+
+Hareeshwar reviewed the exported team chat and pulled main at 8ace6c5. Yash had run the
+assigned profiling stage (job 12268119) and asked Hareeshwar to review it and finalize the
+runtime/memory interpretation, labelled as 128 validation inputs. Claude Code independently
+recomputed all published resource values from the raw archive (V-053; 81/81 checks). REPORTING
+now has the slide table, bullets, speaker notes, limits, caption and contribution line combining
+RES-008 resources with RES-009 Test-A quality. The work found that Yash's commit 4a858d4 had
+already addressed the November validator review, and that three tests fail on Windows only when
+temp files live on another drive. There was no new GPU job and no model/data/threshold change.
+Nothing was committed, pushed or sent.
+
 ## S-20261130-04 - Handoff branch while the joint review is pending
 
 Yash reports sending Shreyas the review packet. Yash endorsed keeping the validation-selected

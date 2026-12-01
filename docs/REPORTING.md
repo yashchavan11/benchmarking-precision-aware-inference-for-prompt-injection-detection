@@ -12,6 +12,68 @@ Present the resource measurements as 128 validation inputs repeated six times pe
 The performance and uncertainty tables describe 11,758 held-out Test-A examples. The
 learned gate remains the next research part, with protected Test-B for its eventual freeze.
 
+## December 2 presentation - final resource interpretation (Hareeshwar)
+
+Hareeshwar's review of the A100 profiling (V-053) and his final runtime/memory interpretation
+for the slides and the final report. Every number below was recomputed from the 18 raw trial
+files by [an independent stdlib script](evidence/part1-resource-recheck-20261201.py) (81/81 checks,
+[output](evidence/part1-resource-recheck-20261201.json)). The values match RES-008 and the handoff.
+Figure: [development-resources.png](evidence/part1-20261130/figures/development-resources.png).
+
+**Slide table.** Resource cost, measured on **128 validation inputs** (not Test-A), serial batch 1,
+one NVIDIA A100 80GB PCIe, 6 fresh-process trials per precision with rotated order and two warm-up
+passes over every input length (768 timed requests per precision).
+
+| Precision | End-to-end median / p95 (ms) | Throughput (req/s)* | Peak GPU memory (MiB) | Test-A macro-F1 |
+|---|---:|---:|---:|---:|
+| FP32 | 29.84 / 39.08 | 31.45 | 2,482.78 | 0.7327 |
+| FP16 | 31.82 / 32.67 | 31.32 | 1,321.42 (53%) | 0.7327 |
+| INT8 | 108.46 / 112.04 | 9.26 | 932.40 (38%) | 0.7333 |
+
+\*Measured: 768 requests divided by the summed continuous wall-clock windows of the six trials.
+The trial-to-trial spread was under 0.6% (coefficient of variation) for every precision. Quality
+comes from the 11,758 Test-A examples, a different population; the two are shown side by side
+only to summarize the trade-off.
+
+**Slide bullets (resource and trade-off).**
+- FP16: same quality as FP32 (10 of 11,758 decisions changed), about half the GPU memory, and
+  the same throughput. It is the best overall trade-off we measured on GPU.
+- INT8: the least memory (38% of FP32) but 3.4x lower throughput and 3.6x the median latency.
+  INT8 caught 57 more injections but raised 83 more false alarms; the macro-F1 change is within
+  noise. Choose it only when GPU memory is the binding constraint.
+- The same INT8 slowdown appeared on two GPUs (the L40S pilot in November and the A100 here), so
+  "lower precision" does not mean "faster" for this 0.6B model at batch size 1.
+- Tokenization, transfer and scoring add only about 0.6-0.7 ms per request, so the model's forward
+  pass is almost the entire cost.
+
+**Speaker notes (about 60 seconds).** "We profiled all three precisions on the same 128 validation
+inputs, six times each, with the order rotated so that no precision always ran first or last, and
+we warmed up every input length beforehand. The measurements were very stable: throughput varied
+by under one percent between trials. FP16 is the clear result. It halves GPU memory with no loss in
+speed and essentially identical detection quality. INT8 cuts memory further, to about 38 percent,
+but it is more than three times slower. We saw the same slowdown on a different GPU in our pilot,
+so it is not a one-off. Our explanation is that at batch size one this small model is dominated by
+per-layer overhead, and INT8 adds extra quantization steps to every layer. We have not profiled
+the kernels, so treat that as a hypothesis. The takeaway is that lower bit-width saves memory, but
+it does not automatically save time."
+
+**Limits to state (one line on the slide, full text in the report).** Batch 1, serial, one A100;
+128 validation inputs reused six times, not Test-A; only 5 distinct inputs above 512 tokens (FP32
+slows there, 62.8 ms median, FP16 does not, 33.2 ms); no batching, concurrency, CPU, cold-start
+loading or on-disk model size; PyTorch allocated memory only. The INT8 overhead explanation is a
+hypothesis without kernel-level profiling.
+
+**Figure caption.** Matched development profiling on one A100 80GB PCIe allocation, batch one.
+Each precision reuses 128 validation inputs across six rotated trials. Rate bars show total requests
+divided by total measured wall time; whiskers show the six-trial range, not confidence intervals.
+Memory bars show the maximum post-warm-up allocated peak.
+
+**Contribution (Hareeshwar Muthu Kumaran), for the final report.** Built the offline resource-summary
+module and tests and wrote the November resource section. Independently verified the A100 profiling
+archive (V-053), and wrote the final runtime/memory interpretation and its limits. Yash executed the
+A100 validation and profiling jobs. Claude Code (an AI assistant) helped with implementation,
+verification and drafting.
+
 ## Progress-report status - November 18 checkpoint
 
 The assembled three-page `CS5130_Progress_Report_Updated_v3.pdf` was reviewed against
