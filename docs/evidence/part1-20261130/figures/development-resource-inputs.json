@@ -1,0 +1,193 @@
+{
+  "definitions": {
+    "aggregate_rate": "768 requests / sum of six continuous serial wall windows",
+    "memory": "Maximum post-warm-up PyTorch allocated peak across six trials, in MiB",
+    "whiskers": "Observed min/max of six trial rates; not confidence intervals"
+  },
+  "distinct_inputs": 128,
+  "gpu": "NVIDIA A100 80GB PCIe",
+  "plotted": [
+    {
+      "aggregate_examples_per_second": 31.450111573899857,
+      "max_peak_allocated_mib": 2482.78173828125,
+      "precision": "fp32",
+      "trial_rate_max": 31.629393213832373,
+      "trial_rate_min": 31.32198541619205
+    },
+    {
+      "aggregate_examples_per_second": 31.32359284767798,
+      "max_peak_allocated_mib": 1321.41650390625,
+      "precision": "fp16",
+      "trial_rate_max": 31.542944671444346,
+      "trial_rate_min": 31.015087365768185
+    },
+    {
+      "aggregate_examples_per_second": 9.260761500578198,
+      "max_peak_allocated_mib": 932.3955078125,
+      "precision": "int8",
+      "trial_rate_max": 9.322206650363398,
+      "trial_rate_min": 9.202477731091431
+    }
+  ],
+  "plotting": {
+    "generator_lf_sha256": "61c498b419115b2138f202a91b9ccb0fbd7ba673a6fd8cd6bd264172e89ddcbb",
+    "matplotlib": "3.11.2"
+  },
+  "profile_job": "12268119",
+  "requests_per_precision": 768,
+  "schema_version": 1,
+  "scope": "Development validation resources; no Test-A result or release approval",
+  "sources": {
+    "profile-independent.json": "7aa0a9f464f0e57f30f8d593c587f250778179af99a84f8022e789282aa8f313",
+    "profile_workflow_sha256": "4c2d21dcc620bec7f57234d913c72b2bec294eaa8cfdac535398e523f43322d6",
+    "profiling-evidence.tgz": "bcf59d4ca68b117c07c1c94ddcb302884a4f74ef1606e9d0f610b5c11ece06af",
+    "profiling.json": "174d204de7f00a8584c792c814bbd98e54b10c8773081378146fdfcee24e3dc8"
+  },
+  "trials": [
+    {
+      "examples_per_second": 31.48228256531043,
+      "peak_allocated_mib": 2482.78173828125,
+      "precision": "fp32",
+      "requests": 128,
+      "trial": 0,
+      "wall_seconds": 4.065778894349933
+    },
+    {
+      "examples_per_second": 31.318926225282038,
+      "peak_allocated_mib": 1321.41650390625,
+      "precision": "fp16",
+      "requests": 128,
+      "trial": 0,
+      "wall_seconds": 4.08698558434844
+    },
+    {
+      "examples_per_second": 9.252802930373152,
+      "peak_allocated_mib": 932.3955078125,
+      "precision": "int8",
+      "requests": 128,
+      "trial": 0,
+      "wall_seconds": 13.833645973354578
+    },
+    {
+      "examples_per_second": 31.542944671444346,
+      "peak_allocated_mib": 1321.41650390625,
+      "precision": "fp16",
+      "requests": 128,
+      "trial": 1,
+      "wall_seconds": 4.057959754019976
+    },
+    {
+      "examples_per_second": 9.292715098242029,
+      "peak_allocated_mib": 932.3955078125,
+      "precision": "int8",
+      "requests": 128,
+      "trial": 1,
+      "wall_seconds": 13.774230528622866
+    },
+    {
+      "examples_per_second": 31.629393213832373,
+      "peak_allocated_mib": 2482.78173828125,
+      "precision": "fp32",
+      "requests": 128,
+      "trial": 1,
+      "wall_seconds": 4.046868655830622
+    },
+    {
+      "examples_per_second": 9.21432093831848,
+      "peak_allocated_mib": 932.3955078125,
+      "precision": "int8",
+      "requests": 128,
+      "trial": 2,
+      "wall_seconds": 13.891419764608145
+    },
+    {
+      "examples_per_second": 31.526243841202508,
+      "peak_allocated_mib": 2482.78173828125,
+      "precision": "fp32",
+      "requests": 128,
+      "trial": 2,
+      "wall_seconds": 4.060109432786703
+    },
+    {
+      "examples_per_second": 31.264383476808753,
+      "peak_allocated_mib": 1321.41650390625,
+      "precision": "fp16",
+      "requests": 128,
+      "trial": 2,
+      "wall_seconds": 4.094115596264601
+    },
+    {
+      "examples_per_second": 31.32198541619205,
+      "peak_allocated_mib": 2482.78173828125,
+      "precision": "fp32",
+      "requests": 128,
+      "trial": 3,
+      "wall_seconds": 4.086586412042379
+    },
+    {
+      "examples_per_second": 31.322451576158084,
+      "peak_allocated_mib": 1321.41650390625,
+      "precision": "fp16",
+      "requests": 128,
+      "trial": 3,
+      "wall_seconds": 4.086525592952967
+    },
+    {
+      "examples_per_second": 9.322206650363398,
+      "peak_allocated_mib": 932.3955078125,
+      "precision": "int8",
+      "requests": 128,
+      "trial": 3,
+      "wall_seconds": 13.730654640123248
+    },
+    {
+      "examples_per_second": 31.015087365768185,
+      "peak_allocated_mib": 1321.41650390625,
+      "precision": "fp16",
+      "requests": 128,
+      "trial": 4,
+      "wall_seconds": 4.127023680135608
+    },
+    {
+      "examples_per_second": 9.202477731091431,
+      "peak_allocated_mib": 932.3955078125,
+      "precision": "int8",
+      "requests": 128,
+      "trial": 4,
+      "wall_seconds": 13.90929744578898
+    },
+    {
+      "examples_per_second": 31.403384253240826,
+      "peak_allocated_mib": 2482.78173828125,
+      "precision": "fp32",
+      "requests": 128,
+      "trial": 4,
+      "wall_seconds": 4.075993815436959
+    },
+    {
+      "examples_per_second": 9.281215655492689,
+      "peak_allocated_mib": 932.3955078125,
+      "precision": "int8",
+      "requests": 128,
+      "trial": 5,
+      "wall_seconds": 13.791296824812889
+    },
+    {
+      "examples_per_second": 31.33959644401248,
+      "peak_allocated_mib": 2482.78173828125,
+      "precision": "fp32",
+      "requests": 128,
+      "trial": 5,
+      "wall_seconds": 4.08428998850286
+    },
+    {
+      "examples_per_second": 31.483280676030642,
+      "peak_allocated_mib": 1321.41650390625,
+      "precision": "fp16",
+      "requests": 128,
+      "trial": 5,
+      "wall_seconds": 4.065649997442961
+    }
+  ],
+  "trials_per_precision": 6
+}
