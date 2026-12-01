@@ -266,3 +266,16 @@ A100 80GB PCIe). The verified archive has SHA-256
 retrieved directly from [the team evidence directory](evidence/part1-20261130/README.md).
 All 1,000 rows were scored. RES-007 records the selection result. Profiling and the joint
 release review were pending at this validation milestone.
+
+
+**Profiling complete.** Job 12268119 completed with exit 0:0 in 15m31s on d3233 and
+retained all 18 trials. V-050 reproduced the profile from the underlying raw samples.
+Validation and profiling used 18m57s of single-GPU allocation in total. Both archives,
+workflow hashes, logs, result tables and review instructions are in the
+[team review packet](evidence/part1-20261130/README.md). The profile archive SHA-256
+is `bcf59d4ca68b117c07c1c94ddcb302884a4f74ef1606e9d0f610b5c11ece06af`.
+An initial archive-collection command failed from shell quoting before reading the
+outputs. The transfer host lacked Slurm accounting, so successful collection used the
+login host with the transfer host used for download. The original completed outputs
+remain intact. No worker rerun was needed. Neither a real freeze nor a Test-A job has
+been created at this checkpoint.

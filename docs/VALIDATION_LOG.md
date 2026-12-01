@@ -834,3 +834,18 @@ softmax discrepancy was below 1e-7 and the macro-F1 maximum was unique. Resolved
 run, selection and workflow identities are in the [validation receipt](evidence/part1-20261130/validation.json).
 The numerical results and review limits are in [the independent recheck](evidence/part1-20261130/validation-independent.json).
 This verifies the validation selection for the joint review and does not release Test-A.
+
+
+### V-050 - Completed repeated profiling and cross-platform evidence review
+
+The verified archive for job 12268119 is identified in [the profile receipt](evidence/part1-20261130/profiling.json).
+The Windows checkout opened the Linux-produced plan and revalidated all 18 native trial
+manifests, their full source, precision, memory and timing evidence, and both completed
+workflows. Reaggregation reproduced `resource.json`. A separate standard-library auditor
+reconstructed the expected 128 validation IDs, rotation order, workload, effective shape
+coverage and model/runtime evidence. It recomputed the continuous-window rates, medians,
+nearest-rank p95s, memory peaks, by-length diagnostics and per-trial rate variation.
+The [independent result](evidence/part1-20261130/profile-independent.json) passed 39,147
+checks. The run produced 2,304 timed requests. Different allocation IDs and GPU UUIDs
+for validation and profiling correspond to matching scientific execution characteristics.
+All Test-A release checks still require the actual D-014 joint human review.

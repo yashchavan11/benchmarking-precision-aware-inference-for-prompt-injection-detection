@@ -1,0 +1,68 @@
+{
+  "status": "complete",
+  "human_release_review": "pending",
+  "role": "eligible_validation",
+  "profile_job": "12268119",
+  "validation_job": "12268118",
+  "code_commit": "5f393bd77c113d553bb356ec06a2d6d36ca7a048",
+  "plan_sha256": "ff565a328e66309d9f4d90cd3007d85dea10416e6d5bb056792473350fb5a5c7",
+  "validation_workflow_sha256": "e97923e26a4f89fc7f84a6c157ee39904059e6b7f901afb2f0323bc4f0cca41b",
+  "profile_workflow_sha256": "4c2d21dcc620bec7f57234d913c72b2bec294eaa8cfdac535398e523f43322d6",
+  "resource_sha256": "a15c3bef31ff1df7e675bf1cacc6248014763f008a3350e2317050c1454f3057",
+  "resource_csv_sha256": "0a813740c5d9b41cd8b5553497df03a33845766616df91568d9480e734a5ce99",
+  "profiling_design": {
+    "batch_size": 1,
+    "examples": 128,
+    "order": "cyclic_fp32_fp16_int8",
+    "repetitions": 6,
+    "subset_seed": 20261128,
+    "warmup_passes": 2
+  },
+  "gpu": "NVIDIA A100 80GB PCIe",
+  "resource_summary": [
+    {
+      "batch_size": 1,
+      "end_to_end_examples_per_second": 31.450111573899857,
+      "end_to_end_median_ms": 29.83609028160572,
+      "end_to_end_p95_ms": 39.07962888479233,
+      "forward_median_ms": 29.211530461907387,
+      "forward_p95_ms": 37.82959841191769,
+      "peak_allocated_mib": 2482.78173828125,
+      "peak_reserved_mib": 2662.0,
+      "precision": "fp32",
+      "requests": 768,
+      "trials": 6
+    },
+    {
+      "batch_size": 1,
+      "end_to_end_examples_per_second": 31.32359284767798,
+      "end_to_end_median_ms": 31.81722853332758,
+      "end_to_end_p95_ms": 32.67335519194603,
+      "forward_median_ms": 31.09674993902445,
+      "forward_p95_ms": 31.698552891612053,
+      "peak_allocated_mib": 1321.41650390625,
+      "peak_reserved_mib": 1372.0,
+      "precision": "fp16",
+      "requests": 768,
+      "trials": 6
+    },
+    {
+      "batch_size": 1,
+      "end_to_end_examples_per_second": 9.260761500578198,
+      "end_to_end_median_ms": 108.45901723951101,
+      "end_to_end_p95_ms": 112.03997395932674,
+      "forward_median_ms": 107.7520027756691,
+      "forward_p95_ms": 110.76419986784458,
+      "peak_allocated_mib": 932.3955078125,
+      "peak_reserved_mib": 1000.0,
+      "precision": "int8",
+      "requests": 768,
+      "trials": 6
+    }
+  ],
+  "archive": {
+    "path": "profiling-evidence.tgz",
+    "sha256": "bcf59d4ca68b117c07c1c94ddcb302884a4f74ef1606e9d0f610b5c11ece06af",
+    "bytes": 1611159
+  }
+}

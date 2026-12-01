@@ -1,30 +1,22 @@
 # Current project state and handoff
 
-S-20261130-02: all four fixes are published in `5f393bd`. D-014 authorizes FP32
-validation and repeated profiling on matched A100s. Explorer jobs 12268118 and 12268119
-started on d3233. Validation completed with 1,000 scored rows (RES-007). Profiling is active. See the experiment register for the study root and run IDs.
-The next action is to verify both workflows and their underlying evidence before the
-joint Yash/Shreyas review. Test-A release is pending. The December 1 target is the full
-Part 1 closeout; the gate follows in Part 2.
+## Current state - November 30 joint review
 
-November 30: V-047 verifies the checked-in input and access metadata against the
-registered audits. The [handover draft](DATASET_PREPROCESSING_HANDOFF.md#november-30-handover-draft-for-yash-and-shreyas)
-lists paths and hashes for the authorized Explorer check. Runtime payload access
-and hashes remain unverified in this session. Both holdouts retain their release
-conditions. No jobs or reservations were created.
+The fixes are on main at `5f393bd`. Both D-014 workflows completed on d3233. FP32
+validation job 12268118 scored all 1,000 validation examples. Job 12268119 produced all
+18 rotated profiling trials. RES-007/008 and V-049/050 record the results. The
+[team review packet](evidence/part1-20261130/README.md) contains the full-precision
+threshold, resource tables, raw evidence archives, exact workflow hashes, and run
+instructions. No worker or reservation is active.
 
-November 28: the six-commit Part 1 implementation is complete locally (D-013, V-046).
-Validation selection, guarded full Test-A execution, paired cluster intervals and repeated
-profiling have synthetic integration coverage. Full suite: 158 tests, 157 passed and one
-optional-dependency skip. Independent automated scientific review found two evidence
-consistency gaps; both are fixed and rechecked. No native GPU job was submitted.
-
-**November 28 handoff (historical):** Shreyas or Yash can use their own authorized Explorer account, verify access
-to the registered model/tokenizer/full raw splits and execute the staged commands in
-[USAGE](USAGE.md#full-part-1-study-validation-profiling-and-frozen-test-a). This local session
-has no configured Explorer access. Actual validation scores, numerical threshold, repeated
-GPU measurements and full Test-A results remain pending. P1-C is not closed and both test
-populations remain protected. No active reservations or research jobs remain from this session.
+**Next action:** Yash and Shreyas review the two completed workflows and record their
+actual decision against the plan and workflow hashes. After approval, use the verified
+freeze CLI on the retained source snapshot, verify Test-A input hashes, and run the
+three matched Test-A treatments within the remaining budget. Then regenerate quality,
+calibration, paired uncertainty, resource interpretation and error analysis, and complete
+the P1-E evidence transfer. The goal for December 1 is the full Part 1 study. P1-C has
+yet to close, P1-D and P1-E remain open, and Test-B stays reserved for Part 2. See D-014,
+R-P1-C-20261130-01/02 and the Full Part 1 section in USAGE.
 
 ## November 18 progress report checkpoint
 
@@ -42,7 +34,7 @@ Yash handles submission. The repository records the review but has no submission
 | Repository | The five team commits through `46ee768` were integrated by fast-forward. Git history identifies the subsequent review-fix commit. |
 | Next research phase | P1-C decisions on the main protocol are pending. The threshold of 0.5 and the cap of 1,024 belong to the development pilot. Both test populations remain protected. |
 
-## Required continuation and reusable artifacts
+## November 18 continuation and reusable artifacts (historical)
 
 Read the P1-B closeout, D-012, PILOT-001, RES-004 including its recheck follow-up, V-039 through V-045 and REPORTING before
 continuing. The [portable team bundle](evidence/p1b-pilot-20261117/comparison.json) includes

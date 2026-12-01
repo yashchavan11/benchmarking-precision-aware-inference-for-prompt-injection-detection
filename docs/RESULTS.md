@@ -18,6 +18,7 @@ and the gate's separate quality/cost claims belong to [EXTENSION.md](EXTENSION.m
 | RES-005 | Part 1 / P1-B | Three source-checked development error illustrations | Selected training cases with original text/label identities and retained predictions | PILOT-001; EXP-009; V-045 | Assistant analysis and independent automated recheck; no annotation adjudication or human signoff |
 | RES-006 | Part 1 / P1-B | Observed parameter/peak-memory ratios and latency band medians | Offline reanalysis of RES-004's retained single-pass samples | R-P1-B-20261117-01; V-044/V-045 | Descriptive values checked; mechanisms and deployment ranking unestablished |
 | RES-007 | Part 1 / P1-C | FP32 validation operating point | All 1,000 eligible validation examples | R-P1-C-20261130-01 / V-049 | Selection evidence, pending joint review for release |
+| RES-008 | Part 1 / P1-C | Matched repeated validation profiling | 128 registered validation examples, six trials per treatment | R-P1-C-20261130-02 / V-050 | Native measurements and independent arithmetic verified, pending joint review for release |
 
 ### RES-001 — Source audit establishes exact-group constraints, not model performance
 
@@ -276,3 +277,17 @@ The lower threshold recovered 145 validation injections at the cost of 31 additi
 false positives. The validation split has 497 benign and 503 injection examples and was
 used to select this threshold. The held-out result must come from the subsequent frozen
 Test-A benchmark. Use the full-precision threshold in the release artifact.
+
+
+### RES-008 - Repeated A100 validation profiling
+
+FP32, FP16 and INT8 completed 768 timed serial requests each. Each treatment ran all
+128 selected validation examples in six fresh processes with rotated order and two
+complete warm-up passes per trial. Throughput was 31.45, 31.32 and 9.26 examples/s.
+Median end-to-end latency was 29.84, 31.82 and 108.46 ms and peak allocated GPU memory
+was 2482.78, 1321.42 and 932.40 MiB, respectively. INT8 had the smallest allocated
+footprint and highest batch-one latency. FP16's smaller footprint accompanied throughput
+close to FP32 on this workload. All observations use the same recorded NVIDIA A100 80GB
+PCIe and execution conditions. See the [review packet](evidence/part1-20261130/README.md)
+for denominators, p95s, trial ranges, length effects, raw measurements and limitations.
+The earlier L40S pilot remains separate. Gate performance has yet to be measured.

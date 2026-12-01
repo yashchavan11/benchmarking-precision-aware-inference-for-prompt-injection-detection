@@ -473,3 +473,13 @@ V-049 independently recomputed the selection and all 1,000 source identities. Th
 reproducible text-free evidence archive includes the source package, raw predictions,
 threshold sweep, manifests and logs. The selected operating point and its trade-off are
 recorded in RES-007. Profiling job 12268119 continues in the same study root.
+
+
+**Validation/profile handoff.** Validation was published in `a1c7aeb`. The profile
+completed and the two archives were reanalysed together. V-050 verifies all 18 matched
+trials and RES-008 reports the actual measurements. The separate FP32 validation and
+profiling allocations used the same node, different A100 devices, and matching scientific
+conditions. Both jobs are complete. At this handoff the required decision belongs to
+Yash and Shreyas after reviewing the development evidence. Only then may the operator
+create the freeze, stage Test-A, execute the three precision treatments, complete the
+paired analysis and P1-E transfer inventory, and register the held-out results.
