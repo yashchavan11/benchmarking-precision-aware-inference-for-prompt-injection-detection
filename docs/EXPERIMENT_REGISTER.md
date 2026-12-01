@@ -279,3 +279,18 @@ outputs. The transfer host lacked Slurm accounting, so successful collection use
 login host with the transfer host used for download. The original completed outputs
 remain intact. No worker rerun was needed. Neither a real freeze nor a Test-A job has
 been created at this checkpoint.
+
+
+## R-P1-D-20261201-01 - Frozen Test-A benchmark
+
+Yash relayed Shreyas's approval on December 1 and instructed execution against the
+unchanged D-014 review packet. The freeze (SHA-256
+`4c4fc2d14186361066b603dc664efbb18e82ea2b647b30fe875cd84bc7d866df`) binds the exact
+joint-review record, plan, completed validation and profiling. Both local and remote
+release verification selected 0.011848179623484612 before access to Test-A. Under a
+one-hour sharing allocation matched to the original A100 node d3233, job 12287348 runs
+11,758 Test-A rows in each of FP32, FP16 and INT8, then assembles the paired analysis.
+The source snapshot is 5f393bd, the budget and settings are D-014, and the study root
+is `/scratch/chavan.yas/precision-aware-inference/part1-20261130-01/study`. Raw outputs
+are in `test-a/`, and launch/scheduler logs are preserved with the study. Submission
+and subsequent exposure are recorded separately from verified completion.

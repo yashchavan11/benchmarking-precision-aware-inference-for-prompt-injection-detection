@@ -1,0 +1,14 @@
+{
+  "plan_sha256": "ff565a328e66309d9f4d90cd3007d85dea10416e6d5bb056792473350fb5a5c7",
+  "profile_workflow_sha256": "4c2d21dcc620bec7f57234d913c72b2bec294eaa8cfdac535398e523f43322d6",
+  "purpose": "part1_release_review",
+  "review_reference": "CS5130 project conversation, December 1, 2026: Yash previously endorsed the be4f004 review packet and reported sending it to Shreyas. Yash now reports Shreyas approved the threshold and instructs completion of the remaining real Part 1 work. Shreyas's confirmation is relayed by Yash.",
+  "review_type": "human",
+  "reviewers": [
+    "Yash Chavan",
+    "Shreyas Shukla"
+  ],
+  "schema_version": 1,
+  "status": "approved",
+  "validation_workflow_sha256": "e97923e26a4f89fc7f84a6c157ee39904059e6b7f901afb2f0323bc4f0cca41b"
+}

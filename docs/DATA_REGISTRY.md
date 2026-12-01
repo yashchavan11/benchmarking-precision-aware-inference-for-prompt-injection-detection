@@ -312,3 +312,14 @@ threshold metrics are development evidence. Automation inspected these outputs f
 selection and verification. Profiling uses the registered seeded 128-row subset of the
 same development population. Only validation inputs were staged for these two jobs.
 Test-A and Test-B retain their pre-release status.
+
+
+### EXP-011 - Release of Test-A under the approved Part 1 freeze
+
+On December 1 the operator released the 11,758 registered SPLIT-003 rows after
+verifying the joint-review record, frozen operating point, unchanged plan and complete
+development workflows. The original official-test JSON is a shared container for A and
+B; the loader reads its bytes and selects prompts only for verified A identities before
+tokenization or modelling. No Test-B membership file was supplied to the job. Retain
+Test-A as seen evidence after this execution. It may support Part 1 interpretation and
+acknowledged exploratory context, not gate fitting or independent Part 2 confirmation.

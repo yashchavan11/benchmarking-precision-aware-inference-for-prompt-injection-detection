@@ -1,28 +1,18 @@
 # Current project state and handoff
 
-S-20261130-04 on `yash/part1-handoff`: Yash reports sending Shreyas the review packet and
-endorses the threshold selected on validation. The joint release decision is pending.
-[Hari's handoff](HARI_HANDOFF.md), the [operator notes](evidence/part1-20261130/test-a-operator.md)
-and the offline analysis supplement are ready for use. V-051 records the rehearsal. No
-real Test-A attempt or scientific closeout has occurred on this branch.
+## Current state - December 1 real Test-A benchmark
 
-## Current state - November 30 joint review
+Yash reports Shreyas approved the selected threshold in response to the review packet and
+instructed completion of Part 1. The [release record](evidence/part1-20261201/release-review.json)
+identifies the reviewers, the relayed decision and the reviewed workflow hashes. The pinned
+freeze CLI rederived the evidence locally and on Explorer. The selected threshold is
+0.011848179623484612. Test-A job 12287348 started on d3233 using the original study
+snapshot. The first valid outcome is the registered result. Test-B is reserved for Part 2.
 
-The fixes are on main at `5f393bd`. Both D-014 workflows completed on d3233. FP32
-validation job 12268118 scored all 1,000 validation examples. Job 12268119 produced all
-18 rotated profiling trials. RES-007/008 and V-049/050 record the results. The
-[team review packet](evidence/part1-20261130/README.md) contains the full-precision
-threshold, resource tables, raw evidence archives, exact workflow hashes, and run
-instructions. No worker or reservation is active.
-
-**Next action:** Yash and Shreyas review the two completed workflows and record their
-actual decision against the plan and workflow hashes. After approval, use the verified
-freeze CLI on the retained source snapshot, verify Test-A input hashes, and run the
-three matched Test-A treatments within the remaining budget. Then regenerate quality,
-calibration, paired uncertainty, resource interpretation and error analysis, and complete
-the P1-E evidence transfer. The goal for December 1 is the full Part 1 study. P1-C has
-yet to close, P1-D and P1-E remain open, and Test-B stays reserved for Part 2. See D-014,
-R-P1-C-20261130-01/02 and the Full Part 1 section in USAGE.
+S-20261201-01: the coordinator owns the freeze, execution, publication and P1-E closeout.
+Independent verification covers saved scores/paired contrasts, the analysis pack and
+resource linkage, and qualitative error review on released A rows. The job and its output
+locations are registered in EXPERIMENT_REGISTER. Completion awaits verified artifacts.
 
 ## November 18 progress report checkpoint
 

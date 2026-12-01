@@ -14,8 +14,8 @@ no completion evidence is recorded, not that their requirements have passed.
 |---|---|---|
 | [P1-A - Asset and data audit](ROADMAP.md#p1-a--asset-data-and-evaluation-design-audit) | Complete, 2026-11-17 | P1-A closeout below; V-008 through V-038 establish asset/data/input scope |
 | [P1-B - Components and pilot](ROADMAP.md#p1-b--reusable-components-and-a-small-real-pilot) | Complete for unpadded batch-one pilot, 2026-11-17 | P1-B closeout below; D-012, V-039 through V-042, RES-004 and complete three-treatment bundle |
-| [P1-C — Main-protocol freeze](ROADMAP.md#p1-c--analysis-implementation-and-main-protocol-freeze) | In progress: D-014 validation and profiling complete, joint release review pending | V-001–V-005; no phase closeout |
-| [P1-D — Main benchmark](ROADMAP.md#p1-d--main-benchmark-and-analysis) | Not started | None recorded |
+| [P1-C — Main-protocol freeze](ROADMAP.md#p1-c--analysis-implementation-and-main-protocol-freeze) | Complete, 2026-12-01 | D-014, V-049/V-050 and the P1-C closeout below |
+| [P1-D — Main benchmark](ROADMAP.md#p1-d--main-benchmark-and-analysis) | Executing | R-P1-D-20261201-01 |
 | [P1-E — Part 1 closeout](ROADMAP.md#p1-e--part-1-closeout-and-knowledge-transfer) | Not started | None recorded |
 | [P2-A — Benefit and objective](ROADMAP.md#p2-a--benefit-characterization-and-research-objective) | Not started | None recorded |
 | [P2-B — Routing baselines](ROADMAP.md#p2-b--transparent-routing-baselines) | Not started | None recorded |
@@ -143,3 +143,18 @@ selection and required analysis/measurement checks, then freeze the complete Par
 before Test-A. Test-B remains reserved for the later frozen learned-gate study. The current
 progress-report inference deliverable is complete; report assembly/presentation can proceed
 without waiting for an unprovided teammate artifact.
+
+
+## P1-C closeout - Joint review and freeze, December 1
+
+D-014 fixed the primary endpoint, threshold selection, measurement schedule, per-stage
+and total budgets, paired group-resampling method, source identity and protected roles.
+RES-007/008 and V-049/050 establish the completed development work. Yash communicated
+his endorsement and relayed Shreyas's approval for the published review packet, then
+requested the real benchmark. The [release receipt](evidence/part1-20261201/release.json)
+identifies the precise record; Shreyas's confirmation was reported by Yash. The operator
+recomputed the complete validation and profiling chain on Windows and Explorer using
+the pinned source before release and verified the registered Test-A membership hash.
+The common threshold is 0.011848179623484612. P1-D uses the same checkpoint,
+preprocessing, threshold, uncertainty design and matched execution characteristics.
+The learned-gate study retains its independent Test-B release condition.

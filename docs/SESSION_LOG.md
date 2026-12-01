@@ -497,3 +497,15 @@ conditions. Both jobs are complete. At this handoff the required decision belong
 Yash and Shreyas after reviewing the development evidence. Only then may the operator
 create the freeze, stage Test-A, execute the three precision treatments, complete the
 paired analysis and P1-E transfer inventory, and register the held-out results.
+
+
+## S-20261201-01 - Execute and verify the frozen Part 1 benchmark
+
+Yash reported Shreyas's approval following delivery of the review packet and instructed
+completion of Part 1. This statement and Yash's earlier endorsement are the reference for
+the release record. The operator verified the freeze against the development archives
+before staging Test-A. A current Slurm check estimated an immediate start on the original
+sharing/A100 node for a one-hour request, versus December 2 for a two-hour GPU request.
+The measured validation rates gave about 34 minutes of request work, with setup and
+analysis overhead additional. Job 12287348 was submitted using the original 5f393bd
+snapshot. No local GPU substitution or method change was needed.
