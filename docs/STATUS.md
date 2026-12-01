@@ -1,5 +1,13 @@
 # Current project state and handoff
 
+S-20261130-02 (active). Freeze/release, native evidence, and Explorer setup have separate implementation owners. Integration owns cross-platform provenance, system tests, documentation and publication. The presentation target is completed Part 1 through P1-E. The learned gate follows that closeout.
+
+D-014 records Yash's pre-run approval to begin the validation and profiling stages on
+matched Explorer A100s after the fixes reach main. The study uses D-013's macro-F1,
+threshold, bootstrap and profiling rules. Validation and profiling are planned under
+R-P1-C-20261130-01 and -02. Test-A requires Yash and Shreyas's review of their completed
+artifacts. Read the current execution entries before submitting any job.
+
 November 30: V-047 verifies the checked-in input and access metadata against the
 registered audits. The [handover draft](DATASET_PREPROCESSING_HANDOFF.md#november-30-handover-draft-for-yash-and-shreyas)
 lists paths and hashes for the authorized Explorer check. Runtime payload access
@@ -12,14 +20,14 @@ profiling have synthetic integration coverage. Full suite: 158 tests, 157 passed
 optional-dependency skip. Independent automated scientific review found two evidence
 consistency gaps; both are fixed and rechecked. No native GPU job was submitted.
 
-**Next action:** Shreyas or Yash can use their own authorized Explorer account, verify access
+**November 28 handoff (historical):** Shreyas or Yash can use their own authorized Explorer account, verify access
 to the registered model/tokenizer/full raw splits and execute the staged commands in
 [USAGE](USAGE.md#full-part-1-study-validation-profiling-and-frozen-test-a). This local session
 has no configured Explorer access. Actual validation scores, numerical threshold, repeated
 GPU measurements and full Test-A results remain pending. P1-C is not closed and both test
 populations remain protected. No active reservations or research jobs remain from this session.
 
-## Current snapshot - November 18 progress report
+## November 18 progress report checkpoint
 
 The team assembled `CS5130_Progress_Report_Updated_v3.pdf` for the November 18 deadline.
 The three-page report covers the four requested sections. Its classification results,

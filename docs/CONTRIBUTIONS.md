@@ -162,3 +162,13 @@ for evaluation, audit/inference, integration and qualitative/report work, and Cl
 assistance for the resource section, remain explicitly documented here. Human annotation
 adjudication and scientific signoff are not claimed. No new course disclosure policy is
 inferred, and these record corrections do not require rewriting the reviewed v3 PDF.
+
+
+## November 30 - Integration and validation/profile authorization
+
+Viraj supplied the input verification and Shreyas supplied the six-commit Part 1
+implementation. Yash requested independent verification, authorized the four corrections
+and selected the D-014 execution scope. Codex implemented the corrections, exercised
+synthetic regressions and coordinated automated review. The named joint scientific review
+is pending actual development evidence. Future human review or GPU outcomes require their
+own records.

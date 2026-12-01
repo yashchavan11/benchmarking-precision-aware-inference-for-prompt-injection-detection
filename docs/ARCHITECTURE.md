@@ -438,14 +438,19 @@ repeated-trial uncertainty, total device-memory or speedup claim. Larger batchin
 final threshold/configuration/analysis freeze and held-out execution remain later work.
 
 
-## Part 1 study execution contracts (D-013)
+## Part 1 study execution contracts (D-013 and D-014)
 
-`study` binds code/settings and registered populations to a plan; a checked FP32 validation
-run produces `threshold` selection and an explicit P1-C freeze. `benchmark` reuses native
-batch-one inference for full validation and frozen Test-A, retaining membership, predictions
-and runtime evidence. `report` accepts this guarded Test-A format and `uncertainty` supplies
-paired whole-group intervals. `profiling` retains fresh-process repeated measurements and
-validates the seeded validation workload. `study_workflow` runs separate validate/profile/
-test-a stages; `scripts/run_part1.sbatch` supplies the existing CUDA runtime. Older pilot
-formats remain supported. All stage destinations must be new; incomplete runs never acquire
-a successful final manifest. See USAGE for commands and V-046 for verification limits.
+The plan binds preprocessing, the primary endpoint, threshold and uncertainty rules,
+profiling schedule, approved A100 budget and source identity. Canonical package hashes
+normalize Git CRLF to LF. The source snapshot and per-worker byte inventories record
+exact execution bytes. The validation and profiling workflows run independently. Each
+publishes its output references and completion marker after the workers succeed.
+
+Benchmark and profiling ingestion check native logits, scoring, precision and hardware
+against the recorded treatment. The release bundle uses relative references into the
+whole study tree. The release check regenerates the threshold from all registered FP32
+validation predictions, rebuilds the resource summary from the rotated profiling trials,
+checks matched scientific execution conditions, and verifies the hash-bound human review.
+Test-A loading depends on that check. Test-B remains outside all Part 1 execution paths.
+Move the complete study tree together for offline reanalysis. The earlier D-012 pilot
+retains its own artifact formats and valid results.

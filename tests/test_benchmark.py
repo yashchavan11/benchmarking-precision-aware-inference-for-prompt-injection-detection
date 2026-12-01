@@ -1,11 +1,12 @@
 """End-to-end synthetic study, with a fake runner and real artifact guards."""
 import hashlib
 import json
+import math
 from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from tests import test_input_data
+from tests import native_fixture, test_input_data
 from precision_benchmark import benchmark, input_data, study, threshold
 from precision_benchmark.pilot_inference import canonical, digest, file_hash, write_json
 
@@ -17,17 +18,18 @@ class FakeRunner:
         self.precision = precision
         self.loading_seconds = .01
     def environment(self):
-        e = dict(gpu_uuid='synthetic-device', allocation_id='synthetic-allocation', flags={}, versions={})
+        e = native_fixture.environment()
         return e, 'sha256:' + digest(canonical(e))
     def synthetic_checks(self, tokenizer):
-        return {'status': 'passed'}
+        return native_fixture.evidence(self.precision, 'synthetic-checks.json')
     def precision_evidence(self):
-        return dict(precision=self.precision, all_parameters_frozen=True, all_modules_eval=True)
+        return native_fixture.evidence(self.precision, 'precision-evidence.json')
     def forward(self, ids, mask):
         self.calls.append(ids)
         if self.fail:
             raise RuntimeError('SENSITIVE PROVIDER TEXT')
-        return dict(score=.8 if ids[0] % 2 else .2, logits=[0., 1.], forward_seconds=.01)
+        positive = ids[0] % 2
+        return dict(score=.8 if positive else .2, logits=[0., math.log(4.) if positive else -math.log(4.)], forward_seconds=.01)
 
 
 class BenchmarkTests(unittest.TestCase):
@@ -66,13 +68,13 @@ class BenchmarkTests(unittest.TestCase):
         self.patch(study, 'SUMMARY_SHA', file_hash(fixture.partitions/'summary.json'))
         self.patch(study, 'ACCESS_SHA', fixture.expected)
         self.patch(benchmark.tokenizer_audit, 'verify_assets', lambda _: ({'config.json': {}}, {}))
-        self.patch(benchmark.tokenizer_audit, 'load_native', lambda *a: (object(), {}))
+        self.patch(benchmark.tokenizer_audit, 'load_native', lambda *a: (object(), native_fixture.runtime()))
         def encode(tokenizer, prompt, expected):
             self.assertNotIn(prompt, ('test 4', 'test 5'))
             self.assertEqual(digest(prompt.encode()), expected)
             return [int(prompt[-1])+10], [1], 1
         self.patch(benchmark.preprocessing, 'encode_prompt', encode)
-        self.patch(benchmark, 'verify_checkpoint', lambda *a: {})
+        self.patch(benchmark, 'verify_checkpoint', lambda *a: native_fixture.checkpoint())
         self.checkpoint = self.root/'model.safetensors'
         self.checkpoint.write_bytes(b'synthetic')
         self.plan_path = self.root/'plan/plan.json'
@@ -92,12 +94,23 @@ class BenchmarkTests(unittest.TestCase):
                       role+'-'+precision, freeze, file_hash(freeze) if freeze else None, runner_factory=FakeRunner)
         return out/'run.json'
 
-    def test_validation_freeze_three_runs_and_full_report(self):
+    def native_only_freeze(self, validation_run):
+        """Mock only the release boundary; full release-chain tests live separately."""
+        selected = threshold.from_run(validation_run, file_hash(validation_run))
+        frozen = {'threshold': selected['threshold'],
+                  'execution_characteristics': study.execution_characteristics(native_fixture.environment())}
+        directory = self.root / 'native-boundary-only'
+        directory.mkdir()
+        path = directory / 'freeze.json'
+        write_json(path, frozen)
+        self.patch(study, 'load_freeze', lambda *a: frozen)
+        return path, frozen
+
+    def test_three_native_runs_report_and_original_freeze_reference(self):
         path = self.execute()
         selected = threshold.from_run(path, file_hash(path))
         self.assertEqual(selected['threshold'], .8)
-        study.freeze(self.plan_path, self.plan_sha, path, file_hash(path), self.root/'locked', 'synthetic review')
-        freeze = self.root/'locked/freeze.json'
+        freeze, _ = self.native_only_freeze(path)
         runs = [self.execute('test_a', p, freeze) for p in ('fp32', 'fp16', 'int8')]
         report = benchmark.assemble(runs, self.root/'comparison')
         self.assertIn('FROZEN TEST-A', report.read_text())
@@ -106,6 +119,11 @@ class BenchmarkTests(unittest.TestCase):
         results = json.loads((report.parent/'results.json').read_text())
         self.assertEqual(results['uncertainty']['replicates'], 2000)
         self.assertEqual(results['quality']['fp32']['n'], 4)
+        self.assertFalse((self.root/'comparison/freeze.json').exists())
+        comparison = json.loads((self.root/'comparison/comparison.json').read_bytes())
+        self.assertEqual((self.root/'comparison'/comparison['freeze']['path']).resolve(), freeze.resolve())
+        for run in runs:
+            self.assertFalse((run.parent/'freeze.json').exists())
 
     def test_failure_keeps_partial_run_without_completion_marker(self):
         FakeRunner.fail = True
@@ -131,18 +149,76 @@ class BenchmarkTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'new'):
             self.execute()
 
-    def test_inconsistent_freeze_evidence_rejected(self):
-        import copy
+    def test_frozen_device_class_mismatch_stops_before_forward(self):
         path = self.execute()
-        original = study.freeze(self.plan_path, self.plan_sha, path, file_hash(path), self.root/'locked', 'synthetic review')
-        frozen = self.root/'locked/freeze.json'
-        changed = copy.deepcopy(original)
-        changed['plan']['primary_endpoint'] = 'accuracy'
-        write_json(frozen, changed)
-        with self.assertRaisesRegex(ValueError, 'Embedded frozen plan'):
-            study.load_freeze(frozen, file_hash(frozen), self.plan_sha)
-        changed = copy.deepcopy(original)
-        changed['selection']['selected'] = changed['selection']['candidates'][0]
-        write_json(frozen, changed)
-        with self.assertRaisesRegex(ValueError, 'selected candidate'):
-            study.load_freeze(frozen, file_hash(frozen), self.plan_sha)
+        frozen_path, frozen = self.native_only_freeze(path)
+        frozen['execution_characteristics']['gpu_name'] = 'NVIDIA A100-SXM4-80GB'
+        before = len(FakeRunner.calls)
+        with self.assertRaisesRegex(ValueError, 'incomplete'):
+            self.execute('test_a', 'fp32', frozen_path)
+        self.assertEqual(len(FakeRunner.calls), before)
+        job = json.loads((self.root/'test_a-fp32/execution.json').read_bytes())
+        self.assertIn('execution characteristics', job['safe_reason'])
+
+    def test_hash_consistent_wrong_score_logits_rejected_offline(self):
+        path = self.execute()
+        predictions = path.parent / 'predictions.jsonl'
+        rows = [json.loads(line) for line in predictions.read_text().splitlines()]
+        rows[0].update(score=.9, prediction=1)  # Internally consistent threshold, wrong index-one softmax.
+        predictions.write_bytes(b''.join(canonical(row) + b'\n' for row in rows))
+        run = json.loads(path.read_bytes())
+        run['predictions']['sha256'] = file_hash(predictions)
+        write_json(path, run)
+        with self.assertRaisesRegex(ValueError, 'index-one softmax'):
+            benchmark.validate_run(path, file_hash(path))
+
+    def test_capture_failure_preserves_safe_id_and_completed_count(self):
+        original = FakeRunner.forward
+        def bad_second(runner, ids, mask):
+            result = original(runner, ids, mask)
+            if len(FakeRunner.calls) == 2:
+                result['score'] = .7
+            return result
+        self.patch(FakeRunner, 'forward', bad_second)
+        with self.assertRaisesRegex(ValueError, 'incomplete'):
+            self.execute()
+        root = self.root / 'eligible_validation-fp32'
+        job = json.loads((root / 'execution.json').read_bytes())
+        self.assertEqual(job['completed_rows'], 1)
+        self.assertEqual(job['current_example_id'], f'{input_data.REVISION}:validation:1')
+        self.assertIn('index-one softmax', job['safe_reason'])
+        self.assertEqual(len((root / 'predictions.jsonl').read_text().splitlines()), 1)
+        self.assertFalse((root / 'run.json').exists())
+
+    def test_keyboard_interrupt_preserves_partial_progress(self):
+        original = FakeRunner.forward
+        def stop_second(runner, ids, mask):
+            if len(FakeRunner.calls) == 1:
+                raise KeyboardInterrupt()
+            return original(runner, ids, mask)
+        self.patch(FakeRunner, 'forward', stop_second)
+        with self.assertRaises(KeyboardInterrupt):
+            self.execute()
+        root = self.root / 'eligible_validation-fp32'
+        job = json.loads((root / 'execution.json').read_bytes())
+        self.assertEqual(job['status'], 'incomplete')
+        self.assertEqual(job['completed_rows'], 1)
+        self.assertEqual(job['safe_reason'], 'interrupted')
+        self.assertFalse((root / 'run.json').exists())
+
+    def test_hash_consistent_native_contract_mutations_rejected_offline(self):
+        path = self.execute()
+        original = json.loads(path.read_bytes())
+        for field, value in (('token_schedule_sha256', ''), ('input_schedule_id', 'sha256:' + '0' * 64),
+                             ('checkpoint', {}), ('threshold_source', 'final'), ('executed_source_sha256', {})):
+            with self.subTest(field=field):
+                changed = dict(original)
+                changed[field] = value
+                write_json(path, changed)
+                with self.assertRaises(ValueError):
+                    benchmark.validate_run(path, file_hash(path))
+        changed = dict(original)
+        changed['executed_source_sha256'] = {name: '0' * 64 for name in original['executed_source_sha256']}
+        write_json(path, changed)
+        with self.assertRaises(ValueError):
+            benchmark.validate_run(path, file_hash(path))

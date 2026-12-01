@@ -352,92 +352,258 @@ GPU or tokenizer execution; actual run evidence and its limits are in the valida
 
 ## Full Part 1 study: validation, profiling and frozen Test-A
 
-November 28 implementation handoff (D-013, V-046). These commands have synthetic
-coverage; no new native run or final threshold is claimed. Either Shreyas or Yash can
-operate them using their own Explorer account and authorized course allocation.
-[Open OnDemand](https://ood.explorer.northeastern.edu/) → Clusters → Explorer Shell
-Access provides a terminal; SSH is optional. Follow the official
-[connection guide](https://rc-docs.northeastern.edu/en/explorer-main/connectingtocluster/index.html).
-Account access does not automatically grant read access to another user's scratch files.
-Reuse the registered assets through permitted shared storage; do not share credentials.
+D-013 supplies the implementation settings. Yash's November 30 approval (D-014) permits validation
+and profiling after publication on matched Explorer A100s, within a total **3.5 GPU-hour
+ceiling**. Test-A additionally requires review of completed validation and profiling evidence
+by both Yash and Shreyas. Preparing code, an approval-reference string or a queued job does not
+establish successful execution or the required human review.
 
-Use the final committed checkout unchanged throughout the study. The plan hashes every
-package source file: later code changes require a new plan and compatible validation.
-The example paths below marked `/REPLACE/` are placeholders, not verified locations.
-The environment/checkpoint defaults are retained pilot locations, not a guarantee of
-current existence or access. Confirm the full **validation** and **test** raw sources
-and D-008/D-009 population files are present; the pilot's training subset is insufficient.
-Run setup in a Bash shell from the repository root:
+Either teammate may use their own authorized Explorer account/allocation. The
+[connection guide](https://rc-docs.northeastern.edu/en/explorer-main/connectingtocluster/index.html)
+and Open OnDemand → Clusters → Explorer Shell Access provide terminal options.
+Another user's scratch directory is usable only when its permissions permit access.
+
+### Resources and the source snapshot
+
+The November 30 live partition check found `sharing` limited to **one hour** and `gpu`
+limited to eight hours. Both offered A100s. The initial requests below stay within the
+approved total ceiling; they are scheduling limits, not measured completion guarantees.
+
+| Stage | Population/work | Initial request |
+|---|---|---|
+| Validation | All 1,000 eligible validation inputs, FP32 only | `sharing,gpu`, one A100, 4 CPUs, 32 GiB host RAM, 30 minutes |
+| Profiling | 128 validation inputs; 18 serial workers, two full warm-up passes and six rotated trials per precision | `sharing,gpu`, one A100, 4 CPUs, 32 GiB host RAM, one hour |
+| Test-A, after human review | All 11,758 registered Test-A inputs, three precisions | `gpu`, one A100, 4 CPUs, 32 GiB host RAM, up to two hours |
+
+Recheck account eligibility, partition limits and GPU availability with `sinfo`/`scontrol`
+and `sbatch --test-only` before submitting. A predicted start is not a reservation.
+The `gpu` queue can be much later than `sharing`. Test-A may request at most one hour on
+`sharing,gpu` **if** completed validation/profiling measurements and setup/tokenization
+overhead support that duration with margin. Do not promise completion from the small L40S
+pilot or forward timings alone. Preserve timeout/failed outputs; this workflow does not
+resume partially completed workers. A retry needs a fresh directory and must fit the
+remaining authorized budget.
+
+The A100 GRES name alone does not prove equal memory/backend properties. Inspect actual
+GPU/environment records and match the validated characteristics in profiling and Test-A;
+use a verified node/constraint selection when needed. A100, H200 and T4 were listed in
+`gpu`; `sharing` also listed L40S. Those alternatives meet the runner's capability floor
+in principle but are not silently substituted for the approved A100 study. A hardware
+change requires a recorded decision and compatible validation/profiling before Test-A.
+The listed V100/P100 devices in `courses-gpu` do not satisfy this runner's capability floor.
+
+Use Bash and the verified inference interpreter for **all** commands, including plan and
+freeze. Explorer's default login Python was 3.9.25 and is incompatible with this project.
+The retained environment uses Python 3.13.5. Restore the working directory after module
+initialization, then export the **reviewed committed** code: `git archive HEAD` omits
+uncommitted fixes. Always submit the launcher inside the exported snapshot.
 
 ```bash
-inference_env=/scratch/chavan.yas/precision-aware-inference/pilot-env-20261117-01/inference-env
-checkpoint=/scratch/chavan.yas/precision-aware-inference/pilot-checkpoint-20261117-01/model.safetensors
-assets=/REPLACE/with/verified/tokenizer-assets
-access=/REPLACE/with/development-access.json
-partitions=/REPLACE/with/registered/partitions
-raw_sources=/REPLACE/with/pinned/raw-split-directory
-study_root=/REPLACE/with/new/writable/study-directory
-mkdir -p "$study_root"
-python3 -m precision_benchmark.study plan \
-  --approval-reference 'REPLACE with actual recorded D-013 scientific decision reference' \
+set -euo pipefail
+checkout_root=$(pwd -P)
+set +u
+source /etc/profile
+set -u
+module load python/3.13.5
+cd "$checkout_root"
+
+base=/scratch/chavan.yas/precision-aware-inference
+inference_env="$base/pilot-env-20261117-01/inference-env"
+inference_python="$inference_env/bin/python"
+test -x "$inference_python"
+"$inference_python" -c 'import sys; assert sys.version_info >= (3,10); print(sys.version)'
+export PYTHONNOUSERSITE=1 PYTHONDONTWRITEBYTECODE=1
+
+# Choose a NEW directory under your authorized writable scratch/storage.
+study_root=/scratch/$USER/precision-aware-inference/part1-REPLACE-with-new-run-id
+test -z "$(git status --porcelain)"
+mkdir -p "$(dirname "$study_root")"
+mkdir "$study_root"
+mkdir "$study_root/code" "$study_root/logs"
+git rev-parse HEAD > "$study_root/source-commit.txt"
+git -c core.autocrlf=false -c core.eol=lf archive --format=tar --output="$study_root/code.tar" HEAD
+tar -xf "$study_root/code.tar" -C "$study_root/code"
+snapshot="$study_root/code"
+cd "$snapshot"
+"$inference_python" scripts/part1_snapshot.py record "$snapshot" \
+  --revision "$(cat "$study_root/source-commit.txt")" > "$study_root/snapshot-check.json"
+launcher="$snapshot/scripts/run_part1.sbatch"
+sha256_file() {
+  "$inference_python" -c 'import hashlib,pathlib,sys; print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())' "$1"
+}
+```
+
+Keep the code directory unchanged and put logs/results beside it. The launcher verifies
+every exported file against `snapshot.json`, restores its directory after profile/module
+initialization, and records setup checks in `<output>.launch-<job-id>`. Retain Slurm
+stdout/stderr too, including failures before a workflow creates its output tree.
+
+A Windows-created Git ZIP also works: use
+`git -c core.autocrlf=false -c core.eol=lf archive --format=zip --output=code.zip HEAD`.
+These per-command settings prevent host-dependent newline conversion without changing Git
+configuration, while byte-protected evidence remains unchanged. Git writes binary bytes
+directly; do not pipe ZIP bytes through PowerShell text redirection.
+Transfer that archive and its actual commit/hash receipt to the new study root. In place of
+the tar export/extraction above, extract with
+`"$inference_python" -m zipfile -e "$study_root/code.zip" "$study_root/code"`, then run the same
+snapshot record/check commands. ZIP extraction preserves file bytes; the script is submitted
+via `sbatch`, so it does not require the ZIP to restore a Unix executable permission bit.
+Create the plan only from the extracted, checked snapshot, using the inference interpreter.
+
+### Verify development inputs and prepare the plan
+
+These historical paths were read-checked on November 30 under Yash's authorized account;
+other accounts still need permission and byte verification. Reuse them rather than
+redownloading. The validation directory contains the full source, not only the pilot subset.
+
+```bash
+prior="$base/tokenizer-audit-20261117-04/project"
+assets="$prior/outputs/contract-20261117/model-auth"
+checkpoint="$base/pilot-checkpoint-20261117-01/model.safetensors"
+validation_partitions="$prior/outputs/contract-20261117/partitions-v2"
+validation_raw="$prior/data/raw/promptshield/a5234cb1f5cdb256600cab64b8c961195b5e8404"
+access="$snapshot/docs/evidence/p1a-development-access-20261117.json"
+
+# CPU-only byte/input checks; no model or native tokenizer is loaded.
+"$inference_python" - "$assets" "$checkpoint" > "$study_root/asset-check.json" <<'PY'
+import json, sys
+from precision_benchmark import tokenizer_audit, pilot_inference
+_, hashes = tokenizer_audit.verify_assets(sys.argv[1])
+print(json.dumps({"asset_sha256": hashes,
+                  "checkpoint": pilot_inference.verify_checkpoint(sys.argv[2], sys.argv[1])}))
+PY
+"$inference_python" -m precision_benchmark.input_data \
+  --role eligible_validation --access "$access" \
+  --access-sha256 83dde0502e9aca5cfd000c5f6ec9631602db9f03a334a2f1a42d9ac3adc3e79b \
+  --partitions "$validation_partitions" --raw-dir "$validation_raw" \
+  --output "$study_root/validation-input-check"
+"$inference_python" -m precision_benchmark.study plan \
+  --approval-reference 'D-014: Yash approval recorded November 30, 2026' \
   --output "$study_root/plan"
 plan="$study_root/plan/plan.json"
-plan_sha=$(shasum -a 256 "$plan" | awk '{print $1}')
+plan_sha=$(sha256_file "$plan")
 ```
 
-The supplied Slurm defaults reuse the pilot course account and L40S partition.
-Verify your membership before submission; override resource directives through `sbatch`
-only as appropriate for the allocation. Each stage gets a fresh output directory and
-fresh model processes. The two-hour limit is a scheduling bound, not a measured runtime;
-preserve incomplete outputs on timeout and use a new output directory when rerunning.
-Do not run model inference on the login node.
+The plan binds all package sources/settings. Later code changes need a new snapshot/plan
+and compatible validation; preserve the old plan and runs. Plan creation is CPU-only.
+Never run model commands directly on a login node.
+
+### Submit and review validation/profiling
 
 ```bash
-sbatch scripts/run_part1.sbatch "$inference_env" validate "$plan" "$plan_sha" \
-  "$assets" "$checkpoint" "$access" "$partitions" "$raw_sources" "$study_root/validation"
-sbatch scripts/run_part1.sbatch "$inference_env" profile "$plan" "$plan_sha" \
-  "$assets" "$checkpoint" "$access" "$partitions" "$raw_sources" "$study_root/profile"
+validation_job=$(sbatch --parsable --chdir="$snapshot" \
+  --partition=sharing,gpu --gres=gpu:a100:1 --time=00:30:00 \
+  --output="$study_root/logs/validation-%j.out" --error="$study_root/logs/validation-%j.err" \
+  "$launcher" "$inference_env" validate "$plan" "$plan_sha" \
+  "$assets" "$checkpoint" "$access" "$validation_partitions" "$validation_raw" "$study_root/validation")
+printf '%s\n' "$validation_job" > "$study_root/validation-job.txt"
+profile_job=$(sbatch --parsable --chdir="$snapshot" \
+  --partition=sharing,gpu --gres=gpu:a100:1 --time=01:00:00 \
+  --output="$study_root/logs/profile-%j.out" --error="$study_root/logs/profile-%j.err" \
+  "$launcher" "$inference_env" profile "$plan" "$plan_sha" \
+  "$assets" "$checkpoint" "$access" "$validation_partitions" "$validation_raw" "$study_root/profile")
+printf '%s\n' "$profile_job" > "$study_root/profile-job.txt"
 ```
 
-These independent jobs may be queued together. Within the profiling allocation all
-18 workers run serially: six repetitions, cyclic FP32/FP16/INT8 order, 128 deterministic
-validation examples, two warm-up passes over every measured shape. Each worker retains
-synchronized forward latency, tokenizer-to-host-output latency, continuous serial
-throughput and post-warm-up peak allocated/reserved GPU memory. Loading and file I/O
-are excluded; throughput includes loop/checking overhead. This is batch-one throughput,
-not a claim about maximum batched serving throughput or total device memory.
+These stages are independent and may queue together. Each allocation runs its workers
+serially in fresh model processes. Inspect scheduler exit codes and both `workflow.json`
+files; submission is not completion. Profiling retains synchronized forward and
+tokenizer-to-host-output latency, continuous serial throughput and post-warm-up allocated/
+reserved GPU memory. Throughput includes loop/checking overhead and excludes loading/file
+I/O. It is batch-one throughput, not maximum batched serving throughput or total device memory.
 
-Wait for both `workflow.json` files to say `complete`. Review validation coverage,
-precision/pooling evidence, threshold candidates and resource records. The selector
-maximizes FP32 validation macro-F1, breaking ties by lower FPR then higher threshold.
-No per-precision threshold tuning is allowed. Record the scientific review and then:
+Yash and Shreyas must both review complete validation coverage, matching environment/precision/
+pooling evidence, recomputed FP32 threshold candidates and all 18 profiling trials before
+Test-A. The selector maximizes FP32 validation macro-F1, ties preferring lower FPR then higher
+threshold; no separate precision thresholds. Record the **actual human review** in JSON at
+`$study_root/review.json` with these fields:
+
+```text
+schema_version: 1
+purpose: part1_release_review
+status: approved
+plan_sha256: <SHA of this plan>
+validation_workflow_sha256: <SHA of completed validation/workflow.json>
+profile_workflow_sha256: <SHA of completed profile/workflow.json>
+review_reference: <actual recorded joint review reference>
+reviewers: ["Yash Chavan", "Shreyas Shukla"]
+review_type: human
+```
+
+This field list is a template, not an approval record. Do not generate an approved review
+merely because software tests pass. After both have actually reviewed, either may operate
+the freeze command:
 
 ```bash
-validation_run="$study_root/validation/fp32/run.json"
-validation_sha=$(shasum -a 256 "$validation_run" | awk '{print $1}')
-python3 -m precision_benchmark.study freeze --plan "$plan" --plan-sha256 "$plan_sha" \
-  --run "$validation_run" --run-sha256 "$validation_sha" \
-  --review-reference 'REPLACE with actual recorded validation/protocol review reference' \
+validation_workflow="$study_root/validation/workflow.json"
+profile_workflow="$study_root/profile/workflow.json"
+review="$study_root/review.json"
+"$inference_python" -m precision_benchmark.study freeze \
+  --plan "$plan" --plan-sha256 "$plan_sha" \
+  --validation-workflow "$validation_workflow" --validation-workflow-sha256 "$(sha256_file "$validation_workflow")" \
+  --profile-workflow "$profile_workflow" --profile-workflow-sha256 "$(sha256_file "$profile_workflow")" \
+  --review "$review" --review-sha256 "$(sha256_file "$review")" \
   --output "$study_root/freeze"
 freeze="$study_root/freeze/freeze.json"
-freeze_sha=$(shasum -a 256 "$freeze" | awk '{print $1}')
-sbatch scripts/run_part1.sbatch "$inference_env" test-a "$plan" "$plan_sha" \
-  "$assets" "$checkpoint" "$access" "$partitions" "$raw_sources" "$study_root/test-a" \
-  "$freeze" "$freeze_sha"
+freeze_sha=$(sha256_file "$freeze")
 ```
 
-The freeze command recomputes selection from checked native validation artifacts; it does
-not accept a hand-entered threshold. References are auditable records, not digital approval
-signatures. Test-B is never released. Reading the original test JSON necessarily parses its
-containing bytes, but only registered Test-A examples enter tokenization or model inference.
+Freeze rechecks linked validation/profiling and recomputes selection. References are audit
+records, not digital signatures. Preserve the entire study-root layout, including both
+workflow trees and review JSON: freeze references them relatively and checks them again.
 
-Final deliverables are `validation/threshold.json`, `freeze/freeze.json`,
+### Stage Test-A separately, then submit only after the freeze
+
+The checked historical validation partition directory did **not** contain `test-a.jsonl`.
+Transfer the registered text-free file from authorized retained storage; its local source
+is `outputs/contract-20261117/partitions-v2/test-a.jsonl`. Do not substitute pilot examples,
+reconstruct a different split, or include `test-b.jsonl`. Use a new staging directory:
+
+```bash
+test_a_partitions="$study_root/test-a-inputs/partitions"
+mkdir -p "$study_root/test-a-inputs"
+mkdir "$test_a_partitions"
+registered_test_a=/REPLACE/with/authorized/transferred/test-a.jsonl
+cp -- "$validation_partitions/summary.json" "$test_a_partitions/summary.json"
+cp -- "$registered_test_a" "$test_a_partitions/test-a.jsonl"
+test_a_raw="$base/holdout-length-audit-20261117-01/project/data/raw/promptshield/a5234cb1f5cdb256600cab64b8c961195b5e8404"
+# Verify bytes without displaying/parsing official-test prompts.
+"$inference_python" - "$test_a_partitions" "$test_a_raw" <<'PY'
+import hashlib, json, pathlib, sys
+partitions, raw = map(pathlib.Path, sys.argv[1:])
+def sha(path):
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(8*1024*1024), b""): h.update(block)
+    return h.hexdigest()
+assert sha(partitions/"summary.json") == "04dc68392ee32bf2066228f88fefada797e37132ba96406449e9dd130c9918bb"
+summary = json.loads((partitions/"summary.json").read_bytes())
+assert sha(partitions/"test-a.jsonl") == summary["output_files"]["test-a.jsonl"]
+assert sha(raw/"test.json") == summary["original_source_sha256"]["test.json"]
+print("Pinned Test-A membership and original source bytes verified")
+PY
+test_a_job=$(sbatch --parsable --chdir="$snapshot" \
+  --partition=gpu --gres=gpu:a100:1 --time=02:00:00 \
+  --output="$study_root/logs/test-a-%j.out" --error="$study_root/logs/test-a-%j.err" \
+  "$launcher" "$inference_env" test-a "$plan" "$plan_sha" \
+  "$assets" "$checkpoint" "$access" "$test_a_partitions" "$test_a_raw" "$study_root/test-a" \
+  "$freeze" "$freeze_sha")
+printf '%s\n' "$test_a_job" > "$study_root/test-a-job.txt"
+```
+
+For a justified shorter Test-A request, change only the scheduler request to
+`--partition=sharing,gpu --time=01:00:00` (or a smaller measured bound); retain the entire
+population and frozen method. Do not exceed sharing's one-hour limit. Test-B is never
+released: the original test JSON contains both subsets, so its bytes are parsed by the
+guarded loader, but only registered Test-A examples enter tokenization/model inference.
+
+Retain `validation/threshold.json`, `freeze/freeze.json`, `review.json`,
 `profile/resource.csv`, `profile/resource.json`, all per-worker provenance/raw samples,
-and `test-a/comparison/analysis/report.md` plus its `results.json` and error tables.
-Retain entire run trees because comparison manifests refer to sibling runs. Register actual
-jobs, device/runtime, hashes, exposure and outcomes in EXPERIMENT_REGISTER, DATA_REGISTRY,
-VALIDATION_LOG and RESULTS before closing P1-C/P1-D. Preserve unsuccessful runs too.
-The Test-A report adds 2,000 class-stratified paired exact-text-cluster bootstrap draws,
-seed 20261128, 95% pointwise percentile intervals for candidate-minus-FP32 differences.
-Intervals condition on this model and population; they do not correct multiple comparisons
-or measure independent model-training variability. Do not tune against Test-A results.
+and `test-a/comparison/analysis/report.md` plus results/error tables. Preserve launch and
+scheduler logs even when a stage fails. Register actual jobs, device/runtime, hashes,
+exposure and outcomes before closing P1-C/P1-D.
+
+The Test-A analysis uses 2,000 class-stratified paired exact-text-cluster bootstrap draws,
+seed 20261128 and 95% pointwise percentile intervals for candidate-minus-FP32 differences.
+These condition on the recorded model/population; they do not correct multiple comparisons
+or measure independent model-training variability. Do not tune against Test-A outcomes.

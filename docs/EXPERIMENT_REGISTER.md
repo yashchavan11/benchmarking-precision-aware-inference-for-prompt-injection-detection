@@ -233,3 +233,18 @@ Final local software suite 111 passed; the job's exact executed source suite had
 before the four offline-only assembly checks were added. No inference implementation or
 metric formula changed after execution. P1-B is closed for the verified batch-one pilot;
 P1-C decisions/main freeze and protected evaluations remain future work.
+
+
+## R-P1-C-20261130-01 and -02 - D-014 validation and profiling
+
+**Planned.** Yash approved both stages after publication of the review fixes. Stage 01
+collects all 1,000 eligible validation predictions in FP32 and computes the D-013
+threshold candidates and ties. Stage 02 profiles the deterministic 128-example validation
+subset on matched A100 hardware. It retains all 18 fresh-process trials, per-request raw
+timings, continuous serial throughput, post-warmup memory, environment and source records.
+Validation and profiling use at most 30 and 60 allocated GPU minutes respectively per
+initial request. The total approved ceiling across Part 1 is 3.5 GPU-hours. Recovery must
+account for elapsed allocations. Submit from an exported, verified source snapshot and
+use fresh outputs for every attempt. Completion requires the two checked workflow manifests
+and independent regeneration from their underlying evidence. Record job IDs on submission.
+Human review and the subsequent release decision are separate steps.

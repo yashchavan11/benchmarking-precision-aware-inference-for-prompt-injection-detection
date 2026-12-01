@@ -451,3 +451,15 @@ membership evidence. Added an unsent handover for Yash and Shreyas with the
 paths and hash references. Current Explorer availability and payload identity
 remain to be confirmed by an authorized account. No jobs were submitted and
 no protected rows or outcomes were accessed.
+
+
+## S-20261130-02 - Integrate reviewed Part 1 stages and prepare approved execution
+
+Yash requested the four fixes identified in the isolated review and set full Part 1 as
+the target for the December 1 presentation. D-014 records his subsequent approval for
+validation and profiling after publication. The fixes were implemented and tested on
+`2acfd82` in the isolated copy before fast-forward integration into main. The original
+pilot archive and observations remain the November 17 evidence. V-048 records the
+release, native, portable-source and scheduler checks. The next milestones are completed
+validation/profiling evidence, its joint review, a verified Test-A comparison and the
+P1-E transfer inventory. Learned-gate experiments follow this sequence.

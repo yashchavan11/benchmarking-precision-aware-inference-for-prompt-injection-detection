@@ -3,7 +3,7 @@ import argparse
 from fractions import Fraction
 from pathlib import Path
 
-from . import artifacts, input_data
+from . import artifacts, input_data, study_source
 from .evaluation import binary, probability
 from .pilot_inference import write_json
 
@@ -52,9 +52,10 @@ def from_run(run_path, expected_sha256):
     artifacts.require(run.get("threshold_rule") == RULE, "Run must bind the predeclared selection rule")
     from .benchmark import validate_run
     validate_run(run_path, expected_sha256)
-    provenance = {"run": expected_sha256}
-    examples = artifacts.read_rows(artifacts.checked_file(run_path.parent, run.get("examples"), provenance))
-    predictions = artifacts.read_rows(artifacts.checked_file(run_path.parent, run.get("predictions"), provenance))
+    examples = artifacts.read_rows(artifacts.checked_file(run_path.parent, run.get("examples"), {}))
+    predictions = artifacts.read_rows(artifacts.checked_file(run_path.parent, run.get("predictions"), {}))
+    provenance = {"run": expected_sha256, "examples": run["examples"]["sha256"],
+                  "predictions": run["predictions"]["sha256"]}
     artifacts.require(set(examples) == set(predictions) and len(examples) == run.get("expected_rows") == run.get("observed_rows"),
                       "Validation run must cover every expected example")
     for key, row in examples.items():
@@ -65,7 +66,7 @@ def from_run(run_path, expected_sha256):
     result.update(schema_version=1, data_role="eligible_validation", precision="fp32",
                   plan_sha256=run.get("plan_sha256"), population_id=run.get("population_id"),
                   source_sha256=provenance, run_sha256=expected_sha256,
-                  selector_sha256=artifacts.sha256(__file__), status="selected")
+                  selector_sha256=study_source.canonical_sha256(__file__), status="selected")
     return result
 
 

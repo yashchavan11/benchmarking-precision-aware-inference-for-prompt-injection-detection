@@ -24,7 +24,8 @@ def execute(stage, output, plan, plan_sha, assets, checkpoint, access, partition
         study.load_freeze(freeze, freeze_sha, plan_sha)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
-    job = dict(status='incomplete', stage=stage, plan_sha256=plan_sha, completed_commands=0, commands=[])
+    job = dict(schema_version=1, status='incomplete', stage=stage, plan_sha256=plan_sha,
+               completed_commands=0, commands=[])
     write_json(output/'workflow.json', job)
     common = ['--plan', str(Path(plan).resolve()), '--plan-sha256', plan_sha,
               '--assets', str(Path(assets).resolve()), '--checkpoint', str(Path(checkpoint).resolve()),
@@ -46,6 +47,8 @@ def execute(stage, output, plan, plan_sha, assets, checkpoint, access, partition
                  '--output', str(target.resolve())], 'validation')
             result = threshold.from_run(target/'run.json', file_hash(target/'run.json'))
             write_json(output/'threshold.json', result)
+            job['outputs'] = dict(validation_run=study.file_reference(target/'run.json', output),
+                                  threshold=study.file_reference(output/'threshold.json', output))
         elif stage == 'profile':
             paths = []
             for index in range(study.PROFILE['repetitions']):
@@ -57,6 +60,8 @@ def execute(stage, output, plan, plan_sha, assets, checkpoint, access, partition
             result = profiling.aggregate(paths)
             write_csv(output/'resource.csv', tuple(result['summary'][0]), result['summary'])
             write_json(output/'resource.json', result)
+            job['outputs'] = dict(resource=study.file_reference(output/'resource.json', output),
+                                  trials=[study.file_reference(path, output) for path in paths])
         else:
             paths = []
             for precision in benchmark.artifacts.PRECISIONS:
@@ -66,7 +71,9 @@ def execute(stage, output, plan, plan_sha, assets, checkpoint, access, partition
                      '--freeze', str(Path(freeze).resolve()), '--freeze-sha256', freeze_sha,
                      '--output', str(target.resolve())], precision)
                 paths.append(target/'run.json')
-            benchmark.assemble(paths, output/'comparison')
+            report_path = benchmark.assemble(paths, output/'comparison')
+            job['outputs'] = dict(comparison=study.file_reference(output/'comparison/comparison.json', output),
+                                  report=study.file_reference(report_path, output))
         job['status'] = 'complete'
         write_json(output/'workflow.json', job)
         return job

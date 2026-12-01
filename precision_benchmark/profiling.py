@@ -11,7 +11,7 @@ import statistics
 import sys
 import time
 
-from . import artifacts, benchmark, input_data, preprocessing, study, tokenizer_audit
+from . import artifacts, benchmark, input_data, native_evidence, preprocessing, study, study_source, tokenizer_audit
 from .pilot_inference import TorchRunner, canonical, digest, file_hash, verify_checkpoint, write_json
 from .report import write_csv
 
@@ -37,9 +37,11 @@ def select_population(population):
     return input_data.LoadedDevelopment(records, references, population.evidence)
 
 
-def measure(runner, tokenizer, records, prepared, warmup_passes, clock=time.perf_counter):
+def measure(runner, tokenizer, records, prepared, warmup_passes, clock=time.perf_counter, progress=None):
     artifacts.require(len(records) == len(prepared) > 0 and type(warmup_passes) is int and warmup_passes > 0,
                       'Invalid profiling input/warmup coverage')
+    progress = progress if progress is not None else {}
+    progress.update(stage='warmup', completed_warmup_requests=0, completed_rows=0, samples=[])
     def request(record):
         ids, masks = tokenizer_audit.encode(tokenizer, [record.prompt], cap=preprocessing.CAP)
         result = runner.forward(ids[0], masks[0])
@@ -47,16 +49,20 @@ def measure(runner, tokenizer, records, prepared, warmup_passes, clock=time.perf
     # Every measured input shape receives warm-up in every fresh process.
     for _ in range(warmup_passes):
         for record, (key, ids, mask) in zip(records, prepared):
+            progress['current_example_id'] = key
             artifacts.require(record.example_id == key, 'Profiling input order mismatch')
             result, actual, actual_mask = request(record)
             benchmark.check_result(result)
             artifacts.require(actual == ids and actual_mask == mask, 'Warmup token schedule differs')
+            progress['completed_warmup_requests'] += 1
             del result
     runner.synchronize()
     baseline = runner.start_measurement()
-    samples = []
+    samples = progress['samples']
+    progress['stage'] = 'measurement'
     wall_start = clock()
     for record, (key, ids, mask) in zip(records, prepared):
+        progress['current_example_id'] = key
         runner.synchronize()
         start = clock()
         result, actual, actual_mask = request(record)
@@ -68,11 +74,13 @@ def measure(runner, tokenizer, records, prepared, warmup_passes, clock=time.perf
                           'Invalid end-to-end timing')
         samples.append(dict(example_id=key, effective_tokens=len(ids), batch_size=1,
                             forward_seconds=result['forward_seconds'], end_to_end_seconds=elapsed))
+        progress['completed_rows'] += 1
         del result
     runner.synchronize()
     wall_seconds = clock() - wall_start
     artifacts.require(math.isfinite(wall_seconds) and wall_seconds >= sum(s['end_to_end_seconds'] for s in samples),
                       'Invalid sustained request window')
+    progress.pop('current_example_id', None)
     return dict(samples=samples, wall_seconds=wall_seconds, throughput_examples_per_second=len(samples)/wall_seconds,
                 memory_baseline_after_warmup=baseline, memory=runner.memory(),
                 warmup=dict(passes=warmup_passes, requests=warmup_passes*len(prepared),
@@ -89,24 +97,34 @@ def run_trial(output, plan_path, plan_sha, assets, checkpoint, access, partition
     docs, asset_hashes = tokenizer_audit.verify_assets(assets)
     checkpoint_evidence = verify_checkpoint(checkpoint, assets)
     checkpoint_stat = (Path(checkpoint).stat().st_size, Path(checkpoint).stat().st_mtime_ns)
+    executed_sources = study_source.raw_sources()
     output.mkdir(parents=True, exist_ok=False)
     job = dict(status='incomplete', precision=precision, trial=trial, stage='tokenization',
                started_at_utc=datetime.now(timezone.utc).isoformat())
     write_json(output/'execution.json', job)
+    progress = {}
     try:
         tokenizer, runtime = tokenizer_audit.load_native(assets, docs['config.json'])
+        native_evidence.check_tokenizer(runtime)
         prepared, examples, token_hash = benchmark.prepare(tokenizer, selected)
         runner = runner_factory(precision, Path(checkpoint).parent, device)
         environment, environment_id = runner.environment()
+        native_evidence.check_environment(environment, environment_id)
+        study.check_execution_environment(environment, plan)
         synthetic = runner.synthetic_checks(tokenizer)
-        runner.precision_evidence()
+        native_evidence.check_native(precision, environment, environment_id, runner.precision_evidence(), synthetic,
+                                     checkpoint_evidence, runtime)
         job['stage'] = 'warmup_and_measurement'
         write_json(output/'execution.json', job)
-        measurements = measure(runner, tokenizer, selected.records, prepared, plan['profiling']['warmup_passes'])
-        artifacts.require(runner.environment()[1] == environment_id and study.sources() == plan['source_sha256'], 'Runtime/code changed')
+        measurements = measure(runner, tokenizer, selected.records, prepared, plan['profiling']['warmup_passes'], progress=progress)
+        native_evidence.check_memory(measurements, environment)
+        artifacts.require(runner.environment()[1] == environment_id and study.sources() == plan['source_sha256']
+                          and study_source.raw_sources() == executed_sources, 'Runtime/code changed')
         artifacts.require(tokenizer_audit.verify_assets(assets)[1] == asset_hashes, 'Tokenizer assets changed')
         artifacts.require((Path(checkpoint).stat().st_size, Path(checkpoint).stat().st_mtime_ns) == checkpoint_stat, 'Checkpoint changed')
-        for name, value in [('environment.json', environment), ('precision-evidence.json', runner.precision_evidence()),
+        evidence = runner.precision_evidence()
+        native_evidence.check_native(precision, environment, environment_id, evidence, synthetic, checkpoint_evidence, runtime)
+        for name, value in [('environment.json', environment), ('precision-evidence.json', evidence),
                             ('synthetic-checks.json', synthetic), ('measurements.json', measurements)]:
             write_json(output/name, value)
         summary_raw = input_data.checked_bytes(input_data.fixed_path(partitions, 'summary.json'), study.SUMMARY_SHA)
@@ -119,6 +137,7 @@ def run_trial(output, plan_path, plan_sha, assets, checkpoint, access, partition
         result = dict(schema_version=1, status='complete', precision=precision, trial=trial,
                       treatment_order=list(order(trial)), data_role='eligible_validation',
                       plan_sha256=plan_sha, code_sha256=plan['source_sha256'], environment_id=environment_id,
+                      executed_source_sha256=executed_sources, input_schedule_id='sha256:' + token_hash,
                       token_schedule_sha256=token_hash, ordered_id_sha256=input_data.id_hash([r.example_id for r in selected.records]),
                       examples=examples, population_evidence=population.evidence, tokenizer_runtime=runtime,
                       checkpoint=checkpoint_evidence, loading_seconds=runner.loading_seconds,
@@ -127,13 +146,18 @@ def run_trial(output, plan_path, plan_sha, assets, checkpoint, access, partition
                       started_at_utc=job['started_at_utc'], completed_at_utc=datetime.now(timezone.utc).isoformat(),
                       artifact_sha256={name: file_hash(output/name) for name in
                           ('environment.json', 'precision-evidence.json', 'synthetic-checks.json', 'measurements.json')})
-        job.update(status='complete', stage='complete')
+        job.update(status='complete', stage='complete', completed_rows=len(measurements['samples']))
         write_json(output/'execution.json', job)
         write_json(output/'trial.json', result)
         return result
-    except Exception as error:
-        job.update(status='incomplete', error_type=type(error).__name__, error_details_suppressed=True)
+    except BaseException as error:
+        job.update({k: v for k, v in progress.items() if k != 'samples'})
+        job.update(status='incomplete', **native_evidence.failure(error))
+        if progress.get('samples'):
+            write_json(output/'partial-measurements.json', {'status': 'incomplete', 'samples': progress['samples']})
         write_json(output/'execution.json', job)
+        if isinstance(error, (KeyboardInterrupt, SystemExit)):
+            raise
         raise ValueError('Profiling incomplete; inspect sanitized execution.json') from None
 
 
@@ -145,20 +169,25 @@ def aggregate(paths):
     trials, reference = {}, None
     for path in map(Path, paths):
         trial = artifacts.read_json(path)
-        artifacts.require(trial.get('status') == 'complete' and trial.get('data_role') == 'eligible_validation', 'Incomplete/invalid trial')
+        artifacts.require(type(trial.get('schema_version')) is int and trial['schema_version'] == 1
+                          and trial.get('status') == 'complete' and trial.get('data_role') == 'eligible_validation', 'Incomplete/invalid trial')
         p, index = trial.get('precision'), trial.get('trial')
         artifacts.require(p in order(index) and (index, p) not in trials, 'Duplicate/invalid trial')
         plan = study.load_plan(path.parent/'plan.json', trial.get('plan_sha256'))
         artifacts.require(trial.get('code_sha256') == plan['source_sha256'] and trial.get('treatment_order') == list(order(index)), 'Trial plan/order differs')
+        raw_sources = trial.get('executed_source_sha256', {})
+        study_source.check_raw_sources(raw_sources)
+        native_evidence.check_token_schedule(trial)
+        native_evidence.require(trial.get('input_schedule_id') == 'sha256:' + trial['token_schedule_sha256'], 'Missing token schedule identity')
+        native_evidence.require(positive(trial.get('loading_seconds')), 'Invalid loading duration')
         loaded = {name: input_data.parsed(input_data.checked_bytes(path.parent/name, sha))
                   for name, sha in trial['artifact_sha256'].items() if name in
                   ('environment.json', 'precision-evidence.json', 'synthetic-checks.json', 'measurements.json')}
         artifacts.require(len(loaded) == 4, 'Incomplete measurement evidence')
         env, evidence, measurements = loaded['environment.json'], loaded['precision-evidence.json'], loaded['measurements.json']
-        artifacts.require(trial.get('environment_id') == 'sha256:' + digest(canonical(env))
-                          and env.get('gpu_uuid') not in (None, '', 'unavailable') and env.get('allocation_id'), 'Device/allocation identity missing')
-        artifacts.require(evidence.get('precision') == p and evidence.get('all_parameters_frozen') is True
-                          and evidence.get('all_modules_eval') is True, 'Precision execution evidence missing')
+        native_evidence.check_native(p, env, trial.get('environment_id'), evidence, loaded['synthetic-checks.json'],
+                                     trial.get('checkpoint'), trial.get('tokenizer_runtime'))
+        study.check_execution_environment(env, plan)
         boundary = dict(forward=FORWARD, end_to_end=END_TO_END, memory=MEMORY,
                         throughput='Completed requests / measured continuous wall window; includes loop and validation overhead')
         artifacts.require(trial.get('boundaries') == boundary, 'Measurement boundaries differ')
@@ -172,6 +201,13 @@ def aggregate(paths):
         artifacts.require(len(expected) == len(trial['examples']) and all(
             all(example.get(k) == v for k, v in row.items())
             for example, row in zip(trial['examples'], expected)), 'Registered profiling subset differs')
+        for example in trial['examples']:
+            native_evidence.check_lengths(example)
+        inputs = trial.get('population_evidence', {})
+        artifacts.require(inputs.get('data_role') == 'eligible_validation'
+                          and inputs.get('expected_rows') == inputs.get('validated_rows') == pop['rows']
+                          and inputs.get('membership_sha256') == pop['membership_sha256']
+                          and inputs.get('ordered_id_sha256') == pop['ordered_id_sha256'], 'Profiling input population evidence differs')
         comparable = {k: trial[k] for k in ('plan_sha256', 'token_schedule_sha256', 'ordered_id_sha256', 'examples',
                                            'environment_id', 'boundaries', 'checkpoint')}
         if reference is None:
@@ -183,23 +219,22 @@ def aggregate(paths):
         artifacts.require(len(set(ids)) == len(ids) and ids == [e['example_id'] for e in trial['examples']]
                           and input_data.id_hash(ids) == trial['ordered_id_sha256'], 'Sample coverage/order differs')
         for sample, example in zip(samples, trial['examples']):
-            artifacts.require(sample['batch_size'] == 1 and type(sample['effective_tokens']) is int
+            artifacts.require(type(sample['batch_size']) is int and sample['batch_size'] == 1 and type(sample['effective_tokens']) is int
                               and sample['effective_tokens'] == example['effective_tokens']
                               and 1 <= sample['effective_tokens'] <= preprocessing.CAP
                               and positive(sample['forward_seconds']) and positive(sample['end_to_end_seconds'])
                               and sample['end_to_end_seconds'] >= sample['forward_seconds'], 'Invalid timing or input shape')
         warm = measurements['warmup']
-        artifacts.require(warm == dict(passes=plan['profiling']['warmup_passes'],
+        artifacts.require(canonical(warm) == canonical(dict(passes=plan['profiling']['warmup_passes'],
                           requests=plan['profiling']['warmup_passes']*len(samples),
-                          effective_shapes=sorted({s['effective_tokens'] for s in samples})), 'Warmup shape coverage differs')
+                          effective_shapes=sorted({s['effective_tokens'] for s in samples}))), 'Warmup shape coverage differs')
         wall = measurements['wall_seconds']
         artifacts.require(positive(wall) and wall >= sum(s['end_to_end_seconds'] for s in samples)
                           and math.isclose(measurements['throughput_examples_per_second'], len(samples)/wall, rel_tol=1e-12), 'Throughput window differs')
-        for key in ('peak_allocated_bytes', 'peak_reserved_bytes'):
-            artifacts.require(type(measurements['memory'][key]) is int and measurements['memory'][key] > 0, 'Invalid memory sample')
+        native_evidence.check_memory(measurements, env)
         start, end = (datetime.fromisoformat(trial[k]) for k in ('started_at_utc', 'completed_at_utc'))
         artifacts.require(start.tzinfo is not None and end.tzinfo is not None and start < end, 'Invalid trial timestamps')
-        trials[index, p] = (trial, measurements, start, end)
+        trials[index, p] = (trial, measurements, start, end, path)
     expected = [(i, p) for i in range(study.PROFILE['repetitions']) for p in order(i)]
     artifacts.require(set(trials) == set(expected), 'Missing repeated treatment trials')
     for previous, current in zip(expected, expected[1:]):
@@ -219,7 +254,7 @@ def aggregate(paths):
         rows.append(row)
     return dict(schema_version=1, plan_sha256=reference['plan_sha256'], boundaries=reference['boundaries'],
                 summary=rows, trials=[dict(trial=i, precision=p, measurements=trials[i,p][1]) for i,p in expected],
-                source_sha256={str(p): file_hash(p) for p in paths},
+                source_sha256={f'trial-{i}-{p}/trial.json': file_hash(trials[i,p][4]) for i,p in expected},
                 limitations=['Batch one, serial request processing on the recorded allocation only.',
                              'Loading excluded; no cold-cache loading, host RSS or serialized INT8-size claim.',
                              'Repeated requests are not independent data examples or independently trained models.'])

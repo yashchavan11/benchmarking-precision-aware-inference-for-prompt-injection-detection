@@ -787,3 +787,39 @@ an authorized on-host check. The session accessed only administrative evidence
 and fixtures. No protected row files, prompts, tokens or outcomes were opened
 and no release changed. Exact-text hashing does not establish near-duplicate
 separation or annotation accuracy. Prior external exposure remains unknown.
+
+
+### V-048 - Pre-pull review and Part 1 release, evidence and runtime corrections
+
+The isolated review of `4a858d4..2acfd82` verified Viraj's partition/access records,
+actual local tokenizer assets and deterministic membership construction (43,425 rows,
+all six exact-group intersections empty, 71 whole duplicate test groups). His 40 fixture
+tests and the full 158-test incoming suite passed. Synthetic probes nonetheless accepted
+a changed 0.99 threshold where validation had selected 0.8, a release without profiling,
+contradictory logits/scores, failed native checks, and impossible memory records.
+
+The corrected freeze checks the completed validation workflow and rederives its full
+selection from the predictions. It also reconstructs the approved rotated profiling
+trials, checks their devices and protocol boundaries, and binds a human review of the
+same artifacts. Regressions cover self-consistent candidate edits, missing trials, failed
+workflows, invalid reviewers, and relocation. Relative references retain the evidence
+chain when copying the study. Automated checks do not supply either reviewer's decision.
+
+Capture and reuse now check the pinned checkpoint/tokenizer, module and dtype evidence,
+synthetic pooling results, score against two-logit FP32 softmax within 2e-7, execution
+flags, memory bounds and effective schedule. Previously verified pilot artifacts for all
+three treatments and their 384 logits pass. Hash-consistent negative fixtures fail.
+Source identity checks accept LF and CRLF checkouts of the same package and reject an
+actual code edit. Each worker records its raw source bytes' hashes separately.
+
+Explorer reported a one-hour sharing maximum, an eight-hour GPU maximum, and login
+Python 3.9.25. The corrected driver and instructions use the validated interpreter,
+verified source archive and absolute paths. The launch logs preserve dependency, device
+and test evidence outside the snapshot. Synthetic checks validate code and workflow
+semantics. Actual A100 execution is registered under R-P1-C-20261130-01/02.
+
+The final isolated Windows integration suite passed all 184 tests. It exercises a complete
+synthetic 18-trial release chain, relocation and three-treatment Test-A analysis without a
+native model. Bash syntax checks passed. A canonical Git export disables autocrlf during
+archive creation to preserve source bytes when packaging on Windows. The two real
+workflows must separately pass these checks in the approved Explorer environment.

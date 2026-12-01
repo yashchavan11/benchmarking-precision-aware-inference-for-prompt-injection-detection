@@ -24,6 +24,8 @@ import statistics
 import sys
 
 from . import artifacts, pilot_compare, pilot_inference
+# Preserve the existing pilot helper names while sharing the native storage contract.
+from .native_evidence import FLAGS, check_precision as _check_precision, check_tensor as _check_tensor
 
 PRECISIONS = ("fp32", "fp16", "int8")
 MIB = 2 ** 20
@@ -37,10 +39,6 @@ FORWARD_BOUNDARY = ("Pretokenized device-resident tensors to raw logits, synchro
                     "excludes transfers/tokenization/score conversion")
 LOADING_SCOPE = "Populated local checkpoint to device; no download/hash verification"
 WARMUP = {"batches": 3, "schedule": "first three planned IDs in order"}
-FLAGS = {"attention": "eager", "autocast_enabled_outside_forward": False,
-         "bf16_reduced_precision_reduction": False, "cudnn_benchmark": False,
-         "deterministic_algorithms": False, "float32_matmul_precision": "highest",
-         "fp16_reduced_precision_reduction": False, "tf32_cudnn": False, "tf32_matmul": False}
 # PILOT-001 / D-012: scope authorization is independent of a caller's rehashed manifest.
 APPROVED_EXAMPLES = "828cf651e2ccbeace777eb8936ab91fcbb888f7e903f22825b6c87163c222089"
 
@@ -196,55 +194,6 @@ def _check_matched(bundle):
             require(run.get(key) == bundle["fp32"]["run"].get(key) and run.get(key), f"Incompatible or missing {key}")
         _check_precision(precision, loaded)
     return reference
-
-
-def _check_precision(precision, loaded):
-    """Validate the recorded storage used by the table; this does not rerun the model."""
-    evidence, environment = loaded["precision_evidence"], loaded["environment"]
-    dtype = "torch.float32" if precision == "fp32" else "torch.float16"
-    require(evidence.get("precision") == precision and evidence.get("flags") == environment["flags"]
-            and evidence.get("head_shape") == [2, 1024] and evidence.get("head_dtype") == dtype
-            and evidence.get("observed_logits_dtype") == dtype and evidence.get("head_quantized") is False
-            and evidence.get("all_parameters_frozen") is True and evidence.get("all_modules_eval") is True,
-            "Precision/head/execution evidence differs")
-    parameters = evidence.get("parameters")
-    require(isinstance(parameters, list) and len(parameters) == 311, "Incomplete parameter storage evidence")
-    names = {p.get("name") for p in parameters}
-    require(len(names) == len(parameters) and all(isinstance(n, str) and n for n in names), "Duplicate/missing parameter names")
-    quantized = evidence.get("quantized_linear_modules")
-    expected = {f"model.layers.{i}.{layer}" for i in range(28) for layer in
-                ("self_attn.q_proj", "self_attn.k_proj", "self_attn.v_proj", "self_attn.o_proj",
-                 "mlp.gate_proj", "mlp.up_proj", "mlp.down_proj")} if precision == "int8" else set()
-    require(isinstance(quantized, list) and len(quantized) == len(expected)
-            and {q.get("name") for q in quantized} == expected, "Quantized projection evidence differs")
-    by_name = {p["name"]: p for p in parameters}
-    for parameter in parameters:
-        wanted = "torch.int8" if parameter["name"].removesuffix(".weight") in expected else dtype
-        _check_tensor(parameter, wanted, environment["device"])
-    require(sum(p["elements"] for p in parameters) == 596051968, "Parameter element coverage differs")
-    require(by_name.get("score.weight", {}).get("shape") == [2, 1024], "Classifier parameter evidence differs")
-    for module in quantized:
-        require(module.get("threshold") == 6.0 and module.get("has_fp16_weights") is False
-                and module.get("weight_dtype") == "torch.int8", "INT8 treatment settings differ")
-        states = module.get("state_tensors", [])
-        require(len(states) == 2 and {s.get("name") for s in states} == {"state.CB", "state.SCB"},
-                "Missing INT8 state storage evidence")
-        weight = by_name.get(module["name"] + ".weight", {})
-        for state in states:
-            _check_tensor(state, "torch.int8" if state["name"] == "state.CB" else "torch.float32", environment["device"])
-            require(state["shape"] == (weight.get("shape") if state["name"] == "state.CB" else weight.get("shape", [])[:1]),
-                    "INT8 state shape differs from weight")
-
-
-def _check_tensor(tensor, dtype, device):
-    shape = tensor.get("shape")
-    require(isinstance(shape, list) and shape and all(type(n) is int and n > 0 for n in shape), "Invalid tensor shape")
-    elements = math.prod(shape)
-    require(tensor.get("dtype") == dtype and tensor.get("device") == device and tensor.get("requires_grad") is False
-            and type(tensor.get("elements")) is int and tensor["elements"] == elements
-            and type(tensor.get("storage_bytes")) is int
-            and tensor["storage_bytes"] == elements * {"torch.int8": 1, "torch.float16": 2, "torch.float32": 4}[dtype],
-            "Invalid tensor storage/dtype/device evidence")
 
 
 def _quantization_state_bytes(evidence):

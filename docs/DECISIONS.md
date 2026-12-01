@@ -152,3 +152,21 @@ retains verified pooling and avoids introducing a padded inference path. Continu
 throughput includes request-loop/checking overhead; loading and file I/O are excluded.
 These settings require their recorded pre-run scientific decision, then the checked native
 validation/review freeze before Test-A. Code completion does not constitute phase closeout.
+
+### D-014 — Approval to start Part 1 validation and profiling, November 30
+
+Before full validation or profiling outcomes were available, Yash approved the D-013
+design and selected “Approve validation and profiling after push.” The primary endpoint
+is macro-F1. FP32 validation chooses one threshold using the D-013 search and ties.
+All modes use the same checkpoint, cap 1,024 and unpadded batch size one. The fixed
+128-example validation profile uses two all-shape warm-up passes and six rotated trials
+per precision. Paired class-stratified exact-text-group intervals use 2,000 draws and
+seed 20261128.
+
+The approved ceiling is 3.5 GPU-hours on matched Explorer A100s. The validation and
+profiling requests have maxima of 30 and 60 minutes. The remaining two hours are the
+ceiling for a subsequent Test-A stage. Yash and Shreyas review actual validation,
+profiling and protocol evidence before Test-A release. Preserve failed attempts and
+account for allocated runtime before retries. A change to the scientific configuration
+or an unmatched-device fallback requires a new decision. The presentation target is
+completion of P1-C, P1-D and P1-E. Learned-gate work follows the Part 1 closeout.
