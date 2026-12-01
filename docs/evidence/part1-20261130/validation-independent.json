@@ -1,0 +1,81 @@
+{
+  "auc_pair_count": 249991,
+  "auc_score_ties": 0,
+  "auc_wins": 232690,
+  "best_macro_f1_and_fpr_ties": 1,
+  "best_macro_f1_ties": 1,
+  "candidate_count": 1002,
+  "class_counts": {
+    "benign": 497,
+    "injection": 503
+  },
+  "data_role": "eligible_validation",
+  "identity_label_and_raw_text_checks": 1000,
+  "job_id": "12268118",
+  "limits": [
+    "Validation-selected quality is selection evidence, not held-out generalization.",
+    "Reference-label identity is checked; annotation truth is not adjudicated.",
+    "No official-test source, protected predictions, native model or GPU was accessed by this check."
+  ],
+  "maximum_softmax_absolute_error": 8.071610602122803e-08,
+  "pilot_0_5_metrics": {
+    "accuracy": 0.756,
+    "fn": 239,
+    "fnr": 0.47514910536779326,
+    "fp": 5,
+    "fpr": 0.01006036217303823,
+    "injection_precision": 0.9814126394052045,
+    "injection_recall": 0.5248508946322068,
+    "macro_f1": 0.742620377715144,
+    "macro_f1_exact": "44001/59251",
+    "threshold": 0.5,
+    "tn": 492,
+    "tp": 264
+  },
+  "review_type": "independent standard-library arithmetic; no project metric/selector imported",
+  "roc_auc": 0.9307935085663084,
+  "rows": 1000,
+  "rule": {
+    "candidates": "unique_scores_plus_0_and_1",
+    "objective": "macro_f1",
+    "positive": "score >= threshold",
+    "tie_break": [
+      "lower_fpr",
+      "higher_threshold"
+    ]
+  },
+  "selected_metrics": {
+    "accuracy": 0.87,
+    "fn": 94,
+    "fnr": 0.18687872763419483,
+    "fp": 36,
+    "fpr": 0.07243460764587525,
+    "injection_precision": 0.9191011235955057,
+    "injection_recall": 0.8131212723658051,
+    "macro_f1": 0.8696475269127721,
+    "macro_f1_exact": "54206/62331",
+    "threshold": 0.011848179623484612,
+    "tn": 461,
+    "tp": 409
+  },
+  "selected_threshold": 0.011848179623484612,
+  "softmax_tolerance": 1e-07,
+  "source_sha256": {
+    "approved_membership": "4121a6b01e166925a0b2e983bcdaa7ad6c38e21654133e11077abfc7af9f828f",
+    "examples": "9c9778d7194ca4960842fd32ac2f88e6dd80612be38d82fd4ce9bd49308d0988",
+    "original_validation": "1d93d90d57d3ef44ed0c546fbc04d66324436c5fcd32e7fcb940ceed270fbe77",
+    "plan": "ff565a328e66309d9f4d90cd3007d85dea10416e6d5bb056792473350fb5a5c7",
+    "population_summary": "04dc68392ee32bf2066228f88fefada797e37132ba96406449e9dd130c9918bb",
+    "predictions": "8bcd888f49cf6fae1b35f354cc5c505801e0add7f3f046e10f5b8e0dd7cb99a2",
+    "run": "16f3cb0f422e882ef3df95023df60f780b0145b11e6ef3e916b69a027dc89d06",
+    "threshold": "072c6e3f93ad3babeae8a82348ff31238eb01ea4626f84af03f199ef880ce9c0",
+    "workflow": "e97923e26a4f89fc7f84a6c157ee39904059e6b7f901afb2f0323bc4f0cca41b"
+  },
+  "status": "passed",
+  "threshold_score_context": {
+    "examples_exactly_at_threshold": 1,
+    "nearest_score_above": 0.012924201786518097,
+    "nearest_score_below": 0.011651995591819286,
+    "next_distinct_macro_f1_gap": 0.0009891464652280737
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "stage": "full_fp32_validation",
+  "job_id": "12268118",
+  "plan_sha256": "ff565a328e66309d9f4d90cd3007d85dea10416e6d5bb056792473350fb5a5c7",
+  "validation_workflow_sha256": "e97923e26a4f89fc7f84a6c157ee39904059e6b7f901afb2f0323bc4f0cca41b",
+  "validation_run_sha256": "16f3cb0f422e882ef3df95023df60f780b0145b11e6ef3e916b69a027dc89d06",
+  "threshold_selection_sha256": "072c6e3f93ad3babeae8a82348ff31238eb01ea4626f84af03f199ef880ce9c0",
+  "status": "complete",
+  "human_release_review": "pending",
+  "input_role": "eligible_validation",
+  "class_counts": {
+    "0": 497,
+    "1": 503
+  },
+  "n": 1000,
+  "selected": {
+    "fn": 94,
+    "fp": 36,
+    "fpr": 0.07243460764587525,
+    "macro_f1": 0.8696475269127721,
+    "threshold": 0.011848179623484612,
+    "tn": 461,
+    "tp": 409
+  },
+  "candidates": 1002,
+  "archive": {
+    "path": "validation-evidence.tgz",
+    "sha256": "fa11e98615ee0229786e7dbeb16d648e185854fe22cf0f532a46078d67a2d7da",
+    "bytes": 915665
+  },
+  "source_commit": "5f393bd77c113d553bb356ec06a2d6d36ca7a048"
+}

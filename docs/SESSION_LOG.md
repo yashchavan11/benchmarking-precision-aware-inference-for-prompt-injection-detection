@@ -463,3 +463,13 @@ pilot archive and observations remain the November 17 evidence. V-048 records th
 release, native, portable-source and scheduler checks. The next milestones are completed
 validation/profiling evidence, its joint review, a verified Test-A comparison and the
 P1-E transfer inventory. Learned-gate experiments follow this sequence.
+
+
+### S-20261130-03 - Explorer validation and profiling
+
+After `5f393bd` reached origin/main, a private archive of that commit supplied the plan
+and both jobs. Validation job 12268118 completed on the registered A100 allocation.
+V-049 independently recomputed the selection and all 1,000 source identities. The
+reproducible text-free evidence archive includes the source package, raw predictions,
+threshold sweep, manifests and logs. The selected operating point and its trade-off are
+recorded in RES-007. Profiling job 12268119 continues in the same study root.

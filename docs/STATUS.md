@@ -1,12 +1,11 @@
 # Current project state and handoff
 
-S-20261130-02 (active). Freeze/release, native evidence, and Explorer setup have separate implementation owners. Integration owns cross-platform provenance, system tests, documentation and publication. The presentation target is completed Part 1 through P1-E. The learned gate follows that closeout.
-
-D-014 records Yash's pre-run approval to begin the validation and profiling stages on
-matched Explorer A100s after the fixes reach main. The study uses D-013's macro-F1,
-threshold, bootstrap and profiling rules. Validation and profiling are planned under
-R-P1-C-20261130-01 and -02. Test-A requires Yash and Shreyas's review of their completed
-artifacts. Read the current execution entries before submitting any job.
+S-20261130-02: all four fixes are published in `5f393bd`. D-014 authorizes FP32
+validation and repeated profiling on matched A100s. Explorer jobs 12268118 and 12268119
+started on d3233. Validation completed with 1,000 scored rows (RES-007). Profiling is active. See the experiment register for the study root and run IDs.
+The next action is to verify both workflows and their underlying evidence before the
+joint Yash/Shreyas review. Test-A release is pending. The December 1 target is the full
+Part 1 closeout; the gate follows in Part 2.
 
 November 30: V-047 verifies the checked-in input and access metadata against the
 registered audits. The [handover draft](DATASET_PREPROCESSING_HANDOFF.md#november-30-handover-draft-for-yash-and-shreyas)

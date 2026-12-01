@@ -248,3 +248,21 @@ account for elapsed allocations. Submit from an exported, verified source snapsh
 use fresh outputs for every attempt. Completion requires the two checked workflow manifests
 and independent regeneration from their underlying evidence. Record job IDs on submission.
 Human review and the subsequent release decision are separate steps.
+
+
+**Submission follow-up.** Commit `5f393bd77c113d553bb356ec06a2d6d36ca7a048` reached
+origin/main before plan creation. The exported source archive SHA-256 is
+`f15f31d88eebbe5c310c8ba4178ec26baf8b34d4aa519d20c7403e73d6bfdd9a`.
+Private Explorer root: `/scratch/chavan.yas/precision-aware-inference/part1-20261130-01`.
+Validation job `12268118` and profiling job `12268119` were submitted to `sharing,gpu`
+for one A100 each and started on `d3233`. The root contains `code/`, `study/plan/`,
+`study/validation/`, `study/profile/`, job launch records and `logs/`. Completion and
+release remain subject to artifact checks. No Test-A job was submitted.
+
+
+**Validation complete.** Job 12268118 completed, exit 0:0, in 3m26s on d3233 (NVIDIA
+A100 80GB PCIe). The verified archive has SHA-256
+`fa11e98615ee0229786e7dbeb16d648e185854fe22cf0f532a46078d67a2d7da` and can be
+retrieved directly from [the team evidence directory](evidence/part1-20261130/README.md).
+All 1,000 rows were scored. RES-007 records the selection result. Profiling and the joint
+release review were pending at this validation milestone.

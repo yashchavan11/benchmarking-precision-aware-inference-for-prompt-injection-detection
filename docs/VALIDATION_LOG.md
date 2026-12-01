@@ -823,3 +823,14 @@ synthetic 18-trial release chain, relocation and three-treatment Test-A analysis
 native model. Bash syntax checks passed. A canonical Git export disables autocrlf during
 archive creation to preserve source bytes when packaging on Windows. The two real
 workflows must separately pass these checks in the approved Explorer environment.
+
+
+### V-049 - Full validation score and threshold recheck
+
+All 1,000 registered validation IDs, labels and text hashes matched the original source.
+A separate automated calculation recomputed injection softmax from both logits and scored
+all 1,002 predeclared threshold candidates against the reference labels. The maximum
+softmax discrepancy was below 1e-7 and the macro-F1 maximum was unique. Resolved plan,
+run, selection and workflow identities are in the [validation receipt](evidence/part1-20261130/validation.json).
+The numerical results and review limits are in [the independent recheck](evidence/part1-20261130/validation-independent.json).
+This verifies the validation selection for the joint review and does not release Test-A.

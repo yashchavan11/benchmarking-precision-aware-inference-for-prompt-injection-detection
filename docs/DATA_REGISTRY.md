@@ -27,7 +27,7 @@ here; raw prompt collections and credentials do not.
 | Partition | Membership record / artifact | Parent revision | Effective row / class / group counts | Freeze and verification | Exposure state |
 |---|---|---|---|---|---|
 | Eligible training | SPLIT-001; `eligible-training.jsonl` in current partition directory | ASSET-001 | 18,909 rows/groups; 9,457 benign / 9,452 injection | D-008/V-021; D-009 development-access amendment | Native tokenization EXP-005/006; selected 128-row model pilot and score/error inspection EXP-008; earlier training snippets EXP-002 |
-| Eligible validation | SPLIT-002; `eligible-validation.jsonl` | ASSET-001 | 1,000 rows/groups; 497 benign / 503 injection | D-008/V-021; D-009 development-access amendment | Native development tokenization, EXP-005/006; no model outcome |
+| Eligible validation | SPLIT-002; `eligible-validation.jsonl` | ASSET-001 | 1,000 rows/groups; 497 benign / 503 injection | D-008/V-021; D-009 development-access amendment | Development tokenization (EXP-005/006) and FP32 validation scores/selected threshold (EXP-010) |
 | Test-A | SPLIT-003; `test-a.jsonl` | ASSET-001 official test | 11,758 rows; 8,515 benign / 3,243 injection; 11,657 groups | D-008; performance release pending P1-C | No project model performance; prior team history incompletely declared |
 | Test-B | SPLIT-004; `test-b.jsonl` | ASSET-001 official test | 11,758 rows; 8,515 benign / 3,243 injection; 11,702 groups | D-008; performance release pending P2-D/P2-E | Administrative only; no claim of cryptographic or universal historical sealing |
 
@@ -302,3 +302,13 @@ manifest. Labels and all three precision outcomes were inspected. Only paraphras
 scores appear in the report, not raw prompts. Prompt contents were treated as inert data.
 No validation/test source or new model output was accessed; no threshold, membership or
 prediction changed. This development exposure does not establish any broader exposure history.
+
+
+### EXP-010 - Validation scoring and resource profiling under D-014
+
+On November 30 the approved FP32 validation worker processed the 1,000 SPLIT-002 rows.
+Its text-free predictions, original/effective lengths, reference labels and all candidate
+threshold metrics are development evidence. Automation inspected these outputs for
+selection and verification. Profiling uses the registered seeded 128-row subset of the
+same development population. Only validation inputs were staged for these two jobs.
+Test-A and Test-B retain their pre-release status.

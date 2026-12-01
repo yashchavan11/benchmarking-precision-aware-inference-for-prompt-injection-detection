@@ -17,6 +17,7 @@ and the gate's separate quality/cost claims belong to [EXTENSION.md](EXTENSION.m
 | RES-004 | Part 1 / P1-B | Three precision treatments execute with mixed quality/resource observations | Class/length-enriched 128-row training pilot, provisional threshold | R-P1-B-20261117-01; V-041/V-042 | Native and arithmetic evidence independently checked; no final ranking or gate benefit |
 | RES-005 | Part 1 / P1-B | Three source-checked development error illustrations | Selected training cases with original text/label identities and retained predictions | PILOT-001; EXP-009; V-045 | Assistant analysis and independent automated recheck; no annotation adjudication or human signoff |
 | RES-006 | Part 1 / P1-B | Observed parameter/peak-memory ratios and latency band medians | Offline reanalysis of RES-004's retained single-pass samples | R-P1-B-20261117-01; V-044/V-045 | Descriptive values checked; mechanisms and deployment ranking unestablished |
+| RES-007 | Part 1 / P1-C | FP32 validation operating point | All 1,000 eligible validation examples | R-P1-C-20261130-01 / V-049 | Selection evidence, pending joint review for release |
 
 ### RES-001 — Source audit establishes exact-group constraints, not model performance
 
@@ -257,3 +258,21 @@ no new native execution or proof of a sustained rate. The compact recheck eviden
 source hashes and the formula. RES-005 and RES-006 subsequently provide bounded qualitative
 cases and the resource report; broader failure investigation and fuller profiling remain
 unfinished. The final threshold and protected evaluations remain unchanged.
+
+
+### RES-007 - FP32 validation operating point on all 1,000 eligible examples
+
+The predeclared D-014 macro-F1 rule selected **0.011848179623484612** from 1,002
+candidate thresholds. The scores, labels, candidates, source and runtime evidence are in
+the [validation bundle](evidence/part1-20261130/validation.json). The positive label is
+injection. FP32 collected scores once and the two rows below use those same scores.
+
+| Threshold | TN | FP | FN | TP | Accuracy | Macro-F1 | Injection recall | FPR |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.5, pilot operating point | 492 | 5 | 239 | 264 | 75.6% | 0.7426 | 52.49% | 1.01% |
+| 0.01184818, validation selection (rounded for display) | 461 | 36 | 94 | 409 | 87.0% | 0.8696 | 81.31% | 7.24% |
+
+The lower threshold recovered 145 validation injections at the cost of 31 additional
+false positives. The validation split has 497 benign and 503 injection examples and was
+used to select this threshold. The held-out result must come from the subsequent frozen
+Test-A benchmark. Use the full-precision threshold in the release artifact.
