@@ -301,6 +301,15 @@ complete predictions. `assembly.json` records completion or the failed stage. Pr
 incomplete output directory and select a new one after correcting the underlying issue;
 creating references does not independently attest native execution or scientific validity.
 
+On Windows, the prepared pilot, runs and comparison output must share a volume so
+their relative references can be reopened after relocation. To reassemble the published
+pilot on a different drive, stage it in a fresh workspace on that drive first:
+
+```powershell
+python scripts/stage_part1_evidence.py --bundle pilot --output D:/cs5130/pilot-replay
+python -m precision_benchmark.pilot_compare --pilot D:/cs5130/pilot-replay/evidence/pilot/manifest.json --pilot-sha256 405f6ccac8c923abf33d951e2ac4e31c7d2bae6e87fc5441912b8e0cd3c906e4 --runs D:/cs5130/pilot-replay/evidence/runs --output D:/cs5130/pilot-replay/report
+```
+
 ## Reanalysing the retained pilot bundle
 
 The retained, reviewed team bundle is `docs/evidence/p1b-pilot-20261117/`, containing
@@ -631,6 +640,23 @@ resource measurements and provenance. The `complete.json` file marks a successfu
 Use `--plot-packages PATH` for a separate plotting installation or `--no-plots` for a
 tabular preview. To rehearse offline, use `--comparison tests/fixtures/synthetic/comparison.json`
 and a separate output directory. Its outputs carry the synthetic-fixture label.
+
+If your Windows output drive differs from the checkout or the extracted evidence, the
+following commands restore the published validation, profiling, release and Test-A
+archives to that drive, check their lengths and SHA-256 receipts, and rebuild the tables.
+Choose a fresh workspace on a local volume you control. Move the whole workspace together
+to keep the relative references in the report usable.
+
+```powershell
+python scripts/stage_part1_evidence.py --bundle test-a --output D:/cs5130/part1-replay
+python scripts/part1_analysis_pack.py --comparison D:/cs5130/part1-replay/evidence/study/test-a/comparison/comparison.json --output D:/cs5130/part1-replay/report --no-plots
+```
+
+For the synthetic rehearsal, copy the complete `tests/fixtures/synthetic/` directory to
+the intended output drive and pass its `comparison.json`. To independently check the
+published A100 resource receipt in place, run
+`python -I docs/evidence/part1-resource-recheck-20261201.py`. Its default only reads
+the archive and receipt. Add `--output PATH` to save a new receipt at an unused filename.
 
 [Hari's development handoff](HARI_HANDOFF.md) links the verified figure and raw trials.
 The [operator notes](evidence/part1-20261130/test-a-operator.md) specify the actual

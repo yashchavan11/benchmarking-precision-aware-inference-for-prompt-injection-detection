@@ -216,6 +216,13 @@ def build(comparison_path, output, *, plots=True, plot_packages=None):
     manifest = input_data.parsed(raw)
     require(manifest.get('data_role') in ('test_a', 'synthetic'),
             'Only a frozen Test-A comparison or explicitly labelled synthetic fixture is accepted')
+    if comparison_path.resolve().drive.casefold() != output.resolve().drive.casefold():
+        if manifest['data_role'] == 'synthetic':
+            raise PackError('Copy the complete tests/fixtures/synthetic directory onto the output volume '
+                            'and use its comparison.json so evidence references remain relative.')
+        raise PackError('Stage the frozen evidence on the output volume with '
+                        'python scripts/stage_part1_evidence.py --bundle test-a --output NEW_DIRECTORY '
+                        'and use the staged comparison.json so evidence references remain relative.')
     comparison_sha = hashlib.sha256(raw).hexdigest()
     if manifest['data_role'] == 'synthetic':
         verify_synthetic_fixture(comparison_path, comparison_sha)
@@ -293,6 +300,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         value = build(args.comparison, args.output, plots=not args.no_plots, plot_packages=args.plot_packages)
+    except PackError as error:
+        print(str(error), file=sys.stderr)
+        return 2
     except (ValueError, OSError):
         print('Analysis pack did not complete; preserve existing outputs and inspect pack.json if present.', file=sys.stderr)
         return 2

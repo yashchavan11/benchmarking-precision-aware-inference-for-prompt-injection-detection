@@ -1,14 +1,15 @@
 """Hareeshwar's independent recheck of the A100 repeated-profiling archive (V-053).
 
 Stdlib only. Reads docs/evidence/part1-20261130/profiling-evidence.tgz in memory (no
-extraction), recomputes every published resource statistic from the 18 raw trial
-measurement files, and compares them with the archive's resource.csv and the values
-quoted in HARI_HANDOFF / RES-008. No project module, model or GPU is used.
+extraction), recomputes resource statistics from the 18 raw trial measurement
+files, and checks the archive's aggregate CSV, the rounded HARI_HANDOFF / RES-008
+values and the retained V-053 receipt. No project module, model or GPU is used.
 
 Run from the repository root:
     python -I docs/evidence/part1-resource-recheck-20261201.py
-Writes the sibling .json file next to this script.
+The default run is read-only. Use --output PATH to save a separate, fresh receipt.
 """
+import argparse
 from datetime import datetime, timezone
 import csv
 import hashlib
@@ -22,7 +23,7 @@ import tarfile
 ROOT = Path(__file__).resolve().parents[2]
 ARCHIVE = ROOT / "docs/evidence/part1-20261130/profiling-evidence.tgz"
 ARCHIVE_SHA256 = "bcf59d4ca68b117c07c1c94ddcb302884a4f74ef1606e9d0f610b5c11ece06af"
-OUT = Path(__file__).with_suffix(".json")
+RETAINED_RECEIPT = Path(__file__).with_suffix(".json")
 PRECISIONS = ("fp32", "fp16", "int8")
 TRIALS = range(6)
 BANDS = ((1, 128), (129, 512), (513, 1024))
@@ -33,13 +34,6 @@ PUBLISHED = {
     "fp16": {"fwd": (31.10, 31.70), "e2e": (31.82, 32.67), "rate": 31.32, "range": (31.02, 31.54), "peak": 1321.42},
     "int8": {"fwd": (107.75, 110.76), "e2e": (108.46, 112.04), "rate": 9.26, "range": (9.20, 9.32), "peak": 932.40},
 }
-CHECKS = []
-
-
-def check(name, condition):
-    CHECKS.append({"check": name, "passed": bool(condition)})
-    if not condition:
-        raise AssertionError(name)
 
 
 def nearest_rank(values, fraction):
@@ -47,7 +41,14 @@ def nearest_rank(values, fraction):
     return ordered[math.ceil(fraction * len(ordered)) - 1]
 
 
-def main():
+def recompute():
+    checks = []
+
+    def check(name, condition):
+        checks.append({"check": name, "passed": bool(condition)})
+        if not condition:
+            raise AssertionError(name)
+
     raw = ARCHIVE.read_bytes()
     check("archive sha256 matches handoff", hashlib.sha256(raw).hexdigest() == ARCHIVE_SHA256)
     with tarfile.open(fileobj=io.BytesIO(raw), mode="r:gz") as tar:
@@ -115,26 +116,51 @@ def main():
               and round(peak, 2) == pub["peak"])
         summary[p] = row
     lengths = [n for _, n in schedule]
-    result = {
+    return {
         "scope": ("Independent stdlib recheck of the retained A100 profiling archive by Hareeshwar's workstream "
                   "(Claude Code-assisted). Arithmetic/consistency only; no new measurement."),
-        "generated_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "archive": {"path": "docs/evidence/part1-20261130/profiling-evidence.tgz", "sha256": ARCHIVE_SHA256},
         "workload": {"distinct_inputs": len(schedule), "distinct_lengths": len(set(lengths)),
                      "length_min": min(lengths), "length_median": statistics.median(lengths),
-                     "length_max": max(lengths), "device": sorted(devices)[0],
+                     "length_max": max(lengths), "device": list(sorted(devices)[0]),
                      "trial_start_order": {str(t): o for t, o in start_order.items()}},
         "ratios_vs_fp32": {p: {"peak_allocated": summary[p]["peak_allocated_mib"] / summary["fp32"]["peak_allocated_mib"],
                                "end_to_end_median": summary[p]["end_to_end_median_ms"] / summary["fp32"]["end_to_end_median_ms"],
                                "aggregate_rate": summary[p]["aggregate_requests_per_s"] / summary["fp32"]["aggregate_requests_per_s"]}
                            for p in PRECISIONS},
         "treatments": summary,
-        "checks": CHECKS,
-        "all_passed": all(c["passed"] for c in CHECKS),
+        "checks": checks,
+        "all_passed": all(c["passed"] for c in checks),
     }
-    OUT.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
-    print(f"{len(CHECKS)} checks passed; wrote {OUT.name}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Verify the retained V-053 A100 resource receipt.")
+    parser.add_argument("--output", type=Path, help="Optional new JSON file for this recheck.")
+    args = parser.parse_args()
+
+    result = recompute()
+    retained = json.loads(RETAINED_RECEIPT.read_text(encoding="utf-8"))
+    del retained["generated_utc"]
+    if json.dumps(retained, sort_keys=True) != json.dumps(result, sort_keys=True):
+        raise ValueError(f"Recomputed evidence differs from {RETAINED_RECEIPT.name}")
+
+    if args.output is not None:
+        result["generated_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        data = json.dumps(result, indent=2, sort_keys=True) + "\n"
+        stream = args.output.open("x", encoding="utf-8", newline="\n")
+        try:
+            with stream:
+                stream.write(data)
+        except OSError:
+            args.output.unlink()
+            raise
+        print(f"Wrote fresh receipt to {args.output}")
+    print(f"{len(result['checks'])} checks passed. Recomputed evidence matches {RETAINED_RECEIPT.name}.")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError, KeyError, AssertionError) as error:
+        raise SystemExit(f"Resource recheck failed: {error}") from error

@@ -1,5 +1,26 @@
 # Correctness and validity evidence
 
+### V-054 - Maintenance and portable evidence replay
+
+S-20261201-03. The maintained V-053 verifier reproduced all 81 original checks and
+compared the result with the retained receipt, excluding its generation timestamp.
+Regression checks covered an explicit new receipt, refusal to overwrite an existing
+file, and rejection of a changed scientific value. The published receipt retained
+SHA-256 `18eabb8cbb807e3ecaea769472e037c6c63d939de77d69148cabfe38a32a68fe`.
+
+Using the [staging and replay commands](USAGE.md), we restored the published pilot
+and four Part 1 archives into separate fresh Windows workspaces. Reassembly reproduced
+the pilot quality, paired, error and two resource tables. The full Test-A replay
+reproduced the quality, paired, interval, reliability, truncation and validation
+resource tables. All counts and text matched, numerical fields agreed within 1e-12,
+and all four relative provenance references reopened with the recorded hashes. The
+canonical benchmark package still matched the executed study snapshot.
+
+The full local suite passed 198 tests. Cases include the Windows cross-volume preflight,
+copying complete fixture inputs onto the test output volume, and failing closed on a
+bad archive or an existing staging workspace. The real evidence replays ran on one
+local NTFS volume after staging. All model predictions and timings were reused.
+
 ### V-053 - Hareeshwar's independent recheck of the A100 profiling archive
 
 S-20261201-02, December 1, 2026. Hareeshwar's runtime/resource workstream, Claude Code-assisted.
@@ -15,18 +36,22 @@ The checks confirm:
 - all 18 trials used one A100 and one allocation (12268119);
 - start times show three distinct rotated orders, each used twice.
 
-Forward and end-to-end median/p95, aggregate rates, trial ranges and peak allocated memory equal
-the archive's `resource.csv` to 1e-9 and the values published in RES-008 and HARI_HANDOFF to two
-decimals. Additional derived observations: CV of trial rates 0.38/0.59/0.50%; median end-to-end
-minus forward 0.64/0.65/0.73 ms; INT8 median latency 3.64x FP32 and aggregate rate 0.294x.
+Forward and end-to-end median/p95, aggregate rates and peak allocated memory agree with
+the corresponding columns of the archive's `resource.csv` within 1e-9. The observed
+min/max trial rates were recomputed from the six raw windows per precision and agree
+with the published handoff ranges to two decimals. In FP32, FP16 and INT8 order, the
+six-trial rate coefficients of variation were 0.38%, 0.59% and 0.50%. The medians of the
+per-request end-to-end minus forward times were 0.63, 0.65 and 0.73 ms. INT8 had
+3.64 times FP32's median end-to-end latency and 0.294 times its aggregate rate.
 
 Limits: arithmetic and consistency only. No new measurement, kernel profiling or check of the
 native timer implementation beyond V-050.
 
-Local software note: on this Windows checkout (repository on D:, system temp on C:), three tests
-(two in test_part1_analysis_pack, one in test_resource_summary) fail because `os.path.relpath`
-cannot span drives. With TMP/TEMP on the same drive all 193 tests pass (one optional skip). This is a
-cross-drive test-environment limitation, not a result discrepancy; no code was changed for it.
+On Hareeshwar's Windows checkout (repository on D:, system temp on C:), three tests
+failed when constructing artifact references across drives. With TMP/TEMP on the
+repository drive, the suite ran 193 tests with one optional skip and zero failures.
+At that revision, real analysis and pilot-assembly commands also used the affected
+relative-path writers. These failures occurred while assembling results offline.
 
 ### V-051 - Handoff tooling and synthetic rehearsal
 

@@ -190,3 +190,7 @@ which Yash executed. With Claude Code assistance, Hareeshwar's session independe
 every published resource value from the raw trial archive (V-053). It also wrote the
 presentation/final-report resource interpretation in REPORTING. The profiling execution and
 handoff packet are Yash's workstream and are not credited to Hareeshwar.
+
+Yash subsequently directed the Codex-assisted corrections to the reporting language,
+receipt verifier and Windows replay workflow. The maintenance checks are recorded in
+[V-054](VALIDATION_LOG.md#v-054---maintenance-and-portable-evidence-replay).

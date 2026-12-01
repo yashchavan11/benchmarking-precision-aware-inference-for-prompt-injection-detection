@@ -1,5 +1,20 @@
 # Session history
 
+## S-20261201-03 - Presentation evidence and Windows analysis maintenance
+
+Yash requested integration of Hareeshwar's reviewed commit `c7e285b` and the four
+maintenance corrections identified in review. The December 2 reporting section now
+attributes held-out quality to RES-009 and validation costs to RES-008, and describes
+uncertainty, timing boundaries and length groups using the recorded observations.
+The V-053 receipt verifier now compares against the original without writing by default.
+The maintained staging command restores the published pilot or complete Test-A dependency
+tree on the user's chosen analysis volume. This preserves the frozen package identity and
+the relative references needed to reproduce the original studies.
+
+Yash directed this Codex-assisted maintenance. V-054 records the regression checks and
+replay against the published results. The maintenance used saved artifacts on the local
+machine, with Part 2 still awaiting its development design.
+
 ## S-20261201-02 - Hareeshwar's A100 profiling review and presentation interpretation
 
 Hareeshwar reviewed the exported team chat and pulled main at 8ace6c5. Yash had run the
@@ -8,9 +23,9 @@ runtime/memory interpretation, labelled as 128 validation inputs. Claude Code in
 recomputed all published resource values from the raw archive (V-053; 81/81 checks). REPORTING
 now has the slide table, bullets, speaker notes, limits, caption and contribution line combining
 RES-008 resources with RES-009 Test-A quality. The work found that Yash's commit 4a858d4 had
-already addressed the November validator review, and that three tests fail on Windows only when
-temp files live on another drive. There was no new GPU job and no model/data/threshold change.
-Nothing was committed, pushed or sent.
+already addressed the November validator review. Three tests on Hareeshwar's checkout
+failed with temporary outputs on a different Windows drive. Hareeshwar subsequently
+published the review on `main` in `c7e285b`, using the retained GPU measurements.
 
 ## S-20261130-04 - Handoff branch while the joint review is pending
 

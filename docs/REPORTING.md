@@ -14,59 +14,70 @@ learned gate remains the next research part, with protected Test-B for its event
 
 ## December 2 presentation - final resource interpretation (Hareeshwar)
 
-Hareeshwar's review of the A100 profiling (V-053) and his final runtime/memory interpretation
-for the slides and the final report. Every number below was recomputed from the 18 raw trial
-files by [an independent stdlib script](evidence/part1-resource-recheck-20261201.py) (81/81 checks,
-[output](evidence/part1-resource-recheck-20261201.json)). The values match RES-008 and the handoff.
-Figure: [development-resources.png](evidence/part1-20261130/figures/development-resources.png).
+**Resource costs** come from one NVIDIA A100 80GB PCIe. Each precision processed the same
+128 validation inputs in six fresh processes, with the treatment order rotated between trials.
+Each process ran two warm-up passes before timing 128 serial, batch-one requests. Hareeshwar's
+independent review of those 18 trials reproduced the published resource values (RES-008, V-053).
+[Recheck script](evidence/part1-resource-recheck-20261201.py) and [81-check receipt](evidence/part1-resource-recheck-20261201.json).
 
-**Slide table.** Resource cost, measured on **128 validation inputs** (not Test-A), serial batch 1,
-one NVIDIA A100 80GB PCIe, 6 fresh-process trials per precision with rotated order and two warm-up
-passes over every input length (768 timed requests per precision).
+**Detection quality** comes from the separate frozen evaluation on 11,758 Test-A examples
+(RES-009). These predictions supply the macro-F1 column, error counts and paired intervals.
+[Test-A results](evidence/part1-20261201/README.md)
 
-| Precision | End-to-end median / p95 (ms) | Throughput (req/s)* | Peak GPU memory (MiB) | Test-A macro-F1 |
+| Precision | Validation end-to-end median / p95 (ms) | Validation throughput (req/s) | Peak allocated GPU memory (MiB) | Test-A macro-F1 |
 |---|---:|---:|---:|---:|
 | FP32 | 29.84 / 39.08 | 31.45 | 2,482.78 | 0.7327 |
-| FP16 | 31.82 / 32.67 | 31.32 | 1,321.42 (53%) | 0.7327 |
-| INT8 | 108.46 / 112.04 | 9.26 | 932.40 (38%) | 0.7333 |
+| FP16 | 31.82 / 32.67 | 31.32 | 1,321.42 | 0.7327 |
+| INT8 | 108.46 / 112.04 | 9.26 | 932.40 | 0.7333 |
 
-\*Measured: 768 requests divided by the summed continuous wall-clock windows of the six trials.
-The trial-to-trial spread was under 0.6% (coefficient of variation) for every precision. Quality
-comes from the 11,758 Test-A examples, a different population; the two are shown side by side
-only to summarize the trade-off.
+Throughput divides 768 measured requests per precision by the sum of its six wall-clock
+windows. The observed trial ranges were 31.32–31.63 req/s for FP32, 31.02–31.54 for FP16
+and 9.20–9.32 for INT8. The corresponding coefficients of variation were 0.38%, 0.59%
+and 0.50%. [Resource measurements](HARI_HANDOFF.md#resource-results-and-denominators)
 
-**Slide bullets (resource and trade-off).**
-- FP16: same quality as FP32 (10 of 11,758 decisions changed), about half the GPU memory, and
-  the same throughput. It is the best overall trade-off we measured on GPU.
-- INT8: the least memory (38% of FP32) but 3.4x lower throughput and 3.6x the median latency.
-  INT8 caught 57 more injections but raised 83 more false alarms; the macro-F1 change is within
-  noise. Choose it only when GPU memory is the binding constraint.
-- The same INT8 slowdown appeared on two GPUs (the L40S pilot in November and the A100 here), so
-  "lower precision" does not mean "faster" for this 0.6B model at batch size 1.
-- Tokenization, transfer and scoring add only about 0.6-0.7 ms per request, so the model's forward
-  pass is almost the entire cost.
+**Slide takeaways**
 
-**Speaker notes (about 60 seconds).** "We profiled all three precisions on the same 128 validation
-inputs, six times each, with the order rotated so that no precision always ran first or last, and
-we warmed up every input length beforehand. The measurements were very stable: throughput varied
-by under one percent between trials. FP16 is the clear result. It halves GPU memory with no loss in
-speed and essentially identical detection quality. INT8 cuts memory further, to about 38 percent,
-but it is more than three times slower. We saw the same slowdown on a different GPU in our pilot,
-so it is not a one-off. Our explanation is that at batch size one this small model is dominated by
-per-layer overhead, and INT8 adds extra quantization steps to every layer. We have not profiled
-the kernels, so treat that as a hypothesis. The takeaway is that lower bit-width saves memory, but
-it does not automatically save time."
+- FP16 matched FP32's observed accuracy and macro-F1 on Test-A. Ten decisions changed,
+  with five errors corrected and five introduced. On the validation workload, FP16 delivered
+  99.6% of FP32's throughput at 53.2% of its peak allocated memory. FP16 had a higher median
+  request latency and a lower p95.
+- INT8 delivered 29.4% of FP32's throughput at 37.6% of its peak allocated memory. Its median
+  request took 3.64 times as long. On Test-A it caught 57 more injections and raised 83 more
+  false alarms. Its macro-F1 difference was +0.064 percentage points, with a pointwise 95%
+  paired interval from −0.257 to +0.390. Both a small loss and a small gain are consistent
+  with those results.
+- The L40S training pilot also showed a longer median **forward pass** for INT8 than FP32
+  (87.49 vs. 25.51 ms). A100 throughput uses the full end-to-end request window on a
+  different workload. [L40S pilot measurements](evidence/p1b-resource-20261118/resource.csv)
 
-**Limits to state (one line on the slide, full text in the report).** Batch 1, serial, one A100;
-128 validation inputs reused six times, not Test-A; only 5 distinct inputs above 512 tokens (FP32
-slows there, 62.8 ms median, FP16 does not, 33.2 ms); no batching, concurrency, CPU, cold-start
-loading or on-disk model size; PyTorch allocated memory only. The INT8 overhead explanation is a
-hypothesis without kernel-level profiling.
+**Speaker notes (about 60 seconds)**
 
-**Figure caption.** Matched development profiling on one A100 80GB PCIe allocation, batch one.
-Each precision reuses 128 validation inputs across six rotated trials. Rate bars show total requests
-divided by total measured wall time; whiskers show the six-trial range, not confidence intervals.
-Memory bars show the maximum post-warm-up allocated peak.
+“We measured resources on 128 validation prompts. We processed one prompt at a time,
+repeated the workload six times per precision on one A100, and rotated the order.
+FP16 delivered about 31 requests per second, very close to FP32, using 53% of its peak
+allocated memory. On our separate held-out test, FP16 matched FP32's accuracy and macro-F1,
+although ten individual decisions changed. INT8 used the least memory, about 38% of FP32's,
+and processed about nine requests per second. It caught 57 more injections and raised 83
+more false alarms. The interval around its small macro-F1 change includes zero. Our next
+question is whether a learned gate can select useful reruns once we count the time and
+memory of the whole system.”
+
+**Measurement limits**
+
+The resource profile covers warmed-up serial inference on one A100. It measures peak memory
+allocated by PyTorch and excludes loading and file I/O from the timing window. Batching,
+concurrency, CPU inference, cold starts and on-disk size require separate measurements.
+Only five distinct inputs exceeded 512 tokens. Between the shortest (1–128) and longest
+(513–1,024) token groups, FP32 median latency rose from 29.79 to 62.83 ms and FP16 from
+31.73 to 33.22 ms. Across all requests, the median of each request's end-to-end time minus
+its forward time was 0.63 ms for FP32, 0.65 for FP16 and 0.73 for INT8. Establishing the
+cause of the INT8 slowdown would require kernel-level profiling.
+
+**Figure caption.** Matched batch-one profiling on one NVIDIA A100 80GB PCIe. Each precision
+reused 128 validation inputs across six rotated trials. Rate bars show total requests divided
+by total measured wall time. Whiskers show the minimum and maximum of the six trial rates.
+Memory bars show the maximum post-warm-up PyTorch allocated peak across trials.
+[Resource figure](evidence/part1-20261130/figures/development-resources.png)
 
 **Contribution (Hareeshwar Muthu Kumaran), for the final report.** Built the offline resource-summary
 module and tests and wrote the November resource section. Independently verified the A100 profiling

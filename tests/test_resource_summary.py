@@ -172,9 +172,12 @@ class RetainedPilotTests(unittest.TestCase):
 
     def test_real_assembler_sibling_references_work_with_resource_cli(self):
         with tempfile.TemporaryDirectory() as temp:
-            assembly = Path(temp) / "comparison"
-            pilot = BUNDLE.parent / "pilot/manifest.json"
-            pilot_compare.compare_pilot(pilot, pilot_inference.file_hash(pilot), BUNDLE.parent / "runs", assembly)
+            root = Path(temp)
+            pilot_dir = shutil.copytree(BUNDLE.parent / "pilot", root / "pilot")
+            runs = shutil.copytree(BUNDLE.parent / "runs", root / "runs")
+            assembly = root / "comparison"
+            pilot = pilot_dir / "manifest.json"
+            pilot_compare.compare_pilot(pilot, pilot_inference.file_hash(pilot), runs, assembly)
             manifest = assembly / "comparison.json"
             self.assertIn("..", json.loads(manifest.read_bytes())["examples"]["path"])
             self.assertEqual(target.main(["--manifest", str(manifest), "--output", str(Path(temp) / "resources"),

@@ -1,8 +1,10 @@
 """Presentation/guard checks using invented fixtures only; no real Test-A release."""
 import copy
 import csv
+from contextlib import redirect_stderr
+from io import StringIO
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import shutil
 import subprocess
 import sys
@@ -64,9 +66,11 @@ def resource_fixture(root):
 class AnalysisPackTests(unittest.TestCase):
     def test_pinned_synthetic_pack_has_counts_metrics_errors_and_no_resource_claim(self):
         with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory)/'pack'
+            root = Path(directory)
+            fixture = shutil.copytree(FIXTURE, root/'fixture')/'comparison.json'
+            output = root/'pack'
             with patch.object(target, 'reviewed_profile', side_effect=AssertionError('No resource reads')):
-                value = target.build(FIXTURE/'comparison.json', output, plots=False)
+                value = target.build(fixture, output, plots=False)
             self.assertEqual(value['status'], 'complete')
             self.assertEqual(value['data_role'], 'synthetic')
             text = (output/'report.md').read_text(encoding='utf-8')
@@ -89,13 +93,35 @@ class AnalysisPackTests(unittest.TestCase):
             self.assertEqual(len(quality['errors']), 12)
             provenance = read(output/'provenance.json')
             self.assertIsNone(provenance['resource_data_role'])
+            self.assertEqual(provenance['comparison']['path'], '../fixture/comparison.json')
+            self.assertEqual(target.study.checked_reference(output, provenance['comparison'])[1], fixture.read_bytes())
             self.assertEqual(provenance['canonical_analysis_sources_before'], provenance['canonical_analysis_sources_after'])
             for name, expected in value['artifact_sha256'].items():
                 self.assertEqual(target.file_hash(output/name), expected)
             before = (output/'complete.json').read_bytes()
             with self.assertRaises(target.PackError):
-                target.build(FIXTURE/'comparison.json', output, plots=False)
+                target.build(fixture, output, plots=False)
             self.assertEqual((output/'complete.json').read_bytes(), before)
+
+    def test_cross_volume_cli_explains_staging_before_analysis_or_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for role, expected in [('test_a', '--bundle test-a'), ('synthetic', 'tests/fixtures/synthetic')]:
+                with self.subTest(role=role):
+                    comparison = root/(role+'.json')
+                    target.write_json(comparison, {'data_role': role})
+                    output = root/role
+                    errors = StringIO()
+                    # Supply the two resolved Windows paths without mounting a second volume.
+                    resolved = [PureWindowsPath('C:/inputs/file'), PureWindowsPath('D:/outputs/pack')]
+                    with (
+                        patch.object(Path, 'resolve', side_effect=resolved),
+                        patch.object(target.report, 'analyze', side_effect=AssertionError('No analysis')),
+                        redirect_stderr(errors),
+                    ):
+                        self.assertEqual(target.main(['--comparison', str(comparison), '--output', str(output)]), 2)
+                    self.assertIn(expected, errors.getvalue())
+                    self.assertFalse(output.exists())
 
     def test_roles_and_relabelled_synthetic_inputs_fail_before_referenced_reads(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -170,15 +196,16 @@ class AnalysisPackTests(unittest.TestCase):
     def test_plot_failure_and_changed_code_do_not_get_completion_markers(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+            fixture = shutil.copytree(FIXTURE, root/'fixture')/'comparison.json'
             with patch.object(target, 'plot_reliability', side_effect=RuntimeError('synthetic rendering failure')):
                 with self.assertRaises(target.PackError):
-                    target.build(FIXTURE/'comparison.json', root/'plot-failure')
+                    target.build(fixture, root/'plot-failure')
             self.assertTrue((root/'plot-failure/quality/results.json').exists())
             self.assertEqual(read(root/'plot-failure/pack.json')['stage'], 'plot_reliability')
             self.assertFalse((root/'plot-failure/complete.json').exists())
             with patch.object(target.study, 'sources', side_effect=[{'synthetic.py': 'a'}, {'synthetic.py': 'b'}]):
                 with self.assertRaises(target.PackError):
-                    target.build(FIXTURE/'comparison.json', root/'code-failure', plots=False)
+                    target.build(fixture, root/'code-failure', plots=False)
             self.assertFalse((root/'code-failure/complete.json').exists())
 
     @unittest.skipUnless(PLOT_PACKAGES.is_dir(), 'Optional plotting packages are unavailable')
@@ -194,9 +221,11 @@ class AnalysisPackTests(unittest.TestCase):
 
     def test_cli_rehearsal_is_offline_and_unmistakably_synthetic(self):
         with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory)/'cli'
+            root = Path(directory)
+            fixture = shutil.copytree(FIXTURE, root/'fixture')/'comparison.json'
+            output = root/'cli'
             result = subprocess.run([sys.executable, '-B', str(ROOT/'scripts/part1_analysis_pack.py'),
-                '--comparison', str(FIXTURE/'comparison.json'), '--output', str(output), '--no-plots'],
+                '--comparison', str(fixture), '--output', str(output), '--no-plots'],
                 capture_output=True, text=True, cwd=ROOT)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout)['data_role'], 'synthetic')
