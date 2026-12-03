@@ -305,3 +305,60 @@ copy; the corrected transfer succeeded, and the final independently hashed archi
 all three original outputs. No native retry or scientific setting change occurred.
 The [Test-A receipt](evidence/part1-20261201/test-a-receipt.json) binds the native/archive
 hashes. RES-009, V-052 and the P1-D/P1-E closeouts record interpretation and reuse.
+
+
+## R-P2-A-20261203-01 - Latency diagnostic for the three precision treatments
+
+**Phase and purpose.** P2-A, under D-015. Establish why the INT8 forward pass is slow and
+how latency scales with batch size and sequence length, before any Part 2 pair is chosen.
+Verification purpose, no hypothesis test.
+
+**Data role.** No dataset row for the main measurements: inputs are token windows from a
+fixed benign passage embedded in `scripts/diagnose_latency.py`. The optional replicate
+reuses the registered 128-example validation profile subset for timing only; no score,
+logit, label or prediction is retained (EXP-012).
+
+**Conditions.** Node d3233, one NVIDIA A100 80GB PCIe, 4 CPUs (Intel Xeon Gold 5418Y),
+32 GiB; Python 3.13.5, torch 2.9.1+cu126, transformers 4.57.1, bitsandbytes 0.48.2;
+thread settings as `run_part1.sbatch`. FP32, FP16 and INT8 are built by the unchanged
+Part 1 runner. Diagnostic-only variants: INT8 with outlier threshold 0, 4-bit NF4, FP16
+with SDPA attention. One fresh process per variant.
+
+**Executions.**
+
+| Job | What ran | Source commit | State |
+|---|---|---|---|
+| 12368488 | Smoke test of every code path, six variants | `31aa2fa` | Completed, exit 0:0, 2m54s |
+| 12373822 | Run 01: full grid and batch-one detail for six variants, then a second round (INT8, FP16, FP32, batch one and validation replicate only) | `7b89092` | Completed, exit 0:0, 21m58s |
+
+Explorer root: `/scratch/chavan.yas/precision-aware-inference/part2-diag-20261203-02`
+(smoke: `part2-diag-20261203-01`). Retained evidence:
+[raw records](evidence/part2-20261203/latency/run-01/) and
+[summary](evidence/part2-20261203/latency/summary-01/). Results: RES-010, RES-011.
+Checks: V-055.
+
+**Failure recorded.** Run 01 placed the operator profiler before two timing phases. The
+before/after measurement built into the script showed a 15 to 17% slowdown for the rest
+of each process. The affected phases are excluded and the script was changed to profile
+last (`8161dd7`). No expected value or tolerance was altered.
+
+
+## R-P2-A-20261203-03 - CPU INT8 feasibility probe
+
+**Phase and purpose.** P2-A, under D-015. Exploratory: is there a setting where an INT8
+version of this checkpoint is genuinely faster than floating point, and how far do its
+scores move? This informs a scope decision (Q-017). It is not a study treatment.
+
+**Data role.** Fixed benign passage for timing; 512 eligible training rows, chosen by the
+hash seed `cpu-probe:20261203`, for score comparison (EXP-013). No validation or held-out
+data.
+
+**Conditions.** Node d3204, 8 CPUs (Intel Xeon Platinum 8468, AVX512-VNNI), 32 GiB, no
+GPU; torch 2.9.1 `x86` quantized engine; FP32 on CPU and two PyTorch dynamic INT8
+variants (per-tensor and per-channel weights) of the same 196 projections.
+
+**Executions.** Job 12374052 (smoke, 1m24s) and job 12374161 (full, 6m18s), both exit
+0:0, source commit `dc3bd51`. Explorer root:
+`/scratch/chavan.yas/precision-aware-inference/part2-cpu-20261203-01`. Retained evidence:
+[probe record and summary](evidence/part2-20261203/cpu-probe/). Result: RES-014.
+Check: V-058.

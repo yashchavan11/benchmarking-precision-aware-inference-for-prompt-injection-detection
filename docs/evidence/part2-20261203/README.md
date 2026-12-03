@@ -1,0 +1,44 @@
+# Part 2 development evidence, December 3, 2026
+
+Evidence for the P2-A work in session S-20261203-01 (decision D-015). Everything here is
+development evidence. No held-out data was read to produce it, and Test-B stays sealed.
+All files are text-free: no prompt text is included.
+
+| Folder | What it holds | Records |
+|---|---|---|
+| `latency/run-01/` | Raw per-variant output of the latency diagnostic (job 12373822): batch and length grid, per-layer attribution, per-step cost of one INT8 layer call, operator counts, the timing-only validation replicate, GPU inventory and utilization samples | R-P2-A-20261203-01, V-055 |
+| `latency/summary-01/` | Tables computed from run 01 | RES-010, RES-011 |
+| `latency/run-02/`, `latency/summary-02/` | Clean rerun with the profiler last, if present | V-055 |
+| `operating-point/` | Operating-point analysis of the published Test-A predictions | RES-012, V-056 |
+| `development/` | Paired FP32 / FP16 / INT8 scores for eligible validation and training, and the benefit characterization | R-P2-A-20261203-02, RES-013, V-057 |
+| `cpu-probe/` | Raw record and summary of the CPU INT8 feasibility probe | R-P2-A-20261203-03, RES-014, V-058 |
+| `slurm-accounting.txt` | Scheduler accounting for the jobs | EXPERIMENT_REGISTER |
+
+## Regenerating the tables
+
+None of these commands needs a GPU, model weights or credentials. Each writes to a new
+output directory.
+
+```sh
+python scripts/summarize_latency_diagnostic.py --input docs/evidence/part2-20261203/latency/run-01 --output outputs/latency-summary-new
+python scripts/analyze_operating_point.py --output outputs/operating-point-new
+python scripts/summarize_cpu_probe.py --input docs/evidence/part2-20261203/cpu-probe/probe.json --output outputs/cpu-probe-new
+```
+
+The development benefit characterization reads the extracted score archive:
+
+```sh
+python scripts/analyze_development_headroom.py --input <extracted>/full-01 --output outputs/development-headroom-new
+```
+
+## Reading the latency records
+
+- Each `r1-*.json` is one variant in a fresh process: `grid` (batch and length sweep),
+  `batch_one_detail` (attribution, outlier activity, per-step cost, operator profile) and
+  `validation_replicate`. Each `r2-*.json` is a second, shorter process for the same
+  variant with no profiler.
+- In run 01 the profiler ran inside `batch_one_detail`. Forwards are 15 to 17% slower for
+  the rest of a process after that. Use the grid, the 64-token detail and the `r2-*`
+  replicates; do not use run 01's 512-token detail or `r1-*` validation replicates for
+  latency claims.
+- `int8-t0`, `nf4` and `fp16-sdpa` are diagnostic variants. They are not study treatments.

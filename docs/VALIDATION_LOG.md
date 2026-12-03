@@ -1,5 +1,67 @@
 # Correctness and validity evidence
 
+### V-058 - CPU INT8 probe: conversion and measurement checks
+
+S-20261203-01. Exploratory probe R-P2-A-20261203-03 (jobs 12374052 smoke, 12374161 full,
+node d3204, 8 CPUs, no GPU). The run record shows 196 projection modules converted to
+`torch.ao.nn.quantized.dynamic.modules.linear.Linear` in both INT8 variants, the `score`
+head left as `torch.nn.Linear`, the `x86` quantized engine, and a CPU with AVX512-VNNI.
+The guarded loader supplied eligible training rows only; the 512 rows were chosen by a
+fixed hash, not by any model output. Thresholds for the quality look were selected on
+one hash half (244 rows) and applied to the other (268 rows). Limits: one node, one
+thread count, single-pass per-row timings, small halves. This probe is not a treatment
+validation.
+
+### V-057 - Development score collection: validity and reproduction
+
+See the entry dated with the completed runs below this block (R-P2-A-20261203-02).
+
+### V-056 - Operating-point analysis reproduces the published Part 1 intervals
+
+S-20261203-01. `scripts/analyze_operating_point.py` reads the published Test-A archive,
+checks its length and SHA-256 against `test-a-receipt.json` and each prediction file
+against the receipt, and reuses the Part 1 bootstrap design and random sequence. Its
+frozen-threshold contrasts for INT8 minus FP32 equal the published
+`paired_intervals.csv` values to within 1e-9 for all four metrics (macro-F1, accuracy,
+injection recall, FPR). The confusion counts and ROC-AUC values equal RES-009.
+
+A second, independent implementation (NumPy, different random generator, written before
+the script) gave the same point estimates and intervals within 0.01 points: matched
+operating-point macro-F1 difference -0.373 [-0.671, -0.099] against the script's
+-0.373 [-0.662, -0.095]; ROC-AUC difference -0.411 [-0.472, -0.350] against
+-0.411 [-0.470, -0.350].
+
+Six known-answer unit tests cover the helper functions. Limits: descriptive analysis of
+seen data; the matched threshold's own selection is not resampled.
+
+### V-055 - Latency diagnostic: comparability, replication and a measurement artifact
+
+S-20261203-01. Diagnostic R-P2-A-20261203-01, job 12373822 (smoke 12368488), node d3233.
+
+- **Same workload and environment as RES-008.** The timing-only validation replicate
+  has token schedule SHA-256 `20b3f272e0c9cb51ea4a4f440bd252255eff2e478e41985a239e163e2fc4bdd9`,
+  identical to the Part 1 profile. GPU name, GPU memory, CUDA and cuDNN versions and all
+  package versions equal the Part 1 profile's environment record. The physical GPU differs
+  (UUID `96058d34...`, the device used for Part 1 validation). No other process held the
+  GPU at job start. All treatments are built by the unchanged Part 1 runner.
+- **Replication.** Round-two fresh processes gave forward medians of 28.86 / 30.52 /
+  110.23 ms (FP32 / FP16 / INT8) against RES-008's 29.21 / 31.10 / 107.75 ms: within 2.3%.
+- **Stability.** Batch-one medians on the fixed passage changed by at most 2.2% between
+  round one and round two.
+- **Batched path.** For every variant the equal-length batched path used in the grid
+  returns logits identical to the official batch-one call (maximum absolute difference 0).
+- **Artifact found and handled.** Forward medians at 64 tokens were 15 to 17% higher
+  after the operator profiler had run in the same process (FP16 30.7 to 35.3 ms, INT8
+  104.3 to 122.3 ms). Reported timings use only phases before the profiler or processes
+  that never started it. Round one's validation replicate and 512-token detail came
+  after the profiler and are excluded. The script now profiles last; the rerun record
+  below uses that order.
+- **Software.** 209 unit tests pass locally, including five for the development score
+  collector and six for the analysis helpers.
+
+Limits: hooks add synchronization overhead; profiler output is used for counts only;
+one GPU model and node; automated review only.
+
 ### V-054 - Maintenance and portable evidence replay
 
 S-20261201-03. The maintained V-053 verifier reproduced all 81 original checks and

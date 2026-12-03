@@ -1,0 +1,6 @@
+JobID               JobName  Partition        NodeList                                    AllocTRES    Elapsed      State ExitCode               Start 
+------------ -------------- ---------- --------------- -------------------------------------------- ---------- ---------- -------- ------------------- 
+12368488           pai-diag    sharing           d3233  billing=104,cpu=4,gres/gpu=1,mem=32G,node=1   00:02:54  COMPLETED      0:0 2026-12-03T12:31:18 
+12373822           pai-diag    sharing           d3233  billing=104,cpu=4,gres/gpu=1,mem=32G,node=1   00:21:58  COMPLETED      0:0 2026-12-03T17:27:27 
+12374052       pai-cpuprobe    sharing           d3204               billing=8,cpu=8,mem=32G,node=1   00:01:24  COMPLETED      0:0 2026-12-03T17:36:35 
+12374161       pai-cpuprobe    sharing           d3204               billing=8,cpu=8,mem=32G,node=1   00:06:18  COMPLETED      0:0 2026-12-03T17:38:54 
