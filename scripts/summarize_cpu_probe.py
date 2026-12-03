@@ -37,7 +37,9 @@ def summarize(path):
     frozen, _ = frozen_threshold()
     models = list(probe["batch_one_seconds"])
     lows = [m for m in models if m != HIGH]
-    latency = {m: {length: 1000 * v["median"] for length, v in probe["batch_one_seconds"][m].items()} for m in models}
+    latency = {m: {length: 1000 * v["median"]
+                   for length, v in sorted(probe["batch_one_seconds"][m].items(), key=lambda item: int(item[0]))}
+               for m in models}
     result = dict(
         schema_version=1, purpose="cpu_int8_probe_summary",
         scope="Exploratory feasibility probe on a CPU node; eligible training rows only; not a study result.",
@@ -151,7 +153,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     result = summarize(args.input)
     args.output.mkdir(parents=True, exist_ok=False)
-    (args.output / "cpu_probe.json").write_text(json.dumps(result, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    (args.output / "cpu_probe.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8", newline="\n")
     (args.output / "cpu_probe.md").write_text(markdown(result), encoding="utf-8", newline="\n")
     print(markdown(result))
     return 0

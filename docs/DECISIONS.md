@@ -21,6 +21,9 @@ experimental validation.
 | D-010 | User-approved CPU development route; completed | Bounded Explorer tokenizer/config audit with no test source/model/GPU. | R-P1-A-20261117-07 and V-034/V-035. |
 | D-011 | User-approved aggregate official-test administration; completed | Total original token-length statistics/histogram only, no selection or performance release. | R-P1-A-20261117-08 and V-037/V-038. |
 | D-012 | User-authorized progress-report pilot | Fixed 128 training examples and bounded same-GPU FP32/FP16/LLM.int8 feasibility execution. | Detailed conditions below; PILOT-001 and R-P1-B-20261117-01. No main-study freeze or test release. |
+| D-013 | Shreyas-requested implementation candidate | Part 1 threshold rule, uncertainty and profiling design. | Detailed record below. |
+| D-014 | User-approved Part 1 execution | Validation, profiling and the 3.5 GPU-hour Part 1 ceiling. | Detailed record below; RES-007 through RES-009. |
+| D-015 | User-directed Part 2 working rules and diagnostic authorization | Part 2 work happens on a separate branch; diagnostics and development scoring may run; the Part 2 pair and scenario are **not yet decided**. | Detailed record below; R-P2-A-20261203-01 through -03. |
 
 At adoption, D-006 proposed the sequential holdout design without a selected allocation.
 D-008 now records Yash's concrete choice and SPLIT-001 through SPLIT-004 retain checked review-ready
@@ -170,3 +173,49 @@ profiling and protocol evidence before Test-A release. Preserve failed attempts 
 account for allocated runtime before retries. A change to the scientific configuration
 or an unmatched-device fallback requires a new decision. The presentation target is
 completion of P1-C, P1-D and P1-E. Learned-gate work follows the Part 1 closeout.
+
+### D-015 — Part 2 working rules, diagnostics and development scoring, December 3
+
+**Authority.** Yash, December 3, 2026, session S-20261203-01. He asked for the cause of
+the INT8 slowdown to be established "by actually checking everything", for an account of
+why the Part 1 results do not support the Part 2 cost premise, and for Part 2 to become a
+solid research result.
+
+**Working rules he set.**
+
+- All work from this point happens on a branch other than `main`
+  (`yash/part2-gate-study`). Nothing is pushed directly to `main`. The working branch is
+  pushed after each substantial change.
+- Existing Part 1 evidence stays unchanged. Part 1 may be revisited and runs may be
+  repeated where needed, on the branch.
+- Before any big change, the reasons are explained to Yash first. This is a team project.
+- A changed threshold must come with a demonstration that no data leaked.
+- Decisions and results are verified.
+- Commits carry no assistant co-author line.
+
+**What this authorizes, and what was run under it.** Diagnostic and development work that
+changes no scope, method or frozen setting: the latency diagnostic
+(R-P2-A-20261203-01), paired development scores on eligible training and validation with
+the unchanged Part 1 treatments (R-P2-A-20261203-02), and a CPU feasibility probe
+(R-P2-A-20261203-03). GPU time is accounted for in the experiment register. No held-out
+data was read. Test-B stays sealed.
+
+**Implementation constraint adopted.** `precision_benchmark/` is hash-locked to the Part 1
+plan: adding or editing any file there makes the Part 1 plan, freeze and runs fail
+validation. New Part 2 code therefore lives in `scripts/` and imports the package
+unchanged.
+
+**Not decided here. Each needs Yash's decision, and the first three a team decision.**
+
+1. The Part 2 low/high pair and deployment scenario (Q-007, Q-010). The evidence in
+   RES-010 through RES-014 shows the INT8-first premise cannot hold on a GPU with this
+   library. Options are in Q-017.
+2. Any new quantization backend or hardware target. README places additional quantization
+   families outside the initial scope.
+3. Any amendment to the shared-threshold rule for Part 2 returned predictions
+   (RESEARCH_PROTOCOL). RES-012 shows why the shared threshold confounds a treatment's
+   score shift with its detection quality.
+4. A Part 2 GPU or CPU budget.
+
+**Unchanged.** D-001 through D-014, the frozen Part 1 threshold, all Part 1 results and
+their evidence, the Test-A and Test-B roles, and the frozen detector.

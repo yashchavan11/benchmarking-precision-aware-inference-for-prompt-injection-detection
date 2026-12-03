@@ -5,7 +5,7 @@ tables and a Markdown report. Standard library only; no model or GPU is needed.
 """
 import argparse
 import csv
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import statistics
@@ -42,7 +42,7 @@ def cell_map(run):
     return {(c["tokens_per_row"], c["batch_size"]): c for c in run["grid"] if c.get("status") == "ok"}
 
 
-def utilization(directory, runs):
+def utilization(directory, runs, node_utc_offset_hours):
     path = Path(directory) / "gpu-utilization.csv"
     if not path.is_file():
         return {}
@@ -61,9 +61,10 @@ def utilization(directory, runs):
         for phase, times in run.get("phases", {}).items():
             if "completed_at_utc" not in times:
                 continue
-            # nvidia-smi prints node-local wall time without a zone; phases are UTC. Match on local clock.
-            start = datetime.fromisoformat(times["started_at_utc"]).astimezone().replace(tzinfo=None)
-            end = datetime.fromisoformat(times["completed_at_utc"]).astimezone().replace(tzinfo=None)
+            # nvidia-smi prints node-local wall time without a zone; phases are UTC.
+            shift = timedelta(hours=node_utc_offset_hours)
+            start = datetime.fromisoformat(times["started_at_utc"]).astimezone(timezone.utc).replace(tzinfo=None) + shift
+            end = datetime.fromisoformat(times["completed_at_utc"]).astimezone(timezone.utc).replace(tzinfo=None) + shift
             values = [u for stamp, u in samples if start <= stamp <= end]
             if values:
                 result.setdefault(label, {})[phase] = dict(samples=len(values), mean_percent=statistics.fmean(values),
@@ -71,7 +72,7 @@ def utilization(directory, runs):
     return result
 
 
-def summarize(directory, utc_offset_hours=None):
+def summarize(directory, node_utc_offset_hours=-5.0):
     runs = load(directory)
     first = {v: runs.get("r1-" + v) for v in MAIN + EXTRA}
     variants = [v for v in MAIN + EXTRA if first[v]]
@@ -182,7 +183,8 @@ def summarize(directory, utc_offset_hours=None):
         batch_one_ms_by_tokens={v: {str(l): x for l, x in sorted(d.items())} for v, d in batch_one.items()},
         batch_one_linear_fit=fits, round_two_drift=drift, batch_one_detail=detail,
         validation_replicate=replicate, grid=grid_rows, throughput_ratios=ratios, path_check=paths,
-        gpu_utilization_by_phase=utilization(directory, runs))
+        node_utc_offset_hours=node_utc_offset_hours,
+        gpu_utilization_by_phase=utilization(directory, runs, node_utc_offset_hours))
 
 
 def markdown(s):
@@ -234,8 +236,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, required=True, help="directory holding r1-*.json and r2-*.json")
     parser.add_argument("--output", type=Path, required=True, help="new output directory")
+    parser.add_argument("--node-utc-offset-hours", type=float, default=-5.0,
+                        help="UTC offset of the compute node clock used by nvidia-smi (default: US Eastern standard time)")
     args = parser.parse_args(argv)
-    result = summarize(args.input)
+    result = summarize(args.input, args.node_utc_offset_hours)
     args.output.mkdir(parents=True, exist_ok=False)
     (args.output / "latency_diagnostic.json").write_text(json.dumps(result, indent=1, sort_keys=True) + "\n",
                                                          encoding="utf-8", newline="\n")
