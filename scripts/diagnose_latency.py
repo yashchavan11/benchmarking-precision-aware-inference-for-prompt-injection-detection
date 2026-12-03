@@ -295,6 +295,8 @@ def check_paths(h, stream):
         "batch1_vs_batch8_max_abs_logit_diff": float((one - eight).abs().max().item()),
         "batch1_vs_batch8_max_abs_margin_diff": float((margin(one) - margin(eight)).abs().max().item()),
         "official_margin_range": [float(margin(official).min().item()), float(margin(official).max().item())],
+        "official_margins_batch1": [float(v) for v in margin(official).tolist()],
+        "batched_margins_batch8": [float(v) for v in margin(eight).tolist()],
         "note": "Synthetic passage windows; equal length, no padding. Not a padded-batch equivalence test.",
     }
 
