@@ -14,7 +14,7 @@ evidence that answered them.
 | Q-004 | Which preprocessing and common execution conditions produce a valid, feasible three-precision comparison? | Development investigation in P1-B; P1-C freeze. | D-014 freezes cap 1,024, original unpadded batch one, and matched A100 treatments verified in validation and profiling. |
 | Q-005 | Which quality metric is primary, and which shared-threshold selection rule reflects the intended comparison? | Selection from documented candidates before P1-C freeze. | D-014 selects macro-F1 and the FP32-validation search and tie rule. RES-007/V-049 establish the unique selection. The December 1 P1-C release freezes 0.011848179623484612. |
 | Q-006 | What profiling and uncertainty budget is adequate for stable, interpretable results? | Pilot in P1-B; main-plan freeze in P1-C. | D-014 selects the repeated profiling budget and paired group bootstrap. RES-008/V-050 verify all 18 trials and document their limits. The December 1 review released the paired Test-A evaluation. |
-| Q-007 | Which low/high precision pair offers useful recoverable-error headroom and measured cost differences? | P2-A, using development evidence. | Open. |
+| Q-007 | Which low/high precision pair offers useful recoverable-error headroom and measured cost differences? | P2-A, using development evidence. | Open; evidence now recorded. RES-010/RES-011: on the A100, INT8 is never cheaper in time than FP16, and cheaper than FP32 only in large batches. RES-013: development headroom per pair. The choice is Yash's and the team's; options are in Q-017. |
 | Q-008 | Which permitted features and learned-gate family predict net benefit beyond simple confidence routing? | P2-C development and diagnostic iterations. | Open. |
 | Q-009 | What accuracy tolerance, cost budget or tradeoff objective selects the gate's operating point? | Before final policy selection and Test-B exposure. | Open. |
 | Q-010 | Which residency/loading scenario is practical, and does measured complete cascade cost support the desired claim? | P2-D, before the final evaluation freeze. | Open. |
@@ -134,3 +134,50 @@ uncertainty and repeated profiling decisions in P1-C. Pilot 0.5/cap 1024 and obs
 samples do not close those choices. No Viraj-specific missing deliverable blocks the
 completed inference/report contribution. Report assembly can use the portable bundle;
 test releases and full learned-gate requirements remain unchanged.
+
+## Part 2 design decision
+
+### Q-017 - What should Part 2 claim, and against which baselines?
+
+Raised December 3, 2026 (S-20261203-01). Needs Yash's decision; items 1 to 3 change a
+shared method and need the team's agreement. Nothing below has been adopted.
+
+**Why this is open.** Part 2 was planned around two expectations: INT8 first would be
+cheaper than higher precision, and a gate would recover quality by escalating some
+requests. The December 3 evidence does not support either on this hardware and library.
+
+- Cost (RES-010, RES-011): the INT8 forward is 3.4 times slower than FP16 at batch one
+  and stays slower at every measured batch size. It passes FP32 only in large batches,
+  where FP16 alone is faster still.
+- Quality (RES-009, RES-012, RES-013): the treatments make nearly the same decisions.
+  Where they differ, the rows sit next to the threshold and the changes split roughly
+  evenly between helpful and harmful. INT8's small macro-F1 edge on Test-A is a shifted
+  operating point.
+
+**Options.**
+
+| Option | What Part 2 would claim | Main cost or risk |
+|---|---|---|
+| A. Test the original design and report it straight | Whether INT8-first escalation recovers quality or saves time, with always-FP16 added as a baseline and comparisons at matched operating points | Expected result is negative on both counts. The contribution is the mechanism, the measured break-even condition and a clear recommendation. Fits the current scope and schedule. |
+| B. Fidelity framing | How cheaply a cascade can reproduce the FP32 reference decisions (INT8 or FP16 first, FP32 on escalation), measured in a batched setting | Needs a validated padded-batching path. FP32 agreement has no value in itself, because FP32 is not more correct than FP16 (RES-009). |
+| C. CPU scenario | INT8 with integer kernels first, FP32 on escalation, on CPU (RES-014) | Scope change: new quantization backend and hardware, new development and held-out scoring. The probe shows a real speedup but no quality gap for a gate to close. |
+| D. Look for a low-precision variant with a real quality gap | A gate that recovers measurable quality | No such variant is also cheaper in time on the GPU (RES-011). Risks an open-ended quantization search, which README places out of scope. |
+
+**Sub-decisions.**
+
+1. **Baselines and pair.** Add always-FP16 to every Part 2 comparison. Decide whether
+   the high-precision reference is FP32 (as first planned) or FP16 (the checkpoint's
+   stored precision).
+2. **Thresholds.** Keep one shared FP32-selected threshold for all returned predictions
+   (current protocol), or give each treatment a threshold selected with the same rule on
+   its own validation scores. RES-012 and RES-014 show how a shared threshold turns a
+   score shift into an apparent quality difference. Any per-treatment threshold must be
+   selected on eligible validation only.
+3. **Batched cost.** Decide whether to build and validate a padded batched path so the
+   cascade's cost can be measured where batching applies, or to scope cost claims to
+   batch one plus the equal-length sweep of RES-011.
+4. **Budget.** Set a Part 2 GPU budget. December 3 usage is in the experiment register.
+
+**Next investigative action if no option is chosen yet.** Continue P2-A and P2-B on
+development data, which every option needs: routing baselines and the benefit signal
+check on the paired development scores (RES-013).
