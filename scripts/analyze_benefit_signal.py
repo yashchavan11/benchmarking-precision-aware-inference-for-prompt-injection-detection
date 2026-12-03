@@ -26,7 +26,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from scripts.analyze_development_headroom import frozen_threshold, load_run, rows  # noqa: E402
+from scripts.analyze_development_headroom import frozen_threshold, load_run, require_paired, rows  # noqa: E402
 
 ROUTE_RATES = (0.01, 0.02, 0.05, 0.10, 0.20, 0.30)
 FOLDS = 5
@@ -118,9 +118,8 @@ def evaluate(benefit, scores_by_policy, low_correct, high_correct):
 
 
 def prepare(directory, role, low, high, threshold):
-    low_run, high_run = load_run(Path(directory) / f"{role}-{low}"), load_run(Path(directory) / f"{role}-{high}")
-    if low_run["ids"] != high_run["ids"]:
-        raise ValueError("Runs are not paired")
+    low_run, high_run = load_run(directory, role, low), load_run(directory, role, high)
+    require_paired([low_run, high_run])
     examples = rows(Path(directory) / f"{role}-{low}" / "examples.jsonl")
     labels = np.asarray(low_run["labels"])
     low_pred = (np.asarray(low_run["scores"]) >= threshold).astype(int)

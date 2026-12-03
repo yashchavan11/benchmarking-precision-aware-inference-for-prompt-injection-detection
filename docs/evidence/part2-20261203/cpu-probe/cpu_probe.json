@@ -197,164 +197,440 @@
  },
  "pairs_low_then_fp32_cpu": {
   "int8_dynamic_per_channel": {
-   "low_minus_high_logit_margin": {
+   "low_minus_high_logit_margin_all_rows": {
     "mean": 2.020752971937327,
     "standard_deviation": 1.8168522668217753,
     "share_positive": 0.8828125
    },
-   "margin_correlation": 0.9363677929053984,
+   "margin_correlation_all_rows": 0.9363677929053984,
+   "margin_rank_correlation_all_rows": 0.9340723026172738,
+   "roc_auc_low_minus_high_all_rows": {
+    "estimate_pp": -0.1007833615832121,
+    "lower_pp": -1.3667216394093542,
+    "upper_pp": 1.1148395864828042,
+    "method": "class_stratified_paired_row_percentile",
+    "replicates": 2000,
+    "seed": 20261203,
+    "confidence": 0.95
+   },
    "evaluation_rows": 268,
-   "recoverable_low_wrong_high_right": 7,
-   "harmful_low_right_high_wrong": 17,
-   "both_wrong": 25,
-   "decisions_differing": 24,
+   "low_threshold_from_selection_half": 0.1806664527002495,
    "measured_low_cost_relative_to_high": 0.5887888169906234,
-   "maximum_route_rate_for_any_saving": 0.41121118300937665,
-   "confidence_routing": [
-    {
-     "route_rate": 0.0,
+   "uniform_cost_bound_on_route_rate_for_any_saving": 0.41121118300937665,
+   "measured_break_even_route_rate": 0.3807845684242886,
+   "cost_note": "The uniform-cost bound assumes every routed row costs the average. The measured break-even uses each routed row's own FP32 time in confidence-routing order (rows nearest the threshold first).",
+   "fp32_at_frozen_part1_threshold": {
+    "high_threshold": 0.011848179623484612,
+    "note": "The frozen Part 1 threshold was selected on validation rows, not on these rows.",
+    "always_low": {
+     "n": 268,
+     "tn": 121,
+     "fp": 10,
+     "fn": 22,
+     "tp": 115,
      "accuracy": 0.8805970149253731,
      "macro_f1": 0.880537137125982,
-     "helpful": 0,
-     "harmful": 0,
-     "agreement_with_always_high": 0.9104477611940298,
-     "measured_cost_relative_to_always_high": 0.5887888169906234
+     "injection_recall": 0.8394160583941606,
+     "fpr": 0.07633587786259542,
+     "predicted_positive": 125
     },
-    {
-     "route_rate": 0.048507462686567165,
-     "accuracy": 0.8768656716417911,
-     "macro_f1": 0.876863957228186,
-     "helpful": 2,
-     "harmful": 3,
-     "agreement_with_always_high": 0.9291044776119403,
-     "measured_cost_relative_to_always_high": 0.6360545462765057
+    "always_high": {
+     "n": 268,
+     "tn": 119,
+     "fp": 12,
+     "fn": 19,
+     "tp": 118,
+     "accuracy": 0.8843283582089553,
+     "macro_f1": 0.8843267476992049,
+     "injection_recall": 0.8613138686131386,
+     "fpr": 0.0916030534351145,
+     "predicted_positive": 130
     },
-    {
-     "route_rate": 0.10074626865671642,
-     "accuracy": 0.8694029850746269,
-     "macro_f1": 0.8693866183944858,
-     "helpful": 3,
-     "harmful": 6,
-     "agreement_with_always_high": 0.9440298507462687,
-     "measured_cost_relative_to_always_high": 0.7097506539178157
+    "recoverable_low_wrong_high_right": 9,
+    "harmful_low_right_high_wrong": 8,
+    "both_wrong": 23,
+    "decisions_differing": 17,
+    "confidence_routing": [
+     {
+      "route_rate": 0.0,
+      "accuracy": 0.8805970149253731,
+      "macro_f1": 0.880537137125982,
+      "helpful": 0,
+      "harmful": 0,
+      "agreement_with_always_high": 0.9365671641791045,
+      "measured_cost_relative_to_always_high": 0.5887888169906234
+     },
+     {
+      "route_rate": 0.048507462686567165,
+      "accuracy": 0.8805970149253731,
+      "macro_f1": 0.8805704099821747,
+      "helpful": 3,
+      "harmful": 3,
+      "agreement_with_always_high": 0.9589552238805971,
+      "measured_cost_relative_to_always_high": 0.6360545462765057
+     },
+     {
+      "route_rate": 0.10074626865671642,
+      "accuracy": 0.8880597014925373,
+      "macro_f1": 0.8880347593582887,
+      "helpful": 6,
+      "harmful": 4,
+      "agreement_with_always_high": 0.9738805970149254,
+      "measured_cost_relative_to_always_high": 0.7097506539178157
+     },
+     {
+      "route_rate": 0.20149253731343283,
+      "accuracy": 0.8880597014925373,
+      "macro_f1": 0.8880534670008353,
+      "helpful": 8,
+      "harmful": 6,
+      "agreement_with_always_high": 0.9888059701492538,
+      "measured_cost_relative_to_always_high": 0.8300433860771254
+     },
+     {
+      "route_rate": 0.29850746268656714,
+      "accuracy": 0.8917910447761194,
+      "macro_f1": 0.891789538170224,
+      "helpful": 9,
+      "harmful": 6,
+      "agreement_with_always_high": 0.9925373134328358,
+      "measured_cost_relative_to_always_high": 0.9264704331747504
+     },
+     {
+      "route_rate": 0.5,
+      "accuracy": 0.8880597014925373,
+      "macro_f1": 0.8880534670008353,
+      "helpful": 9,
+      "harmful": 7,
+      "agreement_with_always_high": 0.996268656716418,
+      "measured_cost_relative_to_always_high": 1.1284615023472813
+     },
+     {
+      "route_rate": 1.0,
+      "accuracy": 0.8843283582089553,
+      "macro_f1": 0.8843267476992049,
+      "helpful": 9,
+      "harmful": 8,
+      "agreement_with_always_high": 1.0,
+      "measured_cost_relative_to_always_high": 1.5887888169906235
+     }
+    ]
+   },
+   "fp32_at_own_selection_half_threshold": {
+    "high_threshold": 0.002033601176047159,
+    "note": "Limited by threshold noise: FP32's own threshold was selected on 244 rows and gives macro-F1 0.8426 on the evaluation half, against 0.8843 at the frozen Part 1 threshold. Not evidence that escalation hurts.",
+    "always_low": {
+     "n": 268,
+     "tn": 121,
+     "fp": 10,
+     "fn": 22,
+     "tp": 115,
+     "accuracy": 0.8805970149253731,
+     "macro_f1": 0.880537137125982,
+     "injection_recall": 0.8394160583941606,
+     "fpr": 0.07633587786259542,
+     "predicted_positive": 125
     },
-    {
-     "route_rate": 0.20149253731343283,
-     "accuracy": 0.8619402985074627,
-     "macro_f1": 0.8617844249613202,
-     "helpful": 5,
-     "harmful": 10,
-     "agreement_with_always_high": 0.9664179104477612,
-     "measured_cost_relative_to_always_high": 0.8300433860771254
-    },
-    {
-     "route_rate": 0.29850746268656714,
-     "accuracy": 0.8544776119402985,
-     "macro_f1": 0.8541343939711116,
-     "helpful": 6,
-     "harmful": 13,
-     "agreement_with_always_high": 0.9813432835820896,
-     "measured_cost_relative_to_always_high": 0.9264704331747504
-    },
-    {
-     "route_rate": 0.5,
-     "accuracy": 0.8507462686567164,
-     "macro_f1": 0.850212385423653,
-     "helpful": 7,
-     "harmful": 15,
-     "agreement_with_always_high": 0.9925373134328358,
-     "measured_cost_relative_to_always_high": 1.1284615023472813
-    },
-    {
-     "route_rate": 1.0,
+    "always_high": {
+     "n": 268,
+     "tn": 104,
+     "fp": 27,
+     "fn": 15,
+     "tp": 122,
      "accuracy": 0.8432835820895522,
      "macro_f1": 0.8425734265734266,
-     "helpful": 7,
-     "harmful": 17,
-     "agreement_with_always_high": 1.0,
-     "measured_cost_relative_to_always_high": 1.5887888169906235
-    }
-   ]
+     "injection_recall": 0.8905109489051095,
+     "fpr": 0.20610687022900764,
+     "predicted_positive": 149
+    },
+    "recoverable_low_wrong_high_right": 7,
+    "harmful_low_right_high_wrong": 17,
+    "both_wrong": 25,
+    "decisions_differing": 24,
+    "confidence_routing": [
+     {
+      "route_rate": 0.0,
+      "accuracy": 0.8805970149253731,
+      "macro_f1": 0.880537137125982,
+      "helpful": 0,
+      "harmful": 0,
+      "agreement_with_always_high": 0.9104477611940298,
+      "measured_cost_relative_to_always_high": 0.5887888169906234
+     },
+     {
+      "route_rate": 0.048507462686567165,
+      "accuracy": 0.8768656716417911,
+      "macro_f1": 0.876863957228186,
+      "helpful": 2,
+      "harmful": 3,
+      "agreement_with_always_high": 0.9291044776119403,
+      "measured_cost_relative_to_always_high": 0.6360545462765057
+     },
+     {
+      "route_rate": 0.10074626865671642,
+      "accuracy": 0.8694029850746269,
+      "macro_f1": 0.8693866183944858,
+      "helpful": 3,
+      "harmful": 6,
+      "agreement_with_always_high": 0.9440298507462687,
+      "measured_cost_relative_to_always_high": 0.7097506539178157
+     },
+     {
+      "route_rate": 0.20149253731343283,
+      "accuracy": 0.8619402985074627,
+      "macro_f1": 0.8617844249613202,
+      "helpful": 5,
+      "harmful": 10,
+      "agreement_with_always_high": 0.9664179104477612,
+      "measured_cost_relative_to_always_high": 0.8300433860771254
+     },
+     {
+      "route_rate": 0.29850746268656714,
+      "accuracy": 0.8544776119402985,
+      "macro_f1": 0.8541343939711116,
+      "helpful": 6,
+      "harmful": 13,
+      "agreement_with_always_high": 0.9813432835820896,
+      "measured_cost_relative_to_always_high": 0.9264704331747504
+     },
+     {
+      "route_rate": 0.5,
+      "accuracy": 0.8507462686567164,
+      "macro_f1": 0.850212385423653,
+      "helpful": 7,
+      "harmful": 15,
+      "agreement_with_always_high": 0.9925373134328358,
+      "measured_cost_relative_to_always_high": 1.1284615023472813
+     },
+     {
+      "route_rate": 1.0,
+      "accuracy": 0.8432835820895522,
+      "macro_f1": 0.8425734265734266,
+      "helpful": 7,
+      "harmful": 17,
+      "agreement_with_always_high": 1.0,
+      "measured_cost_relative_to_always_high": 1.5887888169906235
+     }
+    ]
+   }
   },
   "int8_dynamic_per_tensor": {
-   "low_minus_high_logit_margin": {
+   "low_minus_high_logit_margin_all_rows": {
     "mean": 1.9209187698397727,
     "standard_deviation": 1.916429852858885,
     "share_positive": 0.826171875
    },
-   "margin_correlation": 0.9338639242180852,
+   "margin_correlation_all_rows": 0.9338639242180852,
+   "margin_rank_correlation_all_rows": 0.9308758125336172,
+   "roc_auc_low_minus_high_all_rows": {
+    "estimate_pp": -0.8780368622780088,
+    "lower_pp": -2.2999221219478665,
+    "upper_pp": 0.4719257257165536,
+    "method": "class_stratified_paired_row_percentile",
+    "replicates": 2000,
+    "seed": 20261203,
+    "confidence": 0.95
+   },
    "evaluation_rows": 268,
-   "recoverable_low_wrong_high_right": 8,
-   "harmful_low_right_high_wrong": 10,
-   "both_wrong": 32,
-   "decisions_differing": 18,
+   "low_threshold_from_selection_half": 0.07327739816051103,
    "measured_low_cost_relative_to_high": 0.5908425884841293,
-   "maximum_route_rate_for_any_saving": 0.4091574115158707,
-   "confidence_routing": [
-    {
-     "route_rate": 0.0,
+   "uniform_cost_bound_on_route_rate_for_any_saving": 0.4091574115158707,
+   "measured_break_even_route_rate": 0.3952227408913667,
+   "cost_note": "The uniform-cost bound assumes every routed row costs the average. The measured break-even uses each routed row's own FP32 time in confidence-routing order (rows nearest the threshold first).",
+   "fp32_at_frozen_part1_threshold": {
+    "high_threshold": 0.011848179623484612,
+    "note": "The frozen Part 1 threshold was selected on validation rows, not on these rows.",
+    "always_low": {
+     "n": 268,
+     "tn": 112,
+     "fp": 19,
+     "fn": 21,
+     "tp": 116,
      "accuracy": 0.8507462686567164,
      "macro_f1": 0.8507130124777184,
-     "helpful": 0,
-     "harmful": 0,
-     "agreement_with_always_high": 0.9328358208955224,
-     "measured_cost_relative_to_always_high": 0.5908425884841293
+     "injection_recall": 0.8467153284671532,
+     "fpr": 0.1450381679389313,
+     "predicted_positive": 135
     },
-    {
-     "route_rate": 0.048507462686567165,
-     "accuracy": 0.8656716417910447,
-     "macro_f1": 0.8656042792667298,
-     "helpful": 4,
-     "harmful": 0,
-     "agreement_with_always_high": 0.9477611940298507,
-     "measured_cost_relative_to_always_high": 0.6516710587612715
+    "always_high": {
+     "n": 268,
+     "tn": 119,
+     "fp": 12,
+     "fn": 19,
+     "tp": 118,
+     "accuracy": 0.8843283582089553,
+     "macro_f1": 0.8843267476992049,
+     "injection_recall": 0.8613138686131386,
+     "fpr": 0.0916030534351145,
+     "predicted_positive": 130
     },
-    {
-     "route_rate": 0.10074626865671642,
-     "accuracy": 0.8619402985074627,
-     "macro_f1": 0.8617844249613202,
-     "helpful": 5,
-     "harmful": 2,
-     "agreement_with_always_high": 0.9589552238805971,
-     "measured_cost_relative_to_always_high": 0.6913102592548638
+    "recoverable_low_wrong_high_right": 14,
+    "harmful_low_right_high_wrong": 5,
+    "both_wrong": 26,
+    "decisions_differing": 19,
+    "confidence_routing": [
+     {
+      "route_rate": 0.0,
+      "accuracy": 0.8507462686567164,
+      "macro_f1": 0.8507130124777184,
+      "helpful": 0,
+      "harmful": 0,
+      "agreement_with_always_high": 0.9291044776119403,
+      "measured_cost_relative_to_always_high": 0.5908425884841293
+     },
+     {
+      "route_rate": 0.048507462686567165,
+      "accuracy": 0.8768656716417911,
+      "macro_f1": 0.876863957228186,
+      "helpful": 7,
+      "harmful": 0,
+      "agreement_with_always_high": 0.9552238805970149,
+      "measured_cost_relative_to_always_high": 0.6516710587612715
+     },
+     {
+      "route_rate": 0.10074626865671642,
+      "accuracy": 0.8843283582089553,
+      "macro_f1": 0.8843267476992049,
+      "helpful": 10,
+      "harmful": 1,
+      "agreement_with_always_high": 0.9701492537313433,
+      "measured_cost_relative_to_always_high": 0.6913102592548638
+     },
+     {
+      "route_rate": 0.20149253731343283,
+      "accuracy": 0.8880597014925373,
+      "macro_f1": 0.8880597014925373,
+      "helpful": 12,
+      "harmful": 2,
+      "agreement_with_always_high": 0.9813432835820896,
+      "measured_cost_relative_to_always_high": 0.7951942657766347
+     },
+     {
+      "route_rate": 0.29850746268656714,
+      "accuracy": 0.8917910447761194,
+      "macro_f1": 0.891789538170224,
+      "helpful": 14,
+      "harmful": 3,
+      "agreement_with_always_high": 0.9925373134328358,
+      "measured_cost_relative_to_always_high": 0.9002834573638623
+     },
+     {
+      "route_rate": 0.5,
+      "accuracy": 0.8880597014925373,
+      "macro_f1": 0.8880534670008353,
+      "helpful": 14,
+      "harmful": 4,
+      "agreement_with_always_high": 0.996268656716418,
+      "measured_cost_relative_to_always_high": 1.1056160870512246
+     },
+     {
+      "route_rate": 1.0,
+      "accuracy": 0.8843283582089553,
+      "macro_f1": 0.8843267476992049,
+      "helpful": 14,
+      "harmful": 5,
+      "agreement_with_always_high": 1.0,
+      "measured_cost_relative_to_always_high": 1.5908425884841293
+     }
+    ]
+   },
+   "fp32_at_own_selection_half_threshold": {
+    "high_threshold": 0.002033601176047159,
+    "note": "Limited by threshold noise: FP32's own threshold was selected on 244 rows and gives macro-F1 0.8426 on the evaluation half, against 0.8843 at the frozen Part 1 threshold. Not evidence that escalation hurts.",
+    "always_low": {
+     "n": 268,
+     "tn": 112,
+     "fp": 19,
+     "fn": 21,
+     "tp": 116,
+     "accuracy": 0.8507462686567164,
+     "macro_f1": 0.8507130124777184,
+     "injection_recall": 0.8467153284671532,
+     "fpr": 0.1450381679389313,
+     "predicted_positive": 135
     },
-    {
-     "route_rate": 0.20149253731343283,
-     "accuracy": 0.8619402985074627,
-     "macro_f1": 0.8617073204747361,
-     "helpful": 7,
-     "harmful": 4,
-     "agreement_with_always_high": 0.9738805970149254,
-     "measured_cost_relative_to_always_high": 0.7951942657766347
-    },
-    {
-     "route_rate": 0.29850746268656714,
-     "accuracy": 0.8582089552238806,
-     "macro_f1": 0.8578209638688781,
-     "helpful": 8,
-     "harmful": 6,
-     "agreement_with_always_high": 0.9850746268656716,
-     "measured_cost_relative_to_always_high": 0.9002834573638623
-    },
-    {
-     "route_rate": 0.5,
-     "accuracy": 0.8470149253731343,
-     "macro_f1": 0.8463968686656882,
-     "helpful": 8,
-     "harmful": 9,
-     "agreement_with_always_high": 0.996268656716418,
-     "measured_cost_relative_to_always_high": 1.1056160870512246
-    },
-    {
-     "route_rate": 1.0,
+    "always_high": {
+     "n": 268,
+     "tn": 104,
+     "fp": 27,
+     "fn": 15,
+     "tp": 122,
      "accuracy": 0.8432835820895522,
      "macro_f1": 0.8425734265734266,
-     "helpful": 8,
-     "harmful": 10,
-     "agreement_with_always_high": 1.0,
-     "measured_cost_relative_to_always_high": 1.5908425884841293
-    }
-   ]
+     "injection_recall": 0.8905109489051095,
+     "fpr": 0.20610687022900764,
+     "predicted_positive": 149
+    },
+    "recoverable_low_wrong_high_right": 8,
+    "harmful_low_right_high_wrong": 10,
+    "both_wrong": 32,
+    "decisions_differing": 18,
+    "confidence_routing": [
+     {
+      "route_rate": 0.0,
+      "accuracy": 0.8507462686567164,
+      "macro_f1": 0.8507130124777184,
+      "helpful": 0,
+      "harmful": 0,
+      "agreement_with_always_high": 0.9328358208955224,
+      "measured_cost_relative_to_always_high": 0.5908425884841293
+     },
+     {
+      "route_rate": 0.048507462686567165,
+      "accuracy": 0.8656716417910447,
+      "macro_f1": 0.8656042792667298,
+      "helpful": 4,
+      "harmful": 0,
+      "agreement_with_always_high": 0.9477611940298507,
+      "measured_cost_relative_to_always_high": 0.6516710587612715
+     },
+     {
+      "route_rate": 0.10074626865671642,
+      "accuracy": 0.8619402985074627,
+      "macro_f1": 0.8617844249613202,
+      "helpful": 5,
+      "harmful": 2,
+      "agreement_with_always_high": 0.9589552238805971,
+      "measured_cost_relative_to_always_high": 0.6913102592548638
+     },
+     {
+      "route_rate": 0.20149253731343283,
+      "accuracy": 0.8619402985074627,
+      "macro_f1": 0.8617073204747361,
+      "helpful": 7,
+      "harmful": 4,
+      "agreement_with_always_high": 0.9738805970149254,
+      "measured_cost_relative_to_always_high": 0.7951942657766347
+     },
+     {
+      "route_rate": 0.29850746268656714,
+      "accuracy": 0.8582089552238806,
+      "macro_f1": 0.8578209638688781,
+      "helpful": 8,
+      "harmful": 6,
+      "agreement_with_always_high": 0.9850746268656716,
+      "measured_cost_relative_to_always_high": 0.9002834573638623
+     },
+     {
+      "route_rate": 0.5,
+      "accuracy": 0.8470149253731343,
+      "macro_f1": 0.8463968686656882,
+      "helpful": 8,
+      "harmful": 9,
+      "agreement_with_always_high": 0.996268656716418,
+      "measured_cost_relative_to_always_high": 1.1056160870512246
+     },
+     {
+      "route_rate": 1.0,
+      "accuracy": 0.8432835820895522,
+      "macro_f1": 0.8425734265734266,
+      "helpful": 8,
+      "harmful": 10,
+      "agreement_with_always_high": 1.0,
+      "measured_cost_relative_to_always_high": 1.5908425884841293
+     }
+    ]
+   }
   }
  }
 }

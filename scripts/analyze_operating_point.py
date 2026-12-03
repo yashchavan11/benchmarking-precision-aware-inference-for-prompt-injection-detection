@@ -83,11 +83,30 @@ def from_counts(c):
 
 
 def threshold_for_positive_count(scores, k):
-    """Cut between the k-th and (k+1)-th largest score; requires no tie across the cut."""
+    """Cut between the k-th and (k+1)-th largest score; requires 0 < k < n and no tie across the cut."""
     ordered = sorted(scores, reverse=True)
+    if not 0 < k < len(ordered):
+        raise ValueError("The positive count must be between 1 and n - 1")
     if ordered[k - 1] == ordered[k]:
         raise ValueError("Tie at the requested operating point")
-    return (ordered[k - 1] + ordered[k]) / 2
+    cut = (ordered[k - 1] + ordered[k]) / 2
+    if cut <= ordered[k]:  # adjacent floats: the midpoint rounded down onto the lower score
+        cut = ordered[k - 1]
+    if sum(score >= cut for score in scores) != k:
+        raise ValueError("The cut does not produce the requested positive count")
+    return cut
+
+
+def achievable_counts(scores):
+    """Positive counts some threshold produces exactly: ranks that are not followed by a tied score."""
+    ordered = sorted(scores, reverse=True)
+    return {rank for rank in range(1, len(ordered) + 1) if rank == len(ordered) or ordered[rank] != ordered[rank - 1]}
+
+
+def matched_counts(grid, score_lists):
+    """For each grid point, the nearest positive count every score list can produce exactly (the lower one on a tie)."""
+    common = sorted(set.intersection(*(achievable_counts(scores) for scores in score_lists)))
+    return {point: min(common, key=lambda count: (abs(count - point), count)) for point in grid}
 
 
 def macro_f1_curve(labels, scores, grid):
@@ -105,8 +124,9 @@ def macro_f1_curve(labels, scores, grid):
 
 
 def best_macro_f1(labels, scores):
+    """Largest macro-F1 over every exact positive count. The threshold itself is deliberately not returned."""
     order = sorted(range(len(scores)), key=lambda i: -scores[i])
-    positives, total_pos, best = 0, sum(labels), (0.0, None, None)
+    positives, total_pos, best = 0, sum(labels), (0.0, None)
     for rank, index in enumerate(order, start=1):
         positives += labels[index]
         if rank < len(order) and scores[order[rank]] == scores[index]:
@@ -115,8 +135,8 @@ def best_macro_f1(labels, scores):
         fn, tn = total_pos - tp, len(labels) - total_pos - fp
         value = (2 * tp / (2 * tp + fp + fn) + 2 * tn / (2 * tn + fp + fn)) / 2
         if value > best[0]:
-            best = (value, rank, scores[index])
-    return dict(macro_f1=best[0], predicted_positive=best[1], lowest_positive_score=best[2])
+            best = (value, rank)
+    return dict(macro_f1=best[0], predicted_positive=best[1])
 
 
 def analyze(replicates=DEFAULTS["replicates"], seed=DEFAULTS["seed"]):
@@ -141,11 +161,15 @@ def analyze(replicates=DEFAULTS["replicates"], seed=DEFAULTS["seed"]):
     debiased = from_counts(counts(labels, debiased_pred))
     fp32_pred = [int(s >= threshold) for s in scores["fp32"]]
     int8_pred = [int(s >= threshold) for s in scores["int8"]]
+    # Score ties (INT8 has many) make some positive counts unreachable by any threshold. Each grid point is
+    # compared at the nearest count both treatments can produce exactly; the count used is reported.
     grid = list(range(1000, 8001, 250))
-    curves = {p: macro_f1_curve(labels, scores[p], grid) for p in ("fp32", "int8")}
-    curve_rows = [dict(predicted_positive=g, fp32_macro_f1=curves["fp32"][g], int8_macro_f1=curves["int8"][g],
-                       int8_minus_fp32_pp=100 * (curves["int8"][g] - curves["fp32"][g]))
-                  for g in grid if g in curves["fp32"] and g in curves["int8"]]
+    used = matched_counts(grid, [scores["fp32"], scores["int8"]])
+    curves = {p: macro_f1_curve(labels, scores[p], used.values()) for p in ("fp32", "int8")}
+    curve_rows = [dict(grid_point=g, predicted_positive=used[g], fp32_macro_f1=curves["fp32"][used[g]],
+                       int8_macro_f1=curves["int8"][used[g]],
+                       int8_minus_fp32_pp=100 * (curves["int8"][used[g]] - curves["fp32"][used[g]])) for g in grid]
+    exact_rows = [r for r in curve_rows if r["predicted_positive"] == r["grid_point"]]
 
     # Part 1 bootstrap design and random sequence (precision_benchmark/uncertainty.py).
     groups = {}
@@ -206,10 +230,24 @@ def analyze(replicates=DEFAULTS["replicates"], seed=DEFAULTS["seed"]):
         fp32_threshold_lowered_by_mean_shift=dict(logit_threshold=shifted_logit, **shifted),
         int8_with_mean_shift_removed=dict(decisions_differing_from_fp32=sum(a != b for a, b in zip(debiased_pred, fp32_pred)),
                                           **debiased),
-        best_test_a_macro_f1_descriptive={p: best_macro_f1(labels, scores[p]) for p in ("fp32", "int8")},
+        best_test_a_macro_f1_descriptive={p: best_macro_f1(labels, scores[p]) for p in PRECISIONS},
+        best_test_a_macro_f1_descriptive_note="Description of seen Test-A data. The label-optimal thresholds are not "
+                                              "recorded and are never used to select anything.",
         macro_f1_at_equal_predicted_positive_counts=dict(
-            rows=curve_rows, mean_int8_minus_fp32_pp=statistics.fmean(r["int8_minus_fp32_pp"] for r in curve_rows),
-            grid_points=len(curve_rows), int8_better_at=sum(r["int8_minus_fp32_pp"] > 0 for r in curve_rows)),
+            grid=dict(first=grid[0], last=grid[-1], step=250, points=len(grid)),
+            rows=curve_rows, grid_points=len(curve_rows),
+            mean_int8_minus_fp32_pp=statistics.fmean(r["int8_minus_fp32_pp"] for r in curve_rows),
+            int8_better_at=sum(r["int8_minus_fp32_pp"] > 0 for r in curve_rows),
+            equal_at=sum(r["int8_minus_fp32_pp"] == 0 for r in curve_rows),
+            fp32_better_at=sum(r["int8_minus_fp32_pp"] < 0 for r in curve_rows),
+            grid_points_matched_exactly=len(exact_rows),
+            grid_points_moved_by_score_ties=[dict(grid_point=r["grid_point"], predicted_positive=r["predicted_positive"])
+                                             for r in curve_rows if r not in exact_rows],
+            mean_int8_minus_fp32_pp_exact_points=statistics.fmean(r["int8_minus_fp32_pp"] for r in exact_rows),
+            int8_better_at_exact_points=sum(r["int8_minus_fp32_pp"] > 0 for r in exact_rows),
+            distinct_scores={p: len(set(scores[p])) for p in ("fp32", "int8")},
+            note="A grid point whose exact count a score tie makes unreachable is compared at the nearest count both "
+                 "treatments can produce exactly."),
         bootstrap=dict(method=DEFAULTS["method"], replicates=replicates, seed=seed, confidence=0.95,
                        groups_per_class=[len(s) for s in strata], intervals=intervals,
                        reproduces_published_frozen_intervals=reproduced,
@@ -225,6 +263,8 @@ def report(result):
     line = lambda name: "%+.3f [%+.3f, %+.3f]" % (iv[name]["estimate_pp"], iv[name]["lower_pp"], iv[name]["upper_pp"])
     shift = result["int8_minus_fp32_logit_margin"]
     curve = result["macro_f1_at_equal_predicted_positive_counts"]
+    best = result["best_test_a_macro_f1_descriptive"]
+    moved = curve["grid_points_moved_by_score_ties"]
     text = [
         "# INT8 versus FP32 on Test-A: operating point or detection quality?",
         "",
@@ -254,9 +294,21 @@ def report(result):
         % line("accuracy_int8_frozen_minus_fp32_matched"),
         "| ROC-AUC, INT8 minus FP32 | %s |" % line("roc_auc_int8_minus_fp32"),
         "",
-        "At equal numbers of predicted positives from %d to %d, INT8 has the higher macro-F1 at %d of %d grid points "
-        "(mean difference %+.3f points)." % (curve["rows"][0]["predicted_positive"], curve["rows"][-1]["predicted_positive"],
-                                             curve["int8_better_at"], curve["grid_points"], curve["mean_int8_minus_fp32_pp"]),
+        "At equal numbers of predicted positives on a grid from %d to %d in steps of %d, all %d of %d grid points were "
+        "compared: INT8 has the higher macro-F1 at %d, FP32 at %d, and they are equal at %d (mean difference %+.3f points)."
+        % (curve["grid"]["first"], curve["grid"]["last"], curve["grid"]["step"], curve["grid_points"], curve["grid"]["points"],
+           curve["int8_better_at"], curve["fp32_better_at"], curve["equal_at"], curve["mean_int8_minus_fp32_pp"]),
+        "",
+        "%d grid points were matched at the exact count (INT8 higher at %d, mean difference %+.3f points). At the other %d "
+        "a score tie makes the exact count unreachable (INT8 has %d distinct scores, FP32 %d), so both treatments were "
+        "compared at the nearest count both can produce exactly: %s."
+        % (curve["grid_points_matched_exactly"], curve["int8_better_at_exact_points"], curve["mean_int8_minus_fp32_pp_exact_points"],
+           len(moved), curve["distinct_scores"]["int8"], curve["distinct_scores"]["fp32"],
+           ", ".join("%d at %d" % (m["grid_point"], m["predicted_positive"]) for m in moved)),
+        "",
+        "Largest Test-A macro-F1 at any threshold (description of seen data, never used for selection): "
+        + "; ".join("%s %.6f at %d predicted positives (%d at the frozen threshold)" % (
+            p.upper(), best[p]["macro_f1"], best[p]["predicted_positive"], f[p]["predicted_positive"]) for p in best) + ".",
         "",
         "Published frozen-threshold intervals reproduced exactly: %s." % result["bootstrap"]["reproduces_published_frozen_intervals"],
         "",

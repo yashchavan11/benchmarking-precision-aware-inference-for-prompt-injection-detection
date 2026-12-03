@@ -160,7 +160,7 @@ requests. The December 3 evidence does not support either on this hardware and l
 |---|---|---|
 | A. Test the original design and report it straight | Whether INT8-first escalation recovers quality or saves time, with always-FP16 added as a baseline and comparisons at matched operating points | Expected result is negative on both counts. The contribution is the mechanism, the measured break-even condition and a clear recommendation. Fits the current scope and schedule. |
 | B. Fidelity framing | How cheaply a cascade can reproduce the FP32 reference decisions (INT8 or FP16 first, FP32 on escalation), measured in a batched setting | Needs a validated padded-batching path. FP32 agreement has no value in itself, because FP32 is not more correct than FP16 (RES-009). |
-| C. CPU scenario | INT8 with integer kernels first, FP32 on escalation, on CPU (RES-014) | Scope change: new quantization backend and hardware, new development and held-out scoring. The probe shows a real speedup but no quality gap for a gate to close. |
+| C. CPU scenario | INT8 with integer kernels first, FP32 on escalation, on CPU (RES-014) | Scope change: new quantization backend and hardware, new development and held-out scoring. The probe shows a real speedup. On 512 rows it finds no quality gap for a gate to close in the per-channel variant, with a resolution of about 1.2 ROC-AUC points. |
 | D. Look for a low-precision variant with a real quality gap | A gate that recovers measurable quality | No such variant is also cheaper in time on the GPU (RES-011). Risks an open-ended quantization search, which README places out of scope. |
 
 **Sub-decisions.**

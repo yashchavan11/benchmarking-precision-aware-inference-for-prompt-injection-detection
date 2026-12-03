@@ -24,7 +24,7 @@ and the gate's separate quality/cost claims belong to [EXTENSION.md](EXTENSION.m
 | RES-011 | Part 2 / P2-A | How latency and throughput depend on batch size and length, and what that means for a cascade | Measured system profile: fixed benign passage, equal-length unpadded batches, A100 | R-P2-A-20261203-01 / V-055 | Observed; development diagnostic, not a registered Part 1 profile |
 | RES-012 | Part 1 interpretation | INT8's Test-A macro-F1 edge is a shifted operating point, not better detection | Descriptive post hoc analysis of the seen Test-A predictions | RES-009 evidence / V-056 | Observed; selects nothing |
 | RES-013 | Part 2 / P2-A | Recoverable benefit between precision pairs on development data | Development observation: 1,000 validation and 18,909 training examples | R-P2-A-20261203-02 / V-057 | See entry |
-| RES-014 | Part 2 / P2-A | A CPU INT8 backend with integer kernels is faster than FP32, and barely changes ranking | Exploratory probe: 512 training examples, one CPU node | R-P2-A-20261203-03 / V-058 | Exploratory; not a study treatment |
+| RES-014 | Part 2 / P2-A | A CPU INT8 backend with integer kernels is faster than FP32, with no detectable ranking loss at n = 512 | Exploratory probe: 512 training examples, one CPU node | R-P2-A-20261203-03 / V-058 | Exploratory; not a study treatment |
 
 ### RES-001 — Source audit establishes exact-group constraints, not model performance
 
@@ -344,50 +344,67 @@ software and thread settings as RES-008. Evidence:
 [summary](evidence/part2-20261203/latency/summary-01/latency_diagnostic.md) and
 [raw per-variant records](evidence/part2-20261203/latency/run-01/). Checks: V-055.
 
-**Finding.** The slowdown is fixed per-layer overhead inside the 196 quantized
-projection layers. It is not arithmetic, not sample size, and not sequence length.
+**Finding.** The slowdown is a fixed cost paid in each of the 196 quantized projection
+layers: extra small operations that the library issues around a very small integer
+multiply. It is not matrix-multiply arithmetic, not sample size, and not sequence length.
 
 - **It replicates.** On the same 128 validation requests as RES-008 (identical token
   schedule hash), fresh processes gave forward medians of 28.86 ms (FP32), 30.52 ms
-  (FP16) and 110.23 ms (INT8), against 29.21, 31.10 and 107.75 ms in RES-008.
+  (FP16) and 110.23 ms (INT8), against 29.21, 31.10 and 107.75 ms in RES-008. INT8 was
+  the slowest treatment on 128 of the 128 requests.
 - **Where the time goes.** At batch one with 64 tokens, the forward takes 30.7 ms in
-  FP16 and 104.3 ms in INT8. Synchronized hooks put 13.6 ms (FP16) against 84.7 ms
-  (INT8) inside the 196 projection modules, and 22.8 ms against 28.5 ms everywhere else.
-  So about 71 ms of the 74 ms gap is inside the quantized projections: 432 µs per
-  `Linear8bitLt` call against 70 µs per `nn.Linear` call.
+  FP16 and 104.3 ms in INT8, a gap of 74 ms. Under synchronized hooks the gap is 77 ms,
+  and 71 ms of it (93%) is inside the 196 projection modules: 84.7 ms (INT8) against
+  13.6 ms (FP16), or 432 µs per `Linear8bitLt` call against 70 µs per `nn.Linear` call.
+  Everything else takes 28.5 ms against 22.8 ms. The gap stays between 71 and 82 ms in
+  all 22 measured cells that hold up to 1,024 tokens, a 64-fold range of arithmetic.
 - **What one INT8 layer call does.** For a typical layer (layer 13 `up_proj`, 64 tokens)
-  the call takes 391 µs; the same shape as an FP16 linear takes 64 µs. Measured steps:
-  quantizing the activations 138 µs (building the outlier mask 18, reading "any outlier?"
-  back to the host 31, listing outlier columns 44), the int8 matrix multiply 35, the
-  dequantization 26, and gathering outlier columns and dequantizing their weights 51.
-- **Kernel and synchronization counts.** One INT8 forward launches about 5,500 GPU kernels
-  against about 1,800 for FP16, and forces 571 stream synchronizations against 1. The
-  installed library decides in Python whether any activation exceeds the outlier
-  threshold, which needs a host readback in every layer.
+  the call takes 391 µs. An FP16 linear of the same shape takes 64 µs, and the same INT8
+  layer with the outlier path off takes 112 µs. Steps timed one at a time (they do not
+  add up to the call): quantizing the activations 138 µs (building the outlier mask 18,
+  reading "any outlier?" back to the host 31, listing outlier columns 44), the int8
+  matrix multiply 35, the dequantization 26, gathering outlier columns and dequantizing
+  their weights 51, and the whole mixed-precision multiply 189.
+- **Operation counts.** One INT8 forward issues 4,325 kernel launches against 1,770 for
+  FP16, 749 device-to-host memory copies against 1, and 571 stream synchronizations
+  against 1 (about 5,500 GPU-side events in all, against about 1,800). The library checks
+  in Python whether any activation exceeds the outlier threshold, which needs a host
+  readback in every layer (196 per forward). The wait for those readbacks is small in
+  itself, about 31 µs per layer or 6 ms per forward. Most of the cost is issuing roughly
+  2,500 extra small operations.
+- **The GPU's arithmetic is not the cost.** The int8 matrix-multiply kernel totals 1.6 ms
+  per forward. Summed GPU kernel time per forward is about 20 ms for INT8 against 7 ms
+  for FP16 (profiler), and sampled GPU utilization during the batch-one validation
+  replicate was 25% (INT8), 29% (FP16) and 47% (FP32). So roughly 13 to 19 ms of the
+  74 ms gap is GPU time spent on the extra small kernels, and the rest is host-side
+  dispatch.
 - **The outlier path is the common path.** At threshold 6.0, 178 of 196 layers had outlier
-  columns on this input.
+  columns on this input (the synthetic passage).
 - **Ablation.** Setting the outlier threshold to 0 after loading (no mixed-precision path)
-  drops the INT8 forward from 104.3 ms to 45.6 ms. So the outlier handling accounts for
-  about 59 ms of the 74 ms gap; the plain quantize, int8 multiply and dequantize sequence
-  accounts for the rest. This variant changes the scores and is a diagnostic only.
-- **The GPU is mostly idle.** Sampled GPU utilization during the batch-one validation
-  replicate was 25% (INT8) and 29% (FP16).
+  drops the INT8 forward from 104.3 ms to 45.6 ms. So outlier detection and handling
+  account for about 59 ms (80%) of the 74 ms gap; the plain quantize, int8 multiply and
+  dequantize sequence accounts for the remaining 15 ms. The same difference is 57 to
+  67 ms in every cell that holds up to 1,024 tokens. This variant changes the scores and
+  is a diagnostic only.
 
 **Consistent with the sources.** The LLM.int8 paper states that quantization overhead can
-slow inference for models under 6.7B parameters, and the integration's own table shows
-3.7x to 6.9x slowdowns for small models (SOURCES, December 3 entries). This model has
-0.6B parameters.
+slow inference for models under 6.7B parameters. The integration's published table shows
+int8 3.7 times slower than fp16 for T5-11B and 6.9 times slower than fp32 for T5-3B
+(SOURCES, December 3 entries). This model has 0.6B parameters.
 
 **Limits.** One node, one GPU model and one library version (bitsandbytes 0.48.2). Hooks
-add synchronization overhead, so hooked totals exceed unhooked latency. Kernel counts
-come from the profiler, which inflates times; only counts are taken from it. The first
-run also showed every forward is 15 to 17% slower for the rest of a process once the
-profiler has started; all timings above come from phases before it or from processes
-that never started it. The 512-token detail in run 01 came after the profiler and is not
-used.
+add synchronization overhead, so hooked totals exceed unhooked latency. Operation counts
+and kernel times come from the profiler, which inflates wall time. Outlier activity was
+counted on the synthetic passage. The per-step timings do not separate detection from
+handling cleanly, and the node's CPU load was not recorded. The first run also showed
+that overhead-bound forwards are 13 to 18% slower for the rest of a process once the
+profiler has started (15 to 17% for the three treatments at 64 tokens; compute-bound
+FP32 forwards were unaffected). All timings above come from phases before the profiler
+or from processes that never started it. The 512-token detail in run 01 came after the
+profiler and is not used.
 
 
-### RES-011 - Batch size and length: every treatment is overhead-bound at batch one
+### RES-011 - Batch size and length: batch one is overhead-bound for most requests
 
 Same diagnostic and evidence as RES-010. Equal-length unpadded batches of windows from a
 fixed benign passage, so no padding or pooling policy is involved. Throughput is rows per
@@ -395,10 +412,17 @@ second from the median forward time of each cell.
 
 **Batch one.** Forward latency barely depends on length. FP16 stays between 30.3 and
 31.0 ms from 16 to 1,024 tokens. INT8 moves from 101.7 to 112.8 ms. FP32 is flat near
-29 ms up to 256 tokens, then rises to 46 ms at 512 and 95 ms at 1,024. The Part 1 profile
-therefore measured per-request framework overhead, which is why FP16 showed no advantage
-over FP32 there. More data would not have changed that: the trial-to-trial variation was
-under 1%.
+29 ms up to 256 tokens, then rises to 46 ms at 512 and 95 ms at 1,024, so FP32 becomes
+compute-bound on long requests.
+
+Of the 128 validation profile requests, 113 hold 256 tokens or fewer. There the median
+is 28.9 ms for FP32 and 30.5 ms for FP16. On the 15 longer requests FP16 is faster:
+medians of 30.4 against 34.5 ms from 257 to 512 tokens, and 30.7 against 61.6 ms above
+512. FP16 was faster on exactly those 15 requests, and the total forward time over all
+128 was 3.92 s (FP16) against 3.94 s (FP32). So for 88% of the profiled requests Part 1
+measured per-request framework overhead, which is why the FP16 median showed no advantage
+over FP32. More data would not have changed that: the coefficient of variation across the
+six Part 1 trials was under 1% (RES-008).
 
 **Batching.** Latency stays flat until a batch holds roughly 300 to 500 tokens (FP32) or
 about 2,000 tokens (FP16 and INT8), so throughput grows almost linearly with batch size
@@ -416,35 +440,42 @@ up to that point.
 | 1,024 x 16 | 12.4 | 45.7 | 29.9 | 3.70 | 2.42 | 0.65 |
 
 - **FP16 is the fastest treatment once a batch holds more than about 300 tokens.** Below
-  that, while FP32 is still overhead-bound, FP32 is about 2 ms (6%) faster per forward.
-  When compute-bound, FP16 reaches 3.7 to 4.5 times FP32's throughput.
-- **INT8 never reaches FP16.** Its throughput is 0.27 to 0.30 of FP16's while
-  overhead-bound and 0.42 to 0.65 when compute-bound.
-- **INT8 does pass FP32** once a batch holds about 2,000 tokens, and reaches 2.4 times
-  FP32's throughput. FP32 runs with TF32 disabled, as in Part 1.
+  that, while FP32 is still overhead-bound, FP32 is 0.7 to 2.2 ms (2 to 8%) faster per
+  forward. From 2,048 tokens per batch, FP16 reaches 3.6 to 4.5 times FP32's throughput.
+- **INT8 never reaches FP16, in any of the 39 cells.** Its throughput is 0.27 to 0.30 of
+  FP16's up to 1,024 tokens per batch, 0.28 to 0.39 at 2,048, and 0.42 to 0.65 from
+  4,096.
+- **INT8 does pass FP32** somewhere between 1,024 and 2,048 tokens per batch: it is 1.2
+  to 1.6 times slower at 1,024 and 1.2 to 1.4 times faster at 2,048, and nothing was
+  measured in between. It reaches 2.4 times FP32's throughput. FP32 runs with TF32
+  disabled, as in Part 1.
 - **Other variants, diagnostic only.** 4-bit NF4 is 44 to 46 ms at batch one and matches
-  FP16 throughput when compute-bound, with the smallest footprint (573 MiB peak at batch
-  one). FP16 with SDPA attention instead of eager attention is 23.6 ms at batch one.
+  FP16 throughput when compute-bound, with the smallest footprint (573 MiB peak allocated
+  at 64 tokens and batch one, 718 MiB at 1,024 tokens). FP16 with SDPA attention instead
+  of eager attention is 23.4 to 24.1 ms at batch one.
 
 **What this means for a cascade.** A cascade that runs a low model on every request and a
 high model on a fraction r costs less than always running the high model only if
 r < 1 - cost(low) / cost(high).
 
 - INT8 first, FP16 on escalation: never cheaper in time, in any measured cell.
-- INT8 first, FP32 on escalation: slower at batch one (108 ms before any escalation,
-  against about 30 ms). Cheaper only in large batches, for route rates up to about 0.6
-  in the most favorable cells. In those same cells FP16 alone is 1.5 to 3.6 times faster
-  than INT8.
+- INT8 first, FP32 on escalation: slower at batch one (RES-008: 107.8 ms before any
+  escalation, against 29.2 ms). Cheaper only in large batches, for route rates up to
+  about 0.6 in the most favorable cells. In every cell where INT8 beats FP32, FP16 alone
+  is 1.5 to 3.6 times faster than INT8 (1.5 to 1.7 in the most favorable cells).
 
-**Validity note for batching INT8.** LLM.int8 picks outlier columns over the whole
-batch, so an example's INT8 score depends on what else is in the batch: logit margins
-moved by up to 0.137 between batch one and batch eight for the same rows (0.009 for FP16,
-0.00001 for FP32, exactly 0 with the outlier path off). All Part 1 INT8 results are
-batch-one results.
+**Validity note for batching INT8.** INT8 logit margins moved by up to 0.137 between
+batch one and a batch of eight for the same rows (0.009 for FP16, 0.000005 for FP32,
+exactly 0 with the outlier path off). The installed library selects outlier columns over
+all rows of a batch, which would make an example's INT8 score depend on what else is in
+the batch. This first test changed batch size and composition together, on eight windows
+of one benign passage with no decision near the threshold, so it does not separate the
+two. All Part 1 INT8 results are batch-one results.
 
 **Limits.** Synthetic equal-length batches, not a padded serving path; a real batched
-path needs a validated padding and pooling policy. One GPU model. Cells with large
-batches use 5 timed repetitions.
+path needs a validated padding and pooling policy. One GPU model. Batches larger than one
+were measured in one process only (the second round repeated batch one). Cells with
+large batches use 5 timed repetitions.
 
 
 ### RES-012 - INT8's Test-A macro-F1 edge is a shifted operating point
@@ -456,17 +487,23 @@ selects nothing for any later evaluation. Evidence:
 `scripts/analyze_operating_point.py`. Check: V-056.
 
 - INT8 raises the injection logit margin by 0.150 on average (standard deviation 0.242)
-  and on 75.7% of rows. Under the shared FP32-selected threshold that is equivalent to a
-  lower threshold: INT8 predicts 3,529 positives against FP32's 3,389.
-- On Test-A a lower threshold helps every treatment, because the validation-selected
-  threshold is not the best operating point for the test distribution.
+  and on 75.7% of rows. The shift is larger on benign rows (+0.174) than on injection
+  rows (+0.087). Under the shared FP32-selected threshold the average shift acts like a
+  lower threshold: INT8 predicts 3,529 positives against FP32's 3,389. The uneven part of
+  the shift is what costs ranking quality.
+- On Test-A a lower threshold helps all three treatments, because the validation-selected
+  threshold is not the best operating point for the test distribution. The largest
+  macro-F1 at any threshold is 0.7532 (FP32), 0.7532 (FP16) and 0.7498 (INT8), each near
+  4,300 predicted positives. This describes seen data and selects nothing.
 - Move FP32 to INT8's operating point (the same 3,529 predicted positives) and FP32 is
   better: macro-F1 0.73703 against INT8's 0.73330. The difference, INT8 minus FP32, is
   -0.373 percentage points with a 95% paired cluster-bootstrap interval of
   [-0.662, -0.095]. Accuracy: -0.306 [-0.538, -0.077].
 - Ranking is worse under INT8: ROC-AUC difference -0.411 points [-0.470, -0.350].
-- At equal numbers of predicted positives from 1,000 to 8,000, INT8 had the higher
-  macro-F1 at 0 of 21 grid points.
+- At equal numbers of predicted positives on a grid from 1,000 to 8,000 in steps of 250
+  (29 points), INT8 never had the higher macro-F1: FP32 was higher at 28 points and the
+  two were equal at one (8,000). Eight points fall on INT8 score ties and were compared
+  at the nearest count both treatments can produce exactly.
 - Remove INT8's mean shift and its macro-F1 at the frozen threshold is 0.72707, below
   FP32's 0.73266.
 
@@ -477,13 +514,15 @@ correct for the frozen shared threshold; this entry explains them.
 **Consequence for Part 2.** A shared threshold confounds a treatment's score shift with
 its detection quality. Policy comparisons need matched operating points or a threshold
 chosen per treatment on validation only, plus a threshold-free metric. That is a proposed
-amendment for Yash and the team, not a change made here (D-015, Q-017).
+amendment for Yash and the team, not a change made here (D-015, Q-017). The proposal was
+prompted by seen Test-A behavior, so Test-A cannot serve as confirmation of an amended
+protocol.
 
 **Limits.** Seen data; pointwise intervals; the matched FP32 threshold is fixed from the
 full sample and its selection is not resampled.
 
 
-### RES-014 - CPU probe: dynamic INT8 is faster than FP32 and keeps the ranking
+### RES-014 - CPU probe: dynamic INT8 is faster than FP32, with no detectable ranking loss at n = 512
 
 Exploratory feasibility probe R-P2-A-20261203-03, one CPU node (Intel Xeon Platinum 8468,
 8 threads), PyTorch dynamic quantization of the same 196 projections. Not a study
@@ -493,18 +532,31 @@ Check: V-058.
 - **Speed.** Batch-one latency on the fixed passage: FP32 86 / 166 / 233 / 385 / 740 ms at
   16 / 64 / 128 / 256 / 512 tokens; per-channel dynamic INT8 49 / 95 / 137 / 229 / 417 ms.
   That is 1.68 to 1.77 times faster. On 512 real training rows INT8 cost 0.59 of FP32 per
-  row.
-- **Scores move a lot, ranking barely.** INT8 margins sit 2.0 logits above FP32's on
-  average (standard deviation 1.8), yet ROC-AUC on the 512 rows is 0.9410 against 0.9420
-  (per-tensor variant 0.9332).
-- **A second case of RES-012.** Under the frozen Part 1 threshold the INT8 variant looks
-  six points worse in macro-F1 (0.821 against 0.884 on the evaluation half). With a
-  threshold chosen per model on a separate half of the rows, it is not worse (0.881
-  against 0.843; the halves hold 244 and 268 rows, so this difference is within noise).
+  row. With confidence routing, the measured cascade cost reaches always-FP32 at a route
+  rate of 0.38.
+- **Scores move a lot; aggregate ranking does not detectably change.** INT8 margins sit
+  2.0 logits above FP32's on average (standard deviation 1.8; Pearson correlation 0.936,
+  rank correlation 0.934). ROC-AUC on the 512 rows is 0.9410 against 0.9420, a difference
+  of -0.10 points with a 95% paired bootstrap interval of [-1.37, +1.11]. The probe
+  cannot resolve a difference smaller than about 1.2 points; RES-012 counts -0.41 points
+  as a real loss on 11,758 rows. The per-tensor variant is 0.9332, a difference of -0.88
+  points [-2.30, +0.47].
+- **A second case of RES-012.** Under the frozen Part 1 threshold the per-channel variant
+  looks six points worse in macro-F1 (0.821 against 0.884 on the 268-row evaluation
+  half). With its own threshold, chosen on the other 244 rows, it scores 0.881 against
+  FP32's 0.884 at the frozen threshold: a tie. The two models then decide differently on
+  17 of 268 rows; FP32 is right on 9 of them and INT8 on 8. The per-tensor variant does
+  show a gap (0.851 against 0.884; 14 against 5).
+- **Not evidence that escalation hurts.** An FP32 threshold re-selected on the 244 rows
+  gives 0.843 on the evaluation half, below the frozen threshold's 0.884. That is
+  threshold noise from a small selection sample, so the tables built on it are labeled
+  as such in the evidence.
 
 **Interpretation.** On a CPU the low-precision model really is cheaper, which is the
-condition the Part 2 cost premise needs. But this probe shows no quality gap for a gate to
-close: the cheap model ranks as well as the expensive one.
+condition the Part 2 cost premise needs. For the per-channel variant this probe finds no
+quality gap for a gate to close, within its resolution: where the two models disagree,
+escalation helps about as often as it hurts.
 
-**Limits.** 512 training rows, one CPU model, one thread count, thresholds from 244 rows,
-no held-out data. A CPU study would be a scope change (D-015, Q-017).
+**Limits.** 512 training rows, one CPU model, one thread count, a shared node, models
+timed one after another with 7 repetitions, thresholds from 244 rows, no held-out data.
+A CPU study would be a scope change (D-015, Q-017).

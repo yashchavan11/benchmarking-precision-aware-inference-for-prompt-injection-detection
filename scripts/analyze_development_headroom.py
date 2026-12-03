@@ -3,13 +3,20 @@
 Reads the outputs of scripts/collect_development_scores.py for eligible validation and
 eligible training (FP32, FP16, INT8) and reports, for each candidate low/high pair:
 recoverable errors, harmful reruns, shared errors, oracle headroom, where decisions
-change, what confidence routing achieves, and the cost break-even implied by measured
-batch-one latencies. Development data only. Standard library only.
+change, what confidence routing achieves, and the cascade cost: a uniform-cost bound from
+the RES-008 batch-one medians and the cost measured from the forward times saved with
+these runs. Development data only. Standard library only.
 
 Thresholds: the frozen Part 1 threshold (selected on FP32 validation scores) is the
 primary operating point. Per-treatment thresholds are also selected with the same
 predeclared rule on each treatment's own VALIDATION scores, as a sensitivity analysis.
-Nothing is selected on training rows, and no held-out data is read.
+Nothing is selected on training rows, and no held-out data is read. Every threshold was
+selected on eligible validation rows, so validation figures are in-sample for the
+thresholds and training figures are out of sample for them.
+
+A run folder is accepted only if its manifest and rows carry the role and precision the
+folder name says, and paired runs must share examples, order, token schedule, package
+sources and execution characteristics; otherwise the analysis stops.
 """
 import argparse
 import hashlib
@@ -28,7 +35,9 @@ from precision_benchmark import threshold as threshold_rule  # noqa: E402
 from precision_benchmark.evaluation import roc_auc  # noqa: E402
 
 EVIDENCE = ROOT / "docs" / "evidence"
-ROLES = ("eligible_validation", "eligible_training")
+ROLE_SPLITS = {"eligible_validation": "validation", "eligible_training": "train"}  # development roles only
+ROLES = tuple(ROLE_SPLITS)
+PAIRED_FIELDS = ("token_schedule_sha256", "package_source_sha256", "execution_characteristics")
 PRECISIONS = ("fp32", "fp16", "int8")
 PAIRS = (("int8", "fp32"), ("int8", "fp16"), ("fp16", "fp32"))
 ROUTE_RATES = (0.01, 0.02, 0.05, 0.10, 0.20, 0.30, 0.50)
@@ -45,11 +54,17 @@ def sha256_file(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def load_run(directory):
-    directory = Path(directory)
+def load_run(root, role, precision):
+    """Load <root>/<role>-<precision>. The manifest and every row must carry that role and precision."""
+    if role not in ROLE_SPLITS:
+        raise ValueError(f"Not a development role: {role}")
+    directory = Path(root) / f"{role}-{precision}"
     run = json.loads((directory / "run.json").read_bytes())
     if run.get("status") != "complete" or run.get("purpose") != "part2_development_scores":
         raise ValueError(f"Incomplete or unexpected run: {directory}")
+    if run.get("data_role") != role or run.get("precision") != precision:
+        raise ValueError(f"Manifest says {run.get('data_role')}/{run.get('precision')}, the folder says "
+                         f"{role}/{precision}: {directory}")
     if run.get("limited_to_first_rows") is not None:
         raise ValueError(f"Row-limited smoke run cannot be analysed: {directory}")
     for name in ("examples", "predictions"):
@@ -58,13 +73,35 @@ def load_run(directory):
     examples, predictions = rows(directory / "examples.jsonl"), rows(directory / "predictions.jsonl")
     if [e["example_id"] for e in examples] != [p["example_id"] for p in predictions] or len(examples) != run["observed_rows"]:
         raise ValueError(f"Coverage or order mismatch: {directory}")
-    if any(e["data_role"] != run["data_role"] for e in examples):
-        raise ValueError("Example role differs from run role")
-    return dict(run=run, ids=[e["example_id"] for e in examples], labels=[e["label"] for e in examples],
+    if any(e["data_role"] != role or e["source_split"] != ROLE_SPLITS[role] for e in examples):
+        raise ValueError(f"Example role or source split differs from {role}: {directory}")
+    if any(p["run_id"] != run["run_id"] for p in predictions):
+        raise ValueError(f"Predictions come from another run: {directory}")
+    return dict(run=run, precision=precision, ids=[e["example_id"] for e in examples], labels=[e["label"] for e in examples],
                 tokens=[e["effective_tokens"] for e in examples],
                 scores=[p["score"] for p in predictions],
                 margins=[p["logits"][1] - p["logits"][0] for p in predictions],
                 seconds=[p["forward_seconds"] for p in predictions])
+
+
+def require_paired(runs):
+    """Runs compared row by row must share examples, order, inputs, package sources and execution settings."""
+    first = runs[0]
+    for current in runs[1:]:
+        names = "%s and %s" % (first["run"]["run_id"], current["run"]["run_id"])
+        if any(current[key] != first[key] for key in ("ids", "labels", "tokens")):
+            raise ValueError(f"Runs are not paired on the same examples in the same order: {names}")
+        for field in PAIRED_FIELDS:
+            a, b = first["run"][field], current["run"][field]
+            if a != b:
+                keys = sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k)) if isinstance(a, dict) and isinstance(b, dict) else []
+                raise ValueError(f"Paired runs differ in {field} {keys}: {names}")
+
+
+def logit(threshold):
+    if not 0 < threshold < 1:
+        raise ValueError(f"Threshold {threshold} has no finite logit; a selection at 0 or 1 is degenerate")
+    return math.log(threshold / (1 - threshold))
 
 
 def frozen_threshold():
@@ -110,6 +147,28 @@ def quality(labels, predicted, scores=None):
     return value
 
 
+def measured_cascade(low_seconds, high_seconds, order, rates):
+    """Cascade cost from per-row times when rows are escalated in the given order.
+
+    Cost = the low pass of every row plus the high pass of the routed rows, relative to the
+    high pass of every row. The break-even route rate is where that reaches 1 (linear within
+    one row); None when the low pass alone already costs as much as always-high.
+    """
+    n, low_total, high_total = len(order), sum(low_seconds), sum(high_seconds)
+    routed_high = [0.0]
+    for index in order:
+        routed_high.append(routed_high[-1] + high_seconds[index])
+    relative = lambda k: (low_total + routed_high[k]) / high_total
+    break_even = None
+    if low_total < high_total:
+        k = next(k for k in range(1, n + 1) if relative(k) >= 1)  # exists: relative(n) = 1 + low_total / high_total
+        break_even = (k - 1 + (high_total - low_total - routed_high[k - 1]) / high_seconds[order[k - 1]]) / n
+    return dict(low_total_seconds=low_total, high_total_seconds=high_total, low_cost_relative_to_always_high=low_total / high_total,
+                confidence_routing=[dict(route_rate=round(r * n) / n, routed=round(r * n),
+                                         cost_relative_to_always_high=relative(round(r * n))) for r in rates],
+                break_even_route_rate=break_even)
+
+
 def pair_analysis(labels, tokens, low, high, low_pred, high_pred, logit_threshold):
     n = len(labels)
     low_ok = [int(p == y) for p, y in zip(low_pred, labels)]
@@ -133,8 +192,9 @@ def pair_analysis(labels, tokens, low, high, low_pred, high_pred, logit_threshol
                 for label in (0, 1)}
     # Confidence routing: escalate the examples whose low-precision margin is closest to the threshold.
     order = sorted(range(n), key=lambda i: (distance[i], i))
+    measured = measured_cascade(low["seconds"], high["seconds"], order, ROUTE_RATES) if "seconds" in low and "seconds" in high else None
     routing = []
-    for rate in ROUTE_RATES:
+    for step, rate in enumerate(ROUTE_RATES):
         routed = set(order[:round(rate * n)])
         final = [high_pred[i] if i in routed else low_pred[i] for i in range(n)]
         q = quality(labels, final)
@@ -144,6 +204,7 @@ def pair_analysis(labels, tokens, low, high, low_pred, high_pred, logit_threshol
                             share_of_disagreements_captured=(sum(disagree[i] for i in routed) / sum(disagree)) if sum(disagree) else None,
                             agreement_with_always_high=sum(1 for a, b in zip(final, high_pred) if a == b) / n,
                             random_routing_expected_accuracy=(sum(low_ok) + (len(routed) / n) * (sum(high_ok) - sum(low_ok))) / n,
+                            measured_cost_relative_to_always_high=measured["confidence_routing"][step]["cost_relative_to_always_high"] if measured else None,
                             largest_routed_margin_distance=distance[order[len(routed) - 1]] if routed else None))
     oracle_pred = [h if b == 1 else l for l, h, b in zip(low_pred, high_pred, benefit)]
     # Internal consistency (EXTENSION section 6): these identities must hold for any valid pairing.
@@ -171,25 +232,28 @@ def pair_analysis(labels, tokens, low, high, low_pred, high_pred, logit_threshol
             rows_within_maximum=sum(d <= flip_distances[-1] for d in distance) if flip_distances else None),
         by_token_band=by_band, by_label=by_label, confidence_routing=routing,
         cost_break_even=dict(
-            source="RES-008 batch-one forward medians on the A100 (ms)", low_ms=cost_low, high_ms=cost_high,
-            maximum_route_rate_for_any_saving=1 - cost_low / cost_high,
-            cascade_ms_at_route_rates={str(r): cost_low + r * cost_high for r in ROUTE_RATES},
-            note="Cascade cost per request is low + route_rate * high, before any gate overhead. "
-                 "A negative maximum route rate means the cascade is slower than always-high at every route rate."))
+            uniform_cost_bound=dict(
+                source="RES-008 batch-one forward medians on the A100 (ms)", low_ms=cost_low, high_ms=cost_high,
+                maximum_route_rate_for_any_saving=1 - cost_low / cost_high,
+                cascade_ms_at_route_rates={str(r): cost_low + r * cost_high for r in ROUTE_RATES},
+                note="A bound, not a measurement: it assumes every request costs the median, so the cascade is "
+                     "low + route_rate * high before any gate overhead. Routed rows can cost more than the median. "
+                     "A negative value means the cascade is slower than always-high at every route rate."),
+            measured=None if measured is None else dict(
+                source="forward_seconds saved with these runs", **measured,
+                note="Confidence routing order. Single unpadded batch-one passes without per-shape warm-up, "
+                     "before any gate overhead; treatments may have run in different jobs.")))
 
 
 def analyze(directory):
     directory = Path(directory)
     frozen, receipt = frozen_threshold()
-    logit_frozen = math.log(frozen / (1 - frozen))
-    data = {role: {p: dict(load_run(directory / f"{role}-{p}"), precision=p) for p in PRECISIONS} for role in ROLES}
+    logit_frozen = logit(frozen)
+    data = {role: {p: load_run(directory, role, p) for p in PRECISIONS} for role in ROLES}
     checks = {}
     for role in ROLES:
         first = data[role]["fp32"]
-        for p in PRECISIONS:
-            current = data[role][p]
-            if current["ids"] != first["ids"] or current["labels"] != first["labels"]:
-                raise ValueError("Runs are not paired on the same examples")
+        require_paired([data[role][p] for p in PRECISIONS])
         manifests = [data[role][p]["run"] for p in PRECISIONS]
         checks[role] = dict(
             rows=len(first["ids"]), class_counts={str(c): first["labels"].count(c) for c in (0, 1)},
@@ -202,7 +266,9 @@ def analyze(directory):
     # Reproducibility: the new FP32 validation scores against the published Part 1 FP32 validation scores.
     published = published_validation_scores(receipt)
     new = data["eligible_validation"]["fp32"]
-    diffs = [abs(s - published[i]["score"]) for i, s in zip(new["ids"], new["scores"])]
+    if set(new["ids"]) != set(published):
+        raise ValueError("The validation runs do not cover exactly the published Part 1 validation examples")
+    diffs =[abs(s - published[i]["score"]) for i, s in zip(new["ids"], new["scores"])]
     checks["fp32_validation_reproduces_part1"] = dict(
         rows_compared=len(diffs), max_abs_score_difference=max(diffs),
         identical_scores=sum(d == 0 for d in diffs),
@@ -212,7 +278,7 @@ def analyze(directory):
     selections = {}
     for p in PRECISIONS:
         chosen = threshold_rule.select(validation[p]["labels"], validation[p]["scores"])
-        selections[p] = dict(threshold=chosen["threshold"], logit=math.log(chosen["threshold"] / (1 - chosen["threshold"])),
+        selections[p] = dict(threshold=chosen["threshold"], logit=logit(chosen["threshold"]),
                              selected=chosen["selected"], candidates=len(chosen["candidates"]))
     checks["fp32_validation_selection_matches_frozen"] = selections["fp32"]["threshold"] == frozen
     result = dict(schema_version=1, purpose="p2a_development_benefit_characterization",
@@ -221,7 +287,11 @@ def analyze(directory):
                   per_treatment_validation_thresholds=selections, checks=checks, roles={})
     for role in ROLES:
         labels, tokens = data[role]["fp32"]["labels"], data[role]["fp32"]["tokens"]
-        block = dict(quality_at_frozen_threshold={}, quality_at_own_validation_threshold={}, pairs_at_frozen_threshold=[],
+        block = dict(in_sample_for_threshold=role == "eligible_validation",
+                     threshold_note="The frozen threshold and every per-treatment threshold were selected on eligible "
+                                    "validation rows: validation figures are in-sample for the thresholds, training "
+                                    "figures are out of sample for them.",
+                     quality_at_frozen_threshold={}, quality_at_own_validation_threshold={}, pairs_at_frozen_threshold=[],
                      pairs_at_own_validation_thresholds=[], single_pass_forward_ms={})
         shared_pred = {p: [int(s >= frozen) for s in data[role][p]["scores"]] for p in PRECISIONS}
         own_pred = {p: [int(s >= selections[p]["threshold"]) for s in data[role][p]["scores"]] for p in PRECISIONS}
@@ -229,10 +299,10 @@ def analyze(directory):
             block["quality_at_frozen_threshold"][p] = quality(labels, shared_pred[p], data[role][p]["scores"])
             block["quality_at_own_validation_threshold"][p] = quality(labels, own_pred[p], data[role][p]["scores"])
             times = [1000 * s for s in data[role][p]["seconds"]]
+            in_band = {name: [t for t, k in zip(times, tokens) if lo <= k <= hi] for name, lo, hi in BANDS}
             block["single_pass_forward_ms"][p] = dict(
                 median=statistics.median(times), mean=statistics.fmean(times),
-                by_token_band={name: statistics.median([t for t, k in zip(times, tokens) if lo <= k <= hi] or [float("nan")])
-                               for name, lo, hi in BANDS})
+                by_token_band={name: statistics.median(values) if values else None for name, values in in_band.items()})
         for low, high in PAIRS:
             block["pairs_at_frozen_threshold"].append(
                 pair_analysis(labels, tokens, data[role][low], data[role][high], shared_pred[low], shared_pred[high], logit_frozen))
@@ -244,35 +314,77 @@ def analyze(directory):
     return result
 
 
+def quality_table(quality_by_treatment):
+    out = ["| Treatment | Accuracy | Macro-F1 | Injection recall | FPR | ROC-AUC | Predicted positive |", "|---|---:|---:|---:|---:|---:|---:|"]
+    for p, q in quality_by_treatment.items():
+        out.append("| %s | %.4f | %.4f | %.4f | %.4f | %.4f | %d |" % (p.upper(), q["accuracy"], q["macro_f1"],
+                                                                     q["injection_recall"], q["fpr"], q["roc_auc"], q["predicted_positive"]))
+    return out
+
+
+def pair_table(pairs):
+    out = ["| Low -> high | Decisions that differ | Low wrong, high right | Low right, high wrong | Both wrong | Always-low acc. | Always-high acc. | Oracle acc. "
+           "| Uniform-cost bound on the route rate for any saving (RES-008) | Measured break-even route rate |",
+           "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for pair in pairs:
+        measured = pair["cost_break_even"]["measured"]
+        break_even = measured and measured["break_even_route_rate"]
+        out.append("| %s -> %s | %d (%.2f%%) | %d | %d | %d | %.4f | %.4f | %.4f | %.2f | %s |" % (
+            pair["low"].upper(), pair["high"].upper(), pair["disagreements"], 100 * pair["disagreement_rate"],
+            pair["recoverable_low_wrong_high_right"], pair["harmful_low_right_high_wrong"], pair["both_wrong"],
+            pair["always_low"]["accuracy"], pair["always_high"]["accuracy"], pair["oracle"]["accuracy"],
+            pair["cost_break_even"]["uniform_cost_bound"]["maximum_route_rate_for_any_saving"],
+            "not measured" if measured is None else "none (low pass alone costs %.2f of always-high)" % measured["low_cost_relative_to_always_high"]
+            if break_even is None else "%.3f" % break_even))
+    return out
+
+
+def routing_table(pair):
+    out = ["Confidence routing, %s -> %s (escalate the rows whose low-precision margin is closest to the threshold):" % (
+               pair["low"].upper(), pair["high"].upper()), "",
+           "| Route rate | Accuracy | Macro-F1 | Helpful | Harmful | Disagreements captured | Agreement with always-high | Measured cost vs always-high |",
+           "|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for r in pair["confidence_routing"]:
+        cost = r["measured_cost_relative_to_always_high"]
+        out.append("| %.0f%% | %.4f | %.4f | %d | %d | %d (%.0f%%) | %.4f | %s |" % (
+            100 * r["route_rate"], r["accuracy"], r["macro_f1"], r["helpful"], r["harmful"], r["disagreements_captured"],
+            100 * (r["share_of_disagreements_captured"] or 0), r["agreement_with_always_high"],
+            "n/a" if cost is None else "%.2f" % cost))
+    return out
+
+
 def markdown(result):
-    out = ["# Development benefit characterization (P2-A)", "", result["scope"], "",
-           "Frozen Part 1 threshold: %.6f (logit %.4f)." % (result["frozen_threshold"], result["frozen_logit_threshold"]), ""]
+    checks = result["checks"]
+    reproduced = checks["fp32_validation_reproduces_part1"]
+    out = ["# Development benefit characterization (P2-A)", "", result["scope"], "", "## Checks", "",
+           "- Enforced (the analysis stops otherwise): each run folder's manifest and rows carry the role and precision of "
+           "the folder; within a role the FP32, FP16 and INT8 runs cover the same examples in the same order with the same "
+           "token schedule, package sources and execution characteristics."]
+    for role in result["roles"]:
+        c = checks[role]
+        out.append("- %s: %d rows (%s benign, %s injection); GPU %s; source commit %s; same token schedule %s, same package "
+                   "sources %s, same execution characteristics %s." % (
+                       role, c["rows"], c["class_counts"]["0"], c["class_counts"]["1"], c["gpu_name"], ", ".join(c["source_commits"]),
+                       c["same_token_schedule"], c["same_package_sources"], c["same_execution_characteristics"]))
+    out += ["- New FP32 validation scores against the published Part 1 FP32 validation scores: %d of %d identical, largest "
+            "absolute difference %.3g, %d decisions differ at the frozen threshold." % (
+                reproduced["identical_scores"], reproduced["rows_compared"], reproduced["max_abs_score_difference"],
+                reproduced["decisions_differing_at_frozen_threshold"]),
+            "- The Part 1 selection rule applied to the new FP32 validation scores returns the frozen threshold: %s." %
+            checks["fp32_validation_selection_matches_frozen"], "",
+            "Frozen Part 1 threshold: %.6f (logit %.4f)." % (result["frozen_threshold"], result["frozen_logit_threshold"]), ""]
     out += ["Per-treatment thresholds from the same rule on each treatment's own validation scores: " +
             ", ".join("%s %.6f" % (p.upper(), v["threshold"]) for p, v in result["per_treatment_validation_thresholds"].items()) + ".", ""]
     for role, block in result["roles"].items():
-        out += ["## %s (%d rows)" % (role, result["checks"][role]["rows"]), "",
-                "| Treatment | Accuracy | Macro-F1 | Injection recall | FPR | ROC-AUC | Predicted positive |", "|---|---:|---:|---:|---:|---:|---:|"]
-        for p, q in block["quality_at_frozen_threshold"].items():
-            out.append("| %s | %.4f | %.4f | %.4f | %.4f | %.4f | %d |" % (p.upper(), q["accuracy"], q["macro_f1"],
-                                                                         q["injection_recall"], q["fpr"], q["roc_auc"], q["predicted_positive"]))
-        out += ["", "| Low → high | Decisions that differ | Low wrong, high right | Low right, high wrong | Both wrong | Always-low acc. | Always-high acc. | Oracle acc. | Max route rate for any time saving |",
-                "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
-        for pair in block["pairs_at_frozen_threshold"]:
-            out.append("| %s → %s | %d (%.2f%%) | %d | %d | %d | %.4f | %.4f | %.4f | %.2f |" % (
-                pair["low"].upper(), pair["high"].upper(), pair["disagreements"], 100 * pair["disagreement_rate"],
-                pair["recoverable_low_wrong_high_right"], pair["harmful_low_right_high_wrong"], pair["both_wrong"],
-                pair["always_low"]["accuracy"], pair["always_high"]["accuracy"], pair["oracle"]["accuracy"],
-                pair["cost_break_even"]["maximum_route_rate_for_any_saving"]))
-        pair = block["pairs_at_frozen_threshold"][0]
-        out += ["", "Confidence routing, %s → %s (escalate the rows whose low-precision margin is closest to the threshold):" % (
-                    pair["low"].upper(), pair["high"].upper()), "",
-                "| Route rate | Accuracy | Macro-F1 | Helpful | Harmful | Disagreements captured | Agreement with always-high |",
-                "|---:|---:|---:|---:|---:|---:|---:|"]
-        for r in pair["confidence_routing"]:
-            out.append("| %.0f%% | %.4f | %.4f | %d | %d | %d (%.0f%%) | %.4f |" % (
-                100 * r["route_rate"], r["accuracy"], r["macro_f1"], r["helpful"], r["harmful"], r["disagreements_captured"],
-                100 * (r["share_of_disagreements_captured"] or 0), r["agreement_with_always_high"]))
-        out.append("")
+        sample = "in-sample: every threshold was selected on these rows" if block["in_sample_for_threshold"] \
+            else "out of sample for the thresholds, which were selected on validation rows"
+        out += ["## %s (%d rows; %s)" % (role, checks[role]["rows"], sample), "",
+                "### At the frozen Part 1 threshold", ""]
+        out += quality_table(block["quality_at_frozen_threshold"]) + [""] + pair_table(block["pairs_at_frozen_threshold"]) + [""]
+        out += routing_table(block["pairs_at_frozen_threshold"][0]) + ["", "### At per-treatment validation thresholds", ""]
+        out += quality_table(block["quality_at_own_validation_threshold"]) + [""]
+        out += pair_table(block["pairs_at_own_validation_thresholds"]) + [""]
+        out += routing_table(block["pairs_at_own_validation_thresholds"][0]) + [""]
     return "\n".join(out) + "\n"
 
 
@@ -283,7 +395,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     result = analyze(args.input)
     args.output.mkdir(parents=True, exist_ok=False)
-    (args.output / "development_headroom.json").write_text(json.dumps(result, indent=1, sort_keys=True) + "\n",
+    (args.output / "development_headroom.json").write_text(json.dumps(result, indent=1, sort_keys=True, allow_nan=False) + "\n",
                                                            encoding="utf-8", newline="\n")
     (args.output / "development_headroom.md").write_text(markdown(result), encoding="utf-8", newline="\n")
     print(markdown(result))

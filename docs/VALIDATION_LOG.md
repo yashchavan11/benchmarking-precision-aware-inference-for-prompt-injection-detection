@@ -1,5 +1,55 @@
 # Correctness and validity evidence
 
+### V-059 - Independent recomputation and adversarial review of RES-010 to RES-014
+
+S-20261203-01. Three independent automated reviewers (Claude Code subagents, not human
+review) worked from the committed evidence without the summary scripts' output:
+
+- **Recomputation.** One reviewer rebuilt every number in RES-010 and RES-011 with its
+  own code from the nine raw records of run 01, the utilization samples and the Part 1
+  profile. Thirty checks passed and no number disagreed after rounding. It confirmed that
+  all nine records carry the script hash of commit `7b89092`, that every cell statistic
+  recomputes from its samples, and that each 64-token figure precedes the profiler.
+- **Attempt to refute the mechanism.** A second reviewer tried to break six claims
+  (fixed per-layer overhead, outlier path as the main cost, not sample size or length or
+  warm-up or order, batch one overhead-bound, INT8 never reaching FP16, batch dependence
+  of INT8 scores). None was refuted; each held with a caveat.
+- **Analysis audit.** A third reviewer re-derived RES-012 and RES-014 from the evidence
+  with independent code, re-ran the committed functions (0 differing values), and looked
+  for leakage paths. It found no held-out leakage and no number mismatch.
+
+**What changed as a result.** No value was wrong. The corrections are wording and
+robustness:
+
+- RES-010 now states the hooked and unhooked gaps on separate bases, reports kernel
+  launches, memory copies and synchronizations separately, says that readback waits are a
+  small part of the cost, and gives the share of the gap that is GPU time.
+- RES-011 no longer says every treatment is overhead-bound at batch one: FP32 is
+  compute-bound above about 256 tokens (15 of the 128 profile requests). Ranges now
+  include the transitional cells, and the batch-dependence note says that batch size and
+  composition were confounded in the first test.
+- RES-012 reports all 29 grid points (8 had been dropped silently because of INT8 score
+  ties), adds FP16, and no longer stores Test-A label-optimal threshold values.
+- RES-014 reports the ROC-AUC difference with an interval, and compares INT8 at its own
+  threshold with FP32 at the frozen threshold (a tie) instead of with an FP32 threshold
+  re-selected on 244 rows.
+- `analyze_development_headroom.py` now refuses a run folder whose manifest or rows carry
+  another role or precision, enforces pairing, labels validation figures as in-sample for
+  the thresholds, and reports a measured cascade cost beside the uniform-cost bound.
+- The orientation test is now asymmetric (it distinguishes missed injections from false
+  alarms). 223 unit tests pass.
+
+**Follow-up measurements registered** (`scripts/diagnose_int8_mechanism.py`): a
+detection-only threshold variant to separate outlier detection from outlier handling, a
+direct timing of the outlier multiply with an empty-step baseline, a fixed-batch-size
+composition test on the passage and on validation requests, outlier counts on the
+validation profile requests, load averages, and a run without the cuBLAS workspace
+setting.
+
+**Not verified by the review.** External-source statements (checked separately against
+the sources, SOURCES December 3 entries), CPU-side contention on the shared node, and the
+cause of the persistent slowdown after the profiler.
+
 ### V-058 - CPU INT8 probe: conversion and measurement checks
 
 S-20261203-01. Exploratory probe R-P2-A-20261203-03 (jobs 12374052 smoke, 12374161 full,
@@ -11,6 +61,14 @@ fixed hash, not by any model output. Thresholds for the quality look were select
 one hash half (244 rows) and applied to the other (268 rows). Limits: one node, one
 thread count, single-pass per-row timings, small halves. This probe is not a treatment
 validation.
+
+Amended after V-059. The summary now reports FP32 at the frozen Part 1 threshold as the
+comparison for INT8 at its own threshold, labels the tables that use an FP32 threshold
+re-selected on 244 rows as threshold-noise limited, adds a class-stratified paired row
+bootstrap (2,000 draws, seed 20261203) for the ROC-AUC difference, and names the
+all-row statistics as such. All 256 values of the earlier summary are unchanged at their
+new key paths, `probe.json` is byte-identical, and the reviewer's independent figures
+agree (17 differing decisions, 9 recoverable, 8 harmful, accuracy 0.8806 against 0.8843).
 
 ### V-057 - Development score collection: validity and reproduction
 
@@ -31,8 +89,17 @@ operating-point macro-F1 difference -0.373 [-0.671, -0.099] against the script's
 -0.373 [-0.662, -0.095]; ROC-AUC difference -0.411 [-0.472, -0.350] against
 -0.411 [-0.470, -0.350].
 
-Six known-answer unit tests cover the helper functions. Limits: descriptive analysis of
-seen data; the matched threshold's own selection is not resampled.
+Four known-answer unit tests cover this script's helper functions. Limits: descriptive
+analysis of seen data; the matched threshold's own selection is not resampled.
+
+Amended after V-059. The equal-count comparison now covers all 29 grid points: 21 at the
+exact count and 8 at the nearest count both treatments can produce exactly, because INT8
+has 7,324 distinct scores in 11,758 rows. INT8 is higher at none (FP32 at 28, equal at
+one), which matches the reviewer's independent expected-value tie handling. Every
+previously published value is unchanged except the grid size and the grid mean
+(-0.29374 to -0.29441 points). The published-interval reproduction is still exact for all
+four metrics. The matched FP32 threshold at 3,529 predicted positives remains in the
+evidence as a description of seen data; no script reads it.
 
 ### V-055 - Latency diagnostic: comparability, replication and a measurement artifact
 
