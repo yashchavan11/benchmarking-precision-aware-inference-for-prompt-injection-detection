@@ -297,7 +297,7 @@ def main(argv=None):
                   final_allocated_bytes=torch.cuda.memory_allocated(device))
     base.write_json(args.output, result)
     print(json.dumps({"variant": args.variant, "status": result["status"], "errors": sorted(result["errors"])}))
-    return 0
+    return 1 if result["errors"] else 0  # a recorded phase error fails the job, so a dependent job does not start
 
 
 if __name__ == "__main__":

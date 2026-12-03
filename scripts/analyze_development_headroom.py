@@ -147,6 +147,18 @@ def quality(labels, predicted, scores=None):
     return value
 
 
+def mcnemar_exact(helpful, harmful):
+    """Two-sided exact McNemar p-value: are the two treatments' accuracies different on paired rows?
+
+    Under the null, a row on which exactly one treatment is correct favors either with probability 1/2.
+    """
+    discordant = helpful + harmful
+    if not discordant:
+        return 1.0
+    tail = sum(math.comb(discordant, i) for i in range(min(helpful, harmful) + 1))
+    return min(1.0, 2 * tail / 2 ** discordant)
+
+
 def measured_cascade(low_seconds, high_seconds, order, rates):
     """Cascade cost from per-row times when rows are escalated in the given order.
 
@@ -224,6 +236,7 @@ def pair_analysis(labels, tokens, low, high, low_pred, high_pred, logit_threshol
         share_of_low_errors_recoverable=recoverable / (n - sum(low_ok)) if n - sum(low_ok) else None,
         always_low=quality(labels, low_pred), always_high=quality(labels, high_pred), oracle=quality(labels, oracle_pred),
         oracle_route_rate=recoverable / n, net_accuracy_change_if_always_escalated_pp=100 * (recoverable - harmful) / n,
+        accuracy_difference_mcnemar_exact_p=mcnemar_exact(recoverable, harmful),
         low_minus_high_logit_margin=dict(mean=statistics.fmean(shift), median=statistics.median(shift),
                                          standard_deviation=statistics.stdev(shift), share_positive=sum(s > 0 for s in shift) / n),
         disagreement_low_margin_distance=dict(
@@ -340,7 +353,9 @@ def pair_table(pairs):
 
 
 def routing_table(pair):
-    out = ["Confidence routing, %s -> %s (escalate the rows whose low-precision margin is closest to the threshold):" % (
+    out = ["Always-high minus always-low accuracy: %+.2f points (exact McNemar p = %.3g)." % (
+               pair["net_accuracy_change_if_always_escalated_pp"], pair["accuracy_difference_mcnemar_exact_p"]), "",
+           "Confidence routing, %s -> %s (escalate the rows whose low-precision margin is closest to the threshold):" % (
                pair["low"].upper(), pair["high"].upper()), "",
            "| Route rate | Accuracy | Macro-F1 | Helpful | Harmful | Disagreements captured | Agreement with always-high | Measured cost vs always-high |",
            "|---:|---:|---:|---:|---:|---:|---:|---:|"]

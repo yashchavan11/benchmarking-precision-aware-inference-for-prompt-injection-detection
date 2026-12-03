@@ -133,6 +133,15 @@ class PairAnalysisTests(unittest.TestCase):
         self.assertEqual((mirror["tp"], mirror["fn"], mirror["fp"], mirror["tn"]), (3, 0, 1, 0))
         self.assertEqual((mirror["injection_recall"], mirror["fpr"]), (1.0, 1.0))
 
+    def test_mcnemar_exact_known_answers(self):
+        # 9 against 2 discordant rows: 2 * (C(11,0) + C(11,1) + C(11,2)) / 2**11 = 2 * 67 / 2048.
+        self.assertAlmostEqual(headroom.mcnemar_exact(9, 2), 134 / 2048)
+        self.assertAlmostEqual(headroom.mcnemar_exact(2, 9), 134 / 2048)
+        self.assertEqual(headroom.mcnemar_exact(5, 5), 1.0)
+        self.assertEqual(headroom.mcnemar_exact(0, 0), 1.0)
+        self.assertAlmostEqual(headroom.mcnemar_exact(1, 0), 1.0)
+        self.assertAlmostEqual(headroom.mcnemar_exact(6, 0), 2 / 64)
+
     def test_threshold_without_a_finite_logit_is_rejected(self):
         self.assertEqual(headroom.logit(0.5), 0.0)
         for value in (0.0, 1.0):
