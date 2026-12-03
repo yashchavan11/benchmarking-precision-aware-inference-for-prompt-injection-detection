@@ -498,8 +498,7 @@ def batch_one_detail(h, stream, smoke):
         entry["unhooked_forward_seconds"] = summary(h.timed(call, 3 if smoke else 20))
         steps = (("attribution", lambda: attribute(h, call, 2 if smoke else 8)),
                  ("outliers", lambda: outlier_statistics(h, call)),
-                 ("micro_benchmark", lambda: micro_benchmark(h, call, 5 if smoke else 200)),
-                 ("profile", lambda: profile_ops(h, call, 2 if smoke else 5)))
+                 ("micro_benchmark", lambda: micro_benchmark(h, call, 5 if smoke else 200)))
         for name, fn in steps:
             try:
                 entry[name] = fn()
@@ -510,6 +509,25 @@ def batch_one_detail(h, stream, smoke):
         entry["unhooked_forward_seconds_after"] = summary(h.timed(call, 3 if smoke else 20))
         detail[str(length)] = entry
     return detail
+
+
+def profile_last(h, stream, smoke):
+    """Operator profiles, run as the last phase of the process.
+
+    The first diagnostic run showed that every forward is slower for the rest of the process
+    once the profiler has been started, so no timing phase may follow this one.
+    """
+    result = {}
+    for length in ((64,) if smoke else (64, 512)):
+        ids, mask = h.tensors([window(stream, 0, length)])
+        call = lambda ids=ids, mask=mask: h.official(ids, mask)
+        h.timed(call, 3)
+        before = summary(h.timed(call, 3 if smoke else 20))
+        profile = profile_ops(h, call, 2 if smoke else 5)
+        after = summary(h.timed(call, 3 if smoke else 20))
+        result[str(length)] = dict(unhooked_forward_seconds_before_profiler=before, profile=profile,
+                                   unhooked_forward_seconds_after_profiler=after)
+    return result
 
 
 def validation_replicate(h, tokenizer, args, smoke):
@@ -607,6 +625,8 @@ def main(argv=None):
                 result["errors"][f"batch_one_detail.{length}.{name}"] = error
     if args.access and args.partitions and args.raw_dir:
         phase("validation_replicate", lambda: validation_replicate(h, tokenizer, args, args.smoke))
+    if not args.quick:
+        phase("profile", lambda: profile_last(h, stream, args.smoke))  # must stay the last phase
     result.update(status="complete" if not result["errors"] else "complete_with_errors", completed_at_utc=utc_now(),
                   final_allocated_bytes=torch.cuda.memory_allocated(device))
     write_json(args.output, result)

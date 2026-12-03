@@ -115,7 +115,15 @@ def summarize(directory, utc_offset_hours=None):
                                                 outlier_columns=m["outlier_columns"],
                                                 steps={k: 1e6 * x for k, x in m["steps_seconds_median"].items()})
                                     for name, m in entry["micro_benchmark"].items()}
-            p = entry.get("profile")
+            late = ((first[v].get("profile") or {}).get(length) or {})
+            p = entry.get("profile") or late.get("profile")
+            item["profiler_ran_before_this_detail"] = bool(entry.get("profile")) and length != min(block, key=int)
+            if late:
+                item["forward_ms_before_and_after_profiler"] = [ms(late["unhooked_forward_seconds_before_profiler"]["median"]),
+                                                                ms(late["unhooked_forward_seconds_after_profiler"]["median"])]
+            elif "unhooked_forward_seconds_after" in entry:
+                item["forward_ms_before_and_after_profiler"] = [ms(entry["unhooked_forward_seconds"]["median"]),
+                                                                ms(entry["unhooked_forward_seconds_after"]["median"])]
             if p:
                 item["profile"] = dict(gpu_kernel_events_per_forward=p["gpu_kernel_events_per_forward"],
                                        gpu_self_ms_per_forward=p["gpu_self_time_us_per_forward"] / 1000,
