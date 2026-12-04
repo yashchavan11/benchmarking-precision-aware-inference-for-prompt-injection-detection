@@ -503,7 +503,9 @@ position ids, score head at the final position. One process per precision.
 | Job | What ran | State |
 |---|---|---|
 | 12388061 | Smoke: first 96 rows of each role, a few passes per precision | Completed, exit 0:0, 3m42s. All passes finite. Padded FP32 against batch one on those rows: largest margin difference 0.000027 logits, no decision change. Padded FP16: 0.024, no decision change. |
-| 12388267 | Full run | See the completion note below |
+| 12388267 | Full run: 40 passes (6 FP32, 6 FP16, 28 INT8) | Completed, exit 0:0, 33m48s |
 
 Explorer root: `/scratch/chavan.yas/precision-aware-inference/part2-batched-20261203-01`.
-Analysis: `scripts/analyze_batched_scores.py`.
+Analysis: `scripts/analyze_batched_scores.py`. Retained evidence:
+[score archive, receipt and analysis](evidence/part2-20261203/batched/). Result: RES-018.
+Check: V-063.

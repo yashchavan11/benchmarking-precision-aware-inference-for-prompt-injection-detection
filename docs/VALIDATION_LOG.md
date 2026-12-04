@@ -1,5 +1,37 @@
 # Correctness and validity evidence
 
+### V-063 - Batched scoring: padding gate, completeness and consistency with batch one
+
+S-20261203-01, continued on December 4. R-P2-A-20261203-05, jobs 12388061 (smoke) and
+12388267 (full), node d3233, source commit `5d33f0e`.
+
+- **Padding gate passed.** FP32 scored in length-sorted, left-padded batches reproduces
+  its archived batch-one scores on every development row: largest margin difference
+  0.000084 logits, no decision change among 18,909 training and 1,000 validation rows.
+  Exact-length batching gives the same result, and a second batch composition changes no
+  FP32 decision. FP16 moves by at most 0.055 logits, with 3 and 2 decisions changed,
+  which is its known batch-size rounding effect near the threshold (RES-011).
+- **Position handling.** The model's forward accepts explicit position ids, so padded
+  rows keep the positions they have unpadded. No pass produced a non-finite logit.
+- **Complete.** All 40 passes ended complete: 6 for FP32, 6 for FP16 and 28 for INT8.
+  The analysis refuses a pass whose manifest, role, precision, hashes, row order or run
+  id do not match its folder.
+- **Consistent with the batch-one study.** Batched FP32 accuracy, macro-F1 and ROC-AUC
+  equal the batch-one values of RES-013, and the INT8 gap to FP32 is the same size
+  (0.19 to 0.26 points in batches, 0.21 to 0.26 at batch one).
+- **Consistent with the synthetic grid.** INT8 with the Part 1 setting takes 0.44 of
+  FP32's time on real padded batches, against 0.41 to 0.54 in the equal-length grid from
+  4,096 tokens per batch (RES-011). FP16 takes 0.25 in both.
+- **Archive.** `batched-scores-full-01.tgz`, 15,100,613 bytes, SHA-256
+  `7735d73addd9edf8eb6885c693cc3cf3231b202230124d375797b988347dafed`, identical on the
+  cluster and locally; text-free.
+- **Software.** 244 unit tests pass, including 8 for batch planning and padding and 5
+  for the batched analysis helpers.
+
+Limits: development data only; single-pass timings; the cascade's escalation time is an
+estimate; the band cascade's figures are in-sample for the band on the training rows;
+automated review only.
+
 ### V-062 - Layer scaling sweep: completeness and agreement with the model-level measurement
 
 S-20261203-01. R-P2-A-20261203-07, jobs 12387477 (smoke) and 12387478 (full), node d3233,

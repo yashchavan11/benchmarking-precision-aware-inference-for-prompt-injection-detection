@@ -14,6 +14,7 @@ All files are text-free: no prompt text is included.
 | `latency/tf32-01/` | TF32 sensitivity of the FP32 cost baseline (job 12387681): the latency grid for FP32 with TF32 enabled and for strict FP32 in the same job | R-P2-A-20261203-06, RES-016, V-061 |
 | `operating-point/` | Operating-point analysis of the published Test-A predictions | RES-012, V-056 |
 | `development/` | Paired FP32 / FP16 / INT8 scores for eligible validation and training (`development-scores.tgz` with `receipt.json`), the benefit characterization (`headroom/`) and the benefit signal check (`signal-*/`) | R-P2-A-20261203-02, RES-013, V-057 |
+| `batched/` | Batched FP32 / FP16 / INT8 development scores under padded and exact-length batching, INT8 outlier thresholds and batch compositions (`batched-scores-full-01.tgz` with `receipt.json`), and the analysis (`analysis/`) | R-P2-A-20261203-05, RES-018, V-063 |
 | `cpu-probe/` | Raw record and summary of the CPU INT8 feasibility probe | R-P2-A-20261203-03, RES-014, V-058 |
 | `slurm-accounting.txt` | Scheduler accounting for the jobs | EXPERIMENT_REGISTER |
 
@@ -36,6 +37,13 @@ check needs NumPy:
 ```sh
 python scripts/analyze_development_headroom.py --input <extracted>/full-01 --output outputs/development-headroom-new
 python scripts/analyze_benefit_signal.py --input <extracted>/full-01 --output outputs/benefit-signal-new --low int8 --high fp32
+```
+
+The batched analysis reads both extracted archives (`batched/batched-scores-full-01.tgz`
+and the development scores above):
+
+```sh
+python scripts/analyze_batched_scores.py --batched <extracted batched>/full-01 --batch-one <extracted>/full-01 --output outputs/batched-analysis-new
 ```
 
 ## Reading the latency records

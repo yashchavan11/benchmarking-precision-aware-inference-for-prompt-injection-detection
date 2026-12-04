@@ -24,6 +24,7 @@ and the gate's separate quality/cost claims belong to [EXTENSION.md](EXTENSION.m
 | RES-011 | Part 2 / P2-A | How latency and throughput depend on batch size and length, and what that means for a cascade | Measured system profile: fixed benign passage, equal-length unpadded batches, A100 | R-P2-A-20261203-01 and -04 / V-055, V-060 | Observed; replicated in a clean second job; development diagnostic, not a registered Part 1 profile |
 | RES-012 | Part 1 interpretation | INT8's Test-A macro-F1 edge is a shifted operating point, not better detection | Descriptive post hoc analysis of the seen Test-A predictions | RES-009 evidence / V-056 | Observed; selects nothing |
 | RES-013 | Part 2 / P2-A | On development data a precision gate has little to recover and cannot tell when escalation helps | Development observation: 1,000 validation and 18,909 training examples | R-P2-A-20261203-02 / V-057 | Observed; independently recomputed; automated review only |
+| RES-018 | Part 2 / P2-A, P2-B | In padded batches a confidence-band cascade reproduces FP32's decisions at about half of strict FP32's time; INT8 alone is worse; FP16 alone is cheaper still | Development observation: 1,000 validation and 18,909 training examples, batched, A100 | R-P2-A-20261203-05 / V-063 | Observed on development data; escalation cost estimated, not yet measured in one process; no held-out data |
 | RES-017 | Part 2 / P2-A | One-layer projection: LLM.int8 would overtake FP16 from a model dimension of about 4,096, in large batches only | Measured layer benchmark on synthetic tensors, A100; a projection aid, not a result for any larger model | R-P2-A-20261203-07 / V-062 | Observed for one layer; end-to-end behavior of larger models not measured |
 | RES-016 | Part 2 / P2-A | FP32 with TF32 enabled is about three times faster than strict FP32, and faster than INT8 in every measured cell | Measured system profile: fixed benign passage, equal-length batches, A100 | R-P2-A-20261203-06 / V-061 | Observed in one job; TF32-off remains the study baseline (D-016); must be disclosed beside any cost claim |
 | RES-015 | Part 1 interpretation / P2-A | A Part 1 environment setting adds about 11 ms to every batch-one request | Measured system profile: fixed benign passage, A100, with and without `CUBLAS_WORKSPACE_CONFIG` | R-P2-A-20261203-04 / V-060 | Observed in one job with repeats; Part 1 values unchanged; decision open (Q-017) |
@@ -828,3 +829,109 @@ end-to-end benchmarks found LLM.int8 slightly slower than 16-bit even for a 176B
 columns, where real layers ranged from under 1% to 27%; one process per cuBLAS setting;
 5 to 60 repetitions per cell; attention, normalization and every other part of a model
 are not included.
+
+
+### RES-018 - Batched development scores: the cascade matches FP32 at about half its time
+
+December 4, 2026 (session S-20261203-01 continued); R-P2-A-20261203-05, job 12388267.
+FP32, FP16 and INT8 scored in length-sorted, left-padded batches of up to 16,384 tokens on
+all 1,000 eligible validation and 18,909 eligible training rows, A100, Part 1 environment
+(TF32 disabled, cuBLAS workspace setting kept; D-016). Evidence:
+[report](evidence/part2-20261203/batched/analysis/batched_scores.md) and
+[score archive with receipt](evidence/part2-20261203/batched/). Check: V-063. Figures are
+for the training rows unless stated; they are out of sample for every threshold.
+
+**The batched path is valid for FP32 and FP16.**
+
+| Batched against batch one, same rows | Largest margin change (logits) | Decisions changed, training | Decisions changed, validation |
+|---|---:|---:|---:|
+| FP32, padded | 0.00008 | 0 of 18,909 | 0 of 1,000 |
+| FP16, padded | 0.055 | 3 | 2 |
+
+Padding costs 1.5% of the tokens on the training rows (149 batches, median 63 rows).
+Exact-length batching without padding gives the same FP32 decisions but 859 mostly tiny
+batches.
+
+**Single policies in batches** (measured single-pass time; matched operating point for
+INT8, selected on validation without labels):
+
+| Policy | Rows per second | Time relative to FP32 | Accuracy | Macro-F1 | ROC-AUC | Decisions differing from FP32 |
+|---|---:|---:|---:|---:|---:|---:|
+| Always-FP32 (strict) | 117 | 1.00 | 0.8629 | 0.8623 | 0.9333 | 0 |
+| Always-FP16 | 465 | 0.25 | 0.8628 | 0.8623 | 0.9332 | 3 |
+| Always-INT8, outlier threshold 6.0 (Part 1 setting) | 265 | 0.44 | 0.8603 | 0.8597 | 0.9303 | 151 |
+| Always-INT8, outlier threshold 0 (outlier path off) | 399 | 0.29 | 0.8591 | 0.8585 | 0.9310 | 232 |
+
+- **INT8 alone is worse than FP32.** With the Part 1 setting FP32 is right on 100 of the
+  151 differing rows and INT8 on 51: 0.26 accuracy points, exact McNemar p = 0.00008.
+  Across five batch compositions the gap is 0.19 to 0.26 points. On validation all 8
+  differing decisions favor FP32 (p = 0.008).
+- **INT8 decisions depend on the batch.** Across five compositions with identical batch
+  shapes, 208 of 18,909 rows (1.1%) change their INT8 decision. The margin of a row moves
+  by 0.21 logits at the median, 0.52 at the 95th percentile and 1.64 at most.
+
+**The confidence-band cascade** (INT8 on every row; rows whose INT8 margin lies within
+the band around the INT8 operating threshold take the FP32 decision; time is INT8's
+measured time plus FP32's amortized time for the escalated rows, an estimate):
+
+| Low model | Band (logits) | Route rate | Accuracy | Decisions differing from FP32 | Same, across compositions (five for 6.0, two for 0) | Estimated time relative to FP32 |
+|---|---:|---:|---:|---:|---:|---:|
+| INT8, threshold 6.0 | 0.75 | 5.6% | 0.8628 | 1 | 1 to 3 | 0.48 |
+| INT8, threshold 6.0 | 1.0 | 7.8% | 0.8628 | 1 | 0 to 1 | 0.50 |
+| INT8, threshold 6.0 | 1.5 | 12.2% | 0.8629 | 0 | 0 | 0.54 |
+| INT8, threshold 0 | 1.0 | 8.3% | 0.8628 | 9 | 9 | 0.36 |
+| INT8, threshold 0 | 1.5 | 13.0% | 0.8628 | 1 | 1 | 0.39 |
+| INT8, threshold 0 | 2.0 | 17.9% | 0.8629 | 0 | 0 | 0.43 |
+
+- **The cascade reproduces FP32.** With the Part 1 INT8 setting, a band of 1.5 logits
+  escalates 12% of the rows and leaves no decision different from FP32 in any of the
+  five compositions, at an estimated 0.54 of FP32's time. A band of 0.75 logits escalates
+  5.6% and leaves 1 to 3 differing decisions, the same order as FP16's 3, at 0.48.
+- **The cascade is better than INT8 alone.** At a 1.5-logit band it corrects 100 INT8
+  errors and introduces 51 (the same counts as FP32 against INT8: p = 0.00008).
+- **The gate removes the batch dependence.** From a 1.5-logit band no row's final
+  decision changes with batch composition; from 1.0 at most one does.
+- **Validation agrees.** At bands of 0.75 logits and wider the cascade with the Part 1
+  setting differs from FP32 on 0 of 1,000 validation rows.
+- **FP16 alone remains cheaper.** It takes 0.25 of FP32's time with 3 differing
+  decisions. No cascade measured here reaches that.
+
+**Outlier settings.**
+
+| Outlier threshold | Layers taking the outlier path | Time relative to FP32 | Accuracy, matched point | ROC-AUC | Accuracy against threshold 6.0, paired |
+|---|---:|---:|---:|---:|---|
+| 0 (path off) | 0 of 196 | 0.29 | 0.8591 | 0.9310 | 106 against 129, p = 0.15 |
+| 6.0 (Part 1) | 180 | 0.44 | 0.8603 | 0.9303 | reference |
+| 8 | 177 | 0.43 | 0.8609 | 0.9302 | |
+| 10 | 175 | 0.42 | 0.8617 | 0.9306 | |
+| 12 | 169 | 0.41 | 0.8597 | 0.9310 | |
+| 16 | 163 | 0.40 | 0.8612 | 0.9313 | |
+| 24 | 146 | 0.39 | 0.8609 | 0.9309 | |
+| 48 | 65 | 0.36 | 0.8624 | 0.9303 | 144 against 104, p = 0.013 |
+
+- **Raising the threshold buys little speed.** Even at 48, where two thirds of the
+  layers no longer take the outlier path, time falls only from 0.44 to 0.36, because
+  detection still runs in every layer (RES-010).
+- **Turning the path off buys the most.** Threshold 0 is 1.5 times faster than the
+  Part 1 setting. Its accuracy is not distinguishable from the Part 1 setting's
+  (p = 0.15) and its ROC-AUC is slightly higher. Its scores do not depend on batch
+  companions: 3 of 18,909 decisions change across two compositions, against 208.
+- **No setting is free.** Every INT8 setting stays 0.05 to 0.38 accuracy points and 0.2
+  to 0.3 ROC-AUC points below FP32. Threshold 0 scatters further from FP32 (232
+  differing decisions), so its cascade needs a wider band. Net, its cascade is still
+  cheaper: 0.39 to 0.43 of FP32's time against 0.48 to 0.54.
+- **Quality does not vary systematically with the threshold** from 6 to 48 (accuracy
+  0.8597 to 0.8624, one composition each). The apparent advantage of 48 over 6.0 is one
+  comparison among seven and is not a finding.
+
+**What this supports.** On development data, in the batched setting of D-016: a
+confidence gate makes INT8-first scoring reproduce FP32's decisions, at roughly half of
+strict FP32's time, and INT8 alone is measurably worse than both. It does not beat
+FP16 alone, and it holds only against FP32 with TF32 disabled (RES-016).
+
+**Limits.** Development data only. The band was read from the same training rows it is
+reported on; validation agrees but has few differing rows. The escalation time is
+estimated from full-batch FP32 timings, not measured on the escalated rows in a process
+holding both models. Timings are single passes. One batching policy and token budget.
+The band cascade is a confidence rule, not yet a learned gate. Outlier thresholds other
+than 6.0 are different INT8 treatments from Part 1's.
