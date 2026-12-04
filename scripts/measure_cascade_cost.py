@@ -198,6 +198,10 @@ def run(args):
                         == entry["always_low"]["decisions_differing_from_fp32"] and entry["bands"][repr(0.0)]["routed"] <= 1,
                         full_escalation_equals_always_fp32=entry["bands"][repr(1.0e9)]["decisions_differing_from_fp32"] == 0
                         and entry["bands"][repr(1.0e9)]["routed"] == len(everything))
+                    if not all(entry["checks"].values()):  # stop: a dependent job must not start on a broken cascade
+                        record["roles"][role] = dict(rows=len(everything), trials=trials + [entry])
+                        write_json(output / "cost.json", record)
+                        raise ValueError("Cascade consistency check failed: %s" % entry["checks"])
                 trials.append(entry)
                 if trial == 0:
                     (output / f"predictions-{role}.jsonl").write_text("".join(json.dumps(dict(
