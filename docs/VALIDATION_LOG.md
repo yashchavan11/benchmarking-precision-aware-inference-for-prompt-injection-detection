@@ -1,5 +1,49 @@
 # Correctness and validity evidence
 
+### V-065 - Independent recomputation and audit of the batched pipeline (RES-015 to RES-019)
+
+S-20261203-01, December 4. Two independent automated reviewers (Claude Code subagents,
+not human review).
+
+- **Recomputation.** One reviewer rebuilt RES-018 and RES-019 from the raw batched and
+  batch-one score files with its own NumPy code, without reading the analysis scripts.
+  Every table cell reproduced: the padding gate, the single-policy table, the paired
+  counts and p-values, the band-cascade table with its across-composition ranges, the
+  outlier-threshold table, and the confidence-band column and route rates of the gate
+  study. Its own logistic gates were also no better than the band. One figure depended
+  on an unstated convention: 208 rows change their INT8 decision across five
+  compositions under one operating threshold, 217 under per-composition thresholds.
+- **Audit.** A second reviewer read the scoring, gating, analysis and cost code and the
+  records. It found no bug that changes a reported number. It did find that the cost
+  script's two consistency checks could pass even if escalated results were attached to
+  the wrong rows, which it demonstrated by mutation on archived scores.
+
+**What changed as a result.**
+
+- `scripts/measure_cascade_cost.py` now checks every routed row of every policy against
+  the same trial's full FP32 pass (decision and margin) and stops on a disagreement;
+  requires the outlier threshold to be set on exactly 196 layers and the GPU to be an
+  A100; reports a cascade's peak memory over both of its stages; warms up on the shapes
+  of the real batch plan; and runs an even number of trials in balanced order. The
+  assembly step is a pure function with unit tests for empty, partial, full and
+  wrongly mapped routing.
+- RES-015 no longer says the cuBLAS setting costs every request 11 ms: FP32 from 256
+  tokens is unaffected, so the setting is not neutral between treatments.
+- RES-016 and RES-017 have corrected ranges and scoped statements.
+- RES-018 states both conventions for the composition count, compares like with like
+  (3 against 111 changed decisions over the same two compositions), says that outlier-off
+  INT8 scores depend on the padded length, gives the cross-fitted leftover for the band,
+  and notes that batched INT8 is not the Part 1 batch-one scorer (111 of 18,909 decisions
+  differ).
+- RES-019 is retitled as iteration 1 with a bootstrap interval, and no longer says the
+  learned-gate question is closed.
+- D-017's first qualification now reflects that the outlier-off model is lower than the
+  threshold-6.0 model at the matched point in all five comparisons.
+
+The additional figures were recomputed by the session before being recorded. The first
+cost measurement (parts a and b) ran before these fixes and is checked by replay from
+its saved scores before any of it is used.
+
 ### V-064 - Gate study: evaluation logic and consistency with the band cascade
 
 S-20261203-01, December 4. `scripts/study_gate.py` on the batched scores of

@@ -250,10 +250,11 @@ separate teammate statement is in the repository.
    reproduces FP32's decisions, about 10% on the batch-one evidence of RES-013, and
    re-derived on batched scores.
 7. **cuBLAS workspace setting.** Kept as in Part 1 for every Part 2 arm. Yash's reason:
-   it does not change the comparison. Recorded qualification: the setting adds a fixed
-   cost of about 11 ms per forward call to each treatment (RES-015). It is not a
-   proportional change, so it shifts ratios at batch one and matters little in large
-   batches, which is where Part 2 is measured.
+   it does not change the comparison. Recorded qualification: the setting adds about
+   11 ms per forward call on overhead-bound inputs and is not neutral between treatments
+   (INT8 pays it at every length, FP32 almost nothing from 256 tokens; RES-015). It
+   shifts ratios at batch one and matters little in large batches, which is where Part 2
+   is measured.
 8. **Outlier settings.** Explore which LLM.int8 outlier thresholds raise speed without
    hurting quality. Any threshold other than 6.0 is a different INT8 treatment from
    Part 1's, is selected on development data only, and is labeled as such.
@@ -296,15 +297,19 @@ layer scaling study (RES-017).
 **Qualifications recorded with the decision** (from the evidence; they constrain the
 wording, not the choice):
 
-1. "Turning the outlier path off degrades INT8's quality" is not established against
-   the Part 1 INT8. On 18,909 training rows the two are not distinguishable in accuracy
-   (0.8591 against 0.8603, paired p = 0.15) and the outlier-off model's ROC-AUC is
+1. "Turning the outlier path off degrades INT8's quality" is likely but not established
+   against the threshold-6.0 INT8. At the matched operating point the outlier-off model
+   is 0.12 to 0.19 accuracy points lower in all five comparisons (paired p from 0.02 to
+   0.15); at the frozen threshold it is slightly higher (p = 0.38), and its ROC-AUC is
    slightly higher. What is established: both are below FP32, and the outlier-off model
    differs from FP32 on more decisions (232 against 151), so the gate has more to
    correct and escalates more rows (RES-018).
-2. Always-FP16 and always-FP32 with TF32 enabled are both faster than the gated version
-   and are shown in the results (D-016, RES-016). Outlier-off INT8 alone is faster than
-   TF32-enabled FP32 in large batches; the gated version is not.
+2. Always-FP16 is faster than the gated version and is shown in the results (D-016).
+   Always-FP32 with TF32 enabled is expected to be faster too, from the equal-length grid
+   (RES-016) and the estimated cascade time; this is being measured on the same rows.
+   Outlier-off INT8 alone is faster than TF32-enabled FP32 in large batches.
+5. The outlier-off model's scores depend on a row's padded length (RES-018), so the
+   batch plan is part of the treatment and has to be fixed in the Test-B manifest.
 3. "INT8 has an advantage for larger models" is supported for one layer's multiply
    (RES-017 and the paper's Table 5) and not end to end (SOURCES, December 3).
 4. Part 1's INT8 results (RES-008, RES-009) describe the threshold-6.0 treatment. The
