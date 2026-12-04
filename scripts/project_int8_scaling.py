@@ -6,6 +6,7 @@ a transformer, d -> 4d. For each model dimension d and number of rows (tokens in
 batch) the script times, with synchronized medians:
 
 - fp32_linear, fp16_linear: ordinary linear layers, TF32 disabled as in Part 1;
+- fp32_tf32_linear: the FP32 layer with TF32 matrix multiplication enabled (sensitivity);
 - int8_as_studied: bitsandbytes Linear8bitLt with outlier threshold 6.0;
 - int8_detection_only: the same layer with a threshold no activation reaches;
 - int8_no_outlier_path: the same layer with threshold 0;
@@ -114,8 +115,16 @@ def sweep(args):
                     found = int((x16.abs() >= 6.0).any(dim=0).sum().item())
                     cell["outlier_columns"] = found
                     CA, SCA, _ = F.int8_vectorwise_quant(x16.clone(), threshold=0.0)
+                    def tf32_linear():
+                        torch.backends.cuda.matmul.allow_tf32 = True
+                        try:
+                            return torch.nn.functional.linear(x32, w32)
+                        finally:
+                            torch.backends.cuda.matmul.allow_tf32 = False
+
                     steps = {
                         "fp32_linear": lambda: torch.nn.functional.linear(x32, w32),
+                        "fp32_tf32_linear": tf32_linear,
                         "fp16_linear": lambda: torch.nn.functional.linear(x16, w16),
                         "int8_as_studied": lambda: layer(x16),
                         "int8_matmul_only": lambda: ops.int8_linear_matmul.default(CA, layer.state.CB),
@@ -156,8 +165,12 @@ def summarize(record):
                      "speed_relative_to_fp16": {k: t["fp16_linear"] / t[k] for k in VARIANTS if k.startswith("int8")},
                      "speed_relative_to_fp32": {k: t["fp32_linear"] / t[k] for k in VARIANTS if k.startswith("int8")},
                      "fp16_speed_relative_to_fp32": t["fp32_linear"] / t["fp16_linear"]})
+        if "fp32_tf32_linear" in t:
+            rows[-1]["speed_relative_to_fp32_tf32"] = {k: t["fp32_tf32_linear"] / t[k] for k in VARIANTS if k.startswith("int8")}
+            rows[-1]["fp32_tf32_speed_relative_to_fp32"] = t["fp32_linear"] / t["fp32_tf32_linear"]
+    baselines = ["fp16", "fp32"] + (["fp32_tf32"] if rows and all("speed_relative_to_fp32_tf32" in r for r in rows) else [])
     crossover = {}
-    for baseline in ("fp16", "fp32"):
+    for baseline in baselines:
         for count in sorted({r["rows"] for r in rows}):
             faster = [r["dimension"] for r in rows
                       if r["rows"] == count and r["speed_relative_to_" + baseline]["int8_as_studied"] > 1]
@@ -174,8 +187,9 @@ def markdown(summary):
            "GPU %s, bitsandbytes %s, cuBLAS workspace setting %s. A value above 1 means the INT8 variant is faster "
            "than the baseline. This is a projection aid for one layer, not a measurement of a larger model." % (
                100 * summary["outlier_column_share"], env["gpu_name"], env["bitsandbytes"], env["cublas_workspace_config"] or "unset"), ""]
-    for baseline in ("fp16", "fp32"):
-        out += ["## Speed relative to %s" % baseline.upper(), "",
+    names = {"fp16": "FP16", "fp32": "FP32 (TF32 disabled)", "fp32_tf32": "FP32 with TF32 enabled"}
+    for baseline in summary["smallest_dimension_where_int8_as_studied_is_faster"]:
+        out += ["## Speed relative to %s" % names[baseline], "",
                 "| Dimension d | Rows | INT8 as studied | Detection only | No outlier path | int8 multiply alone |",
                 "|---:|---:|---:|---:|---:|---:|"]
         for r in summary["cells"]:
@@ -183,15 +197,16 @@ def markdown(summary):
             out.append("| %d | %d | %.2f | %.2f | %.2f | %.2f |" % (
                 r["dimension"], r["rows"], s["int8_as_studied"], s["int8_detection_only"], s["int8_no_outlier_path"], s["int8_matmul_only"]))
         cross = summary["smallest_dimension_where_int8_as_studied_is_faster"][baseline]
-        out += ["", "Smallest measured dimension at which INT8 as studied is faster than %s: " % baseline.upper() +
+        out += ["", "Smallest measured dimension at which INT8 as studied is faster than %s: " % names[baseline] +
                 "; ".join("%s rows: %s" % (k, v if v is not None else "none") for k, v in cross.items()) + ".", ""]
     out += ["## Call time (microseconds)", "",
-            "| Dimension d | Rows | FP32 | FP16 | INT8 as studied | Detection only | No outlier path | int8 multiply alone |",
-            "|---:|---:|---:|---:|---:|---:|---:|---:|"]
+            "| Dimension d | Rows | FP32 | FP32 with TF32 | FP16 | INT8 as studied | Detection only | No outlier path | int8 multiply alone |",
+            "|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for r in summary["cells"]:
         m = r["microseconds"]
-        out.append("| %d | %d | %.0f | %.0f | %.0f | %.0f | %.0f | %.0f |" % (
-            r["dimension"], r["rows"], m["fp32_linear"], m["fp16_linear"], m["int8_as_studied"], m["int8_detection_only"],
+        tf32 = "%.0f" % m["fp32_tf32_linear"] if "fp32_tf32_linear" in m else "n/a"
+        out.append("| %d | %d | %.0f | %s | %.0f | %.0f | %.0f | %.0f | %.0f |" % (
+            r["dimension"], r["rows"], m["fp32_linear"], tf32, m["fp16_linear"], m["int8_as_studied"], m["int8_detection_only"],
             m["int8_no_outlier_path"], m["int8_matmul_only"]))
     return "\n".join(out) + "\n"
 

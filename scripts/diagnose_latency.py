@@ -12,7 +12,7 @@ scores, logits or predictions.
 
 This is a diagnostic, not a registered Part 1 measurement. It imports the unchanged
 Part 1 runner so FP32, FP16 and INT8 are built exactly as they were for RES-008. The
-extra variants (int8-t0, nf4, fp16-sdpa) exist only to isolate mechanisms.
+extra variants (int8-t0, nf4, fp16-sdpa, fp32-tf32) exist only to isolate mechanisms.
 
 Run one variant per fresh process. Never run on a login node.
 """
@@ -34,7 +34,7 @@ import traceback
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-VARIANTS = ("fp32", "fp16", "int8", "int8-t0", "nf4", "fp16-sdpa")
+VARIANTS = ("fp32", "fp16", "int8", "int8-t0", "nf4", "fp16-sdpa", "fp32-tf32")
 LENGTHS = (16, 64, 128, 256, 512, 1024)
 BATCHES = (1, 2, 4, 8, 16, 32, 64)
 MAX_CELL_TOKENS = 16384
@@ -103,9 +103,9 @@ def apply_part1_flags(torch, device):
 def build(variant, checkpoint_dir, device_name):
     """Return (torch, model, loading_seconds, description)."""
     import torch
-    if variant in ("fp32", "fp16", "int8", "int8-t0"):
+    if variant in ("fp32", "fp16", "int8", "int8-t0", "fp32-tf32"):
         from precision_benchmark.pilot_inference import TorchRunner
-        base = "int8" if variant == "int8-t0" else variant
+        base = {"int8-t0": "int8", "fp32-tf32": "fp32"}.get(variant, variant)
         runner = TorchRunner(base, checkpoint_dir, device_name)
         model, loading = runner.model, runner.loading_seconds
         description = {"builder": "precision_benchmark.pilot_inference.TorchRunner", "runner_precision": base}
@@ -117,6 +117,11 @@ def build(variant, checkpoint_dir, device_name):
                     changed += 1
             description["note"] = "LLM.int8 outlier threshold set to 0.0 after loading: no mixed-precision outlier path"
             description["modules_changed"] = changed
+        if variant == "fp32-tf32":
+            torch.backends.cuda.matmul.allow_tf32 = True
+            torch.backends.cudnn.allow_tf32 = True
+            description["note"] = ("FP32 weights with TF32 matrix multiplication enabled after loading. The Part 1 FP32 "
+                                   "treatment keeps TF32 disabled; this variant is a cost sensitivity check only")
         return torch, model, loading, description
     from transformers import AutoModelForSequenceClassification, BitsAndBytesConfig
     device = torch.device(device_name)

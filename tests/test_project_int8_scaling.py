@@ -38,6 +38,17 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(cross["fp32"]["64"], 8192)   # 900 / 600 = 1.5
         self.assertEqual(cross["fp16"]["64"], 12288)  # 800 / 500 = 1.6; at 8192 it is 0.5
 
+    def test_tf32_baseline_is_reported_when_every_cell_has_it(self):
+        self.assertNotIn("fp32_tf32", scaling.summarize(self.record)["smallest_dimension_where_int8_as_studied_is_faster"])
+        cells = [cell(1024, 64, 100e-6, 50e-6, 400e-6, 200e-6, 100e-6, 25e-6), cell(8192, 64, 900e-6, 300e-6, 600e-6, 400e-6, 250e-6, 100e-6)]
+        cells[0]["seconds_median"]["fp32_tf32_linear"] = 60e-6
+        cells[1]["seconds_median"]["fp32_tf32_linear"] = 660e-6
+        summary = scaling.summarize(record(cells))
+        self.assertAlmostEqual(summary["cells"][0]["speed_relative_to_fp32_tf32"]["int8_as_studied"], 0.15)
+        self.assertAlmostEqual(summary["cells"][1]["fp32_tf32_speed_relative_to_fp32"], 900 / 660)
+        self.assertEqual(summary["smallest_dimension_where_int8_as_studied_is_faster"]["fp32_tf32"]["64"], 8192)  # 660 / 600
+        self.assertIn("FP32 with TF32 enabled", scaling.markdown(summary))
+
     def test_no_crossover_is_reported_as_none(self):
         summary = scaling.summarize(record([cell(1024, 64, 100e-6, 50e-6, 400e-6, 200e-6, 100e-6, 25e-6)]))
         self.assertIsNone(summary["smallest_dimension_where_int8_as_studied_is_faster"]["fp16"]["64"])
