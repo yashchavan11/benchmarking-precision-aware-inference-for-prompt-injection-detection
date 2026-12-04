@@ -1,6 +1,61 @@
 # Current project state and handoff
 
-## Current state - Part 1 complete, December 1
+## Current state - P2-A in progress, December 3
+
+**Snapshot.** Prepared December 3, 2026 (US Eastern), session S-20261203-01, Yash
+directing with Claude Code assistance. Phase P2-A is open. All of this session's work is
+on branch `yash/part2-gate-study`; `main` is unchanged at the Part 1 state, and no Part 1
+result, threshold or evidence file was modified. Read D-015 first: it holds the working
+rules (separate branch, nothing pushed to `main`, reasons before any big change, no
+leakage through thresholds, verification of results).
+
+**What is established** (development evidence only; Test-B unread, Test-A used only as
+already-seen data):
+
+| Finding | Record |
+|---|---|
+| INT8 is slow because of a fixed cost in each of its 196 quantized layers: 20% plain quantization, 29% outlier detection, 50% outlier handling | RES-010 |
+| Batch one is overhead-bound for most requests; with batching FP16 reaches up to 4.5 times FP32, INT8 passes FP32 between 1,024 and 2,048 tokens per batch and never reaches FP16 | RES-011 |
+| INT8 scores change with the other rows in a batch, by up to 0.3 logits | RES-011 |
+| INT8's Test-A macro-F1 edge is a shifted operating point | RES-012 |
+| On 18,909 training rows FP16 and FP32 decide the same, INT8 is 0.2 to 0.3 accuracy points worse, an oracle gate gains at most 0.3 to 0.4 points, and the direction of benefit is not predictable | RES-013 |
+| On a CPU a different INT8 backend is 1.7 times faster than FP32 (exploratory) | RES-014 |
+| The Part 1 jobs' `CUBLAS_WORKSPACE_CONFIG` setting adds about 11 ms to every batch-one request and changes no score | RES-015 |
+
+Checks are V-055 through V-060. Evidence and regeneration commands:
+[Part 2 development evidence](evidence/part2-20261203/README.md). 230 unit tests pass.
+
+**Open decisions (Q-017).** Nothing in scope, method or frozen settings has changed.
+Yash and, for shared methods, the team still have to choose: the Part 2 pair, scenario
+and baselines; the threshold policy for comparing treatments; whether to build a
+validated batched path; whether cost measurements keep the cuBLAS workspace setting; and
+a compute budget. On December 3 Yash proposed a batched INT8-first cascade measured
+against always-FP32, with FP16 disclosed and a projection for larger models; that
+proposal is under review in Q-017 and is not adopted.
+
+**Jobs.** No job is running that later work depends on. A synthetic layer-scaling sweep
+for the larger-model projection was submitted as jobs 12387477 (smoke) and 12387478
+(full) under `/scratch/chavan.yas/precision-aware-inference/part2-scale-20261203-01`; it
+reads no checkpoint and no data. Check `sacct -j 12387477,12387478` and the `full-01`
+folder there. December 3 compute so far: 2h13m43s of A100 time and 7m42s of 8-CPU time
+(EXPERIMENT_REGISTER, R-P2-A-20261203-04).
+
+**Reusable artifacts.** Paired FP32, FP16 and INT8 development scores with receipt in
+`docs/evidence/part2-20261203/development/`; analysis and diagnostic scripts in
+`scripts/` (new code stays out of `precision_benchmark/`, which is hash-locked to the
+Part 1 plan); the Explorer environment, checkpoint and partitions listed under
+"Reusable Explorer references" below.
+
+| Order | Next bounded task | Recognizable completion condition |
+|---|---|---|
+| 1 | Yash decides Q-017 (with the team where a shared method changes). | A DECISIONS entry names the pair, scenario, baselines, threshold policy, cost-measurement environment and budget. |
+| 2 | Close P2-A against the roadmap gate. | PHASE_RECORDS holds a P2-A closeout with targets, features, baselines, cost assumptions and the selection design. |
+| 3 | P2-B and P2-C on development data under the chosen design. | Declared routing baselines and gate study recorded; nothing selected on Test-A; Test-B still sealed. |
+
+Not merged and not reviewed by a teammate: the branch needs a human review before any of
+it is integrated into `main`.
+
+## December 1 snapshot - Part 1 complete
 
 **P1-A through P1-E are complete. The next scientific phase is P2-A.** Job 12287348
 completed in 50m02s on the matched A100, with 11,758 predictions in each of FP32, FP16
