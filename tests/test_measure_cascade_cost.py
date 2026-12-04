@@ -1,0 +1,58 @@
+"""Known-answer checks for the cascade cost helpers and the gate-study evaluation (no GPU, no model)."""
+import unittest
+
+import numpy as np
+
+from scripts import measure_cascade_cost as cost
+from scripts import study_gate
+
+
+class FakeModel:
+    """Margin of a row is its token count; every batch takes 0.25 s."""
+    def __init__(self):
+        self.batches = []
+
+    def sync(self):
+        pass
+
+    def forward(self, rows):
+        self.batches.append([len(row) for row in rows])
+        return [[0.0, float(len(row))] for row in rows], [0.5] * len(rows), 0.25
+
+
+class TimedPassTests(unittest.TestCase):
+    def test_rows_are_batched_by_length_and_results_keep_their_row_index(self):
+        tokens = [[1] * 5, [1] * 2, [1] * 5, [1] * 9, [1] * 2]
+        ids = ["a", "b", "c", "d", "e"]
+        model = FakeModel()
+        margins, scores, forward, wall, batches = cost.timed_pass(model, tokens, ids, [0, 1, 3, 4], token_budget=10, max_rows=8)
+        self.assertEqual(margins, {0: 5.0, 1: 2.0, 3: 9.0, 4: 2.0})  # row 2 was not requested
+        # Sorted lengths 2, 2, 5, 9 under a 10-token budget: adding 5 would cost 5 x 3 = 15, adding 9 would cost 9 x 2 = 18.
+        self.assertEqual(sorted(map(sorted, model.batches)), [[2, 2], [5], [9]])
+        self.assertEqual((batches, forward), (3, 0.75))
+        self.assertGreaterEqual(wall, 0.0)
+
+    def test_no_rows_costs_nothing(self):
+        self.assertEqual(cost.timed_pass(FakeModel(), [[1]], ["a"], [], 10, 8)[2:], (0.0, 0.0, 0))
+
+    def test_decisions_quality_counts_differences_from_the_reference(self):
+        result = cost.decisions_quality([1, 0, 1, 0], [1, 1, 0, 0], [1, 0, 1, 0])
+        self.assertEqual(result["decisions_differing_from_fp32"], 2)
+        self.assertEqual(result["accuracy"], 0.5)
+
+
+class GateEvaluationTests(unittest.TestCase):
+    def test_residual_differences_accuracy_and_needed_route_rate(self):
+        block = dict(n=6, disagree=np.array([True, False, True, False, False, False]),
+                     benefit=np.array([1, 0, -1, 0, 0, 0]), low_correct=4)
+        result = study_gate.evaluate(np.array([5.0, 4.0, 3.0, 2.0, 1.0, 0.0]), block, rates=(1 / 6, 2 / 6, 3 / 6), residuals=(0, 1, 2))
+        steps = result["at_route_rates"]
+        self.assertEqual([s["decisions_differing_from_fp32"] for s in steps], [1, 1, 0])
+        self.assertEqual([(s["helpful"], s["harmful"]) for s in steps], [(1, 0), (1, 0), (1, 1)])
+        self.assertEqual([s["accuracy"] for s in steps], [5 / 6, 5 / 6, 4 / 6])
+        needed = result["route_rate_needed_for_at_most_this_many_differing_decisions"]
+        self.assertEqual((needed["0"]["routed"], needed["1"]["routed"], needed["2"]["routed"]), (3, 1, 0))
+
+
+if __name__ == "__main__":
+    unittest.main()
