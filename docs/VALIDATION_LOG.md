@@ -1,5 +1,42 @@
 # Correctness and validity evidence
 
+### V-066 - Integrated cost measurement: replay, row-level checks and stability
+
+S-20261203-01, December 4. R-P2-A-20261204-02, node d3233, one A100.
+
+- **First measurement checked by replay.** Parts a and b (jobs 12389919 and 12389920)
+  ran before the row-level check existed. Every recorded count of trial 0 was recomputed
+  from the saved scores (routed rows, decisions differing from FP32, for each band and
+  role). All match, except one decision on the validation rows of the 4,096-token run.
+- **That exception is a row on the threshold, not a mapping error.** The frozen Part 1
+  threshold (0.011848179623484612) is exactly the batch-one FP32 score of one validation
+  row. In batches its margin is 0.000008 or 0.0000009 logits above the threshold,
+  depending on the batch plan, so an escalation batch can put it on the other side. No
+  training row changes its FP32 decision between batch plans.
+- **Second measurement checked row by row.** Parts c and d (jobs 12390782 and 12391013,
+  source commit `85bee75`) compare every escalated row with the same trial's full FP32
+  pass. With strict FP32: no decision differs and the largest margin difference is
+  0.000045 logits, in all four trials, both roles and all four routing rules. With TF32
+  enabled, margins differ by up to 0.021 logits and 0 to 2 escalated decisions differ,
+  which is TF32's own batch dependence.
+- **Zero and full escalation.** On the validation rows, escalating nothing reproduces
+  always-INT8 and escalating everything reproduces always-FP32, in every trial.
+- **The low model is what the record says.** The outlier threshold was set on 196
+  quantized layers, and always-INT8 reproduces the archived pass: 232 training and 12
+  validation decisions differing from FP32 (RES-018).
+- **The cost script scores rows exactly as the gate study does.** A unit test compares
+  the two implementations of the gate score, with and without representation features.
+- **Stable and consistent across jobs.** FP32 alone took 161.0 and 161.5 s in its own
+  process, 161.5 to 161.6 s in part a and 163.2 to 163.3 s in part c; outlier-off INT8
+  47.0 to 47.7 s in every setting. Each ratio varies by under 0.5% across trials.
+- **Unpadded reference for the low model.** An exact-length pass of outlier-off INT8 was
+  compared with the padded pass (RES-020).
+- **Software.** 252 unit tests pass.
+
+Limits: development data; forward time only; one node and GPU; FP16 and TF32-enabled
+FP32 alone come from a different job of the same night than the learned-gate cascade;
+automated review only.
+
 ### V-065 - Independent recomputation and audit of the batched pipeline (RES-015 to RES-019)
 
 S-20261203-01, December 4. Two independent automated reviewers (Claude Code subagents,

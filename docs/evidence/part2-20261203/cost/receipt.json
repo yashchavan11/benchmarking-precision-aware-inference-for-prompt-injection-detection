@@ -1,0 +1,64 @@
+{
+ "schema_version": 1,
+ "purpose": "part2_cascade_cost_archives",
+ "data_roles": [
+  "eligible_validation",
+  "eligible_training"
+ ],
+ "held_out_data_read": false,
+ "content": "Text-free: cost records, per-row scores and margins of trial 0, launch records. No prompt text.",
+ "jobs": {
+  "cascade-cost-01.tgz": {
+   "smoke": 12389891,
+   "part_a": 12389919,
+   "part_b": 12389920,
+   "routing": "confidence band only; first measurement, verified by replay"
+  },
+  "cascade-cost-02.tgz": {
+   "smoke": 12390773,
+   "part_c": 12390782,
+   "part_d": 12391013,
+   "routing": "learned gate of gate-study-t0/gate.json, with one confidence band as baseline"
+  }
+ },
+ "archives": {
+  "cascade-cost-01.tgz": {
+   "bytes": 3018264,
+   "sha256": "60aa1d387c105bb02b9a74343f4be2d28e19fd58301c41bf41591f4616b07a1c",
+   "members": 73,
+   "cost_records": [
+    "part-a-01/cascade-16384/cost.json",
+    "part-a-01/fp16-16384/cost.json",
+    "part-a-01/fp32-tf32-16384/cost.json",
+    "part-b-01/cascade-4096/cost.json",
+    "part-b-01/cascade-batch-one/cost.json",
+    "part-b-01/fp16-4096/cost.json",
+    "part-b-01/fp32-tf32-4096/cost.json",
+    "smoke-01/cascade-16384/cost.json",
+    "smoke-01/cascade-batch-one/cost.json",
+    "smoke-01/fp32-tf32-16384/cost.json"
+   ]
+  },
+  "cascade-cost-02.tgz": {
+   "bytes": 3905558,
+   "sha256": "a05acd6291f48523414d4b8800d3fbc41f9d56086b410003ec4ea857c0195d78",
+   "members": 78,
+   "cost_records": [
+    "part-c-01/cascade-gate-16384/cost.json",
+    "part-c-01/int8-16384/cost.json",
+    "part-d-01/cascade-gate-tf32-16384/cost.json",
+    "part-d-01/fp32-16384/cost.json",
+    "smoke2-01/cascade-gate-16384/cost.json",
+    "smoke2-01/cascade-gate-tf32-16384/cost.json",
+    "smoke2-01/int8-16384/cost.json"
+   ]
+  }
+ },
+ "summaries": {
+  "summary-learned-gate-strict-fp32": "part c cascade with FP16 and TF32 singles of part a and the INT8 and FP32 singles of parts c and d",
+  "summary-learned-gate-tf32": "part d cascade with the same singles",
+  "summary-band-16384": "part a",
+  "summary-band-4096": "part b",
+  "summary-band-batch-one": "part b, validation rows only"
+ }
+}

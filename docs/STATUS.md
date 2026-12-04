@@ -1,59 +1,64 @@
 # Current project state and handoff
 
-## Current state - P2-A and P2-B evidence in hand, December 4
+## Current state - Part 2 design chosen and measured on development data, December 4
 
-**Snapshot.** Prepared December 4, 2026 (US Eastern, shortly after midnight), session
-S-20261203-01, Yash directing with Claude Code assistance. All of this work is on branch
+**Snapshot.** Prepared December 4, 2026, about 02:00 US Eastern, session S-20261203-01,
+Yash directing with Claude Code assistance. All of this work is on branch
 `yash/part2-gate-study`; `main` is unchanged at the Part 1 state, and no Part 1 result,
-threshold or evidence file was modified. Read D-015 (working rules) and D-016 (the Part 2
-design Yash chose) first.
+threshold or evidence file was modified. Read D-015 (working rules), D-016 (scenario),
+D-017 (low model) and D-018 (gate) first.
 
-**The Part 2 design (D-016).** Bulk batched scoring on one A100. INT8 first, FP32 on
-escalation. Always-FP32 with TF32 disabled is the cost and quality reference; always-INT8
-and always-FP16 are reported beside it. The Part 1 cuBLAS setting is kept. Yash reported
-his teammates' agreement.
+**The Part 2 design.** Bulk batched scoring on one A100. INT8 with the LLM.int8 outlier
+path off scores every row; a learned gate (logistic regression on six score and length
+features) selects rows for strict FP32, whose decision they take. Always-FP32 with TF32
+disabled is the cost and quality reference. Always-INT8, always-FP16, always-FP32 with
+TF32 enabled and a confidence band are reported beside it. The Part 1 cuBLAS setting is
+kept. Yash reported his teammates' agreement to the batched design.
 
 **What is established** (development evidence only; Test-B unread, Test-A used only as
 already-seen data):
 
 | Finding | Record |
 |---|---|
-| INT8 is slow because of a fixed cost in each quantized layer: 20% plain quantization, 29% outlier detection, 50% outlier handling | RES-010 |
-| Batch one is overhead-bound for most requests; INT8 passes strict FP32 between 1,024 and 2,048 tokens per batch and never reaches FP16 | RES-011 |
-| INT8's Test-A macro-F1 edge is a shifted operating point | RES-012 |
-| At batch one, FP16 and FP32 decide the same, INT8 is 0.2 to 0.3 accuracy points worse, and the direction of benefit is not predictable | RES-013 |
-| On a CPU a different INT8 backend is 1.7 times faster than FP32 (exploratory) | RES-014 |
-| The Part 1 cuBLAS setting adds about 11 ms to every batch-one request and changes no score | RES-015 |
-| FP32 with TF32 enabled is about three times faster than strict FP32 and faster than INT8 everywhere | RES-016 |
+| Why INT8 is slow: a fixed cost per quantized layer, 80% of it the outlier path | RES-010 |
+| Batch one is overhead-bound; INT8 passes strict FP32 only in batches and never reaches FP16 | RES-011 |
+| INT8's Test-A macro-F1 edge was a shifted operating point | RES-012 |
+| At batch one the treatments decide alike; an oracle gate gains at most 0.3 to 0.4 points over FP32 | RES-013 |
+| The Part 1 cuBLAS setting adds about 11 ms to short batch-one requests | RES-015 |
+| FP32 with TF32 enabled is three times faster than strict FP32 | RES-016 |
 | One-layer projection: LLM.int8 would overtake FP16 from a model dimension of about 4,096, in large batches | RES-017 |
-| In padded batches a confidence-band cascade reproduces FP32's decisions at about half of strict FP32's time; INT8 alone is worse; FP16 alone takes a quarter | RES-018 |
+| Padded batching is valid for FP32 and FP16; INT8 alone is worse than FP32; turning the outlier path off is the only outlier setting that buys much speed | RES-018 |
+| A learned gate matches the confidence band; adding the low model's hidden state did not meet the declared rule | RES-019 |
+| Measured in one process: the learned-gate cascade takes 0.36 to 0.39 of strict FP32's time and matches its decisions, ties FP32 with TF32 enabled, and is slower than FP16 | RES-020 |
 
-Checks are V-055 through V-063. Evidence and regeneration commands:
-[Part 2 development evidence](evidence/part2-20261203/README.md). 244 unit tests pass.
+Checks are V-055 through V-066. Evidence and regeneration commands:
+[Part 2 development evidence](evidence/part2-20261203/README.md). 252 unit tests pass.
+RES-014 (CPU probe) is exploratory and outside the chosen design.
 
-**Still to be decided and recorded before Test-B is touched** (D-016, Q-017): the INT8
-outlier setting of the low model (the Part 1 setting 6.0, or 0 with the outlier path
-off); the escalation band and the rule that selects it; the primary endpoint and the
-non-inferiority margin for "matches FP32"; the threshold rule for returned INT8
-predictions; the learned-gate family to compare with the confidence band; the cost
-statistic and trial count; a compute budget; and who reviews the freeze.
+**Still to be decided and recorded before Test-B is touched** (D-016 to D-018, Q-017):
+which of the gate's score thresholds is frozen; the primary endpoint and the
+non-inferiority margin for "matches FP32"; the batching manifest for Test-B (the low
+model's scores depend on padded length, so the batch plan is part of the treatment); the
+cost statistic and trial count; whether the confidence band stays as a baseline row
+(Yash asked for the learned gate only; README names confidence routing as a baseline);
+and who reviews the freeze.
 
-**Jobs.** None running or queued. December 3 and 4 compute so far: 3h00m05s of A100 time
-across 13 jobs and 7m42s of 8-CPU time
+**Jobs.** None running or queued. Compute used by this session: 4h39m53s of A100 time
+across 20 jobs and 7m42s of 8-CPU time
 ([accounting](evidence/part2-20261203/slurm-accounting.txt)).
 
-**Reusable artifacts.** Batch-one and batched development scores with receipts in
-`docs/evidence/part2-20261203/development/` and `batched/`; scoring, analysis and
-diagnostic scripts in `scripts/` (new code stays out of `precision_benchmark/`, which is
-hash-locked to the Part 1 plan); the Explorer environment, checkpoint and partitions
-listed under "Reusable Explorer references" below.
+**Reusable artifacts.** Batch-one and batched development scores, the fitted gates and
+the cost records, each with a receipt, under `docs/evidence/part2-20261203/`; scoring,
+gate, cost and diagnostic scripts in `scripts/` (new code stays out of
+`precision_benchmark/`, which is hash-locked to the Part 1 plan); the Explorer
+environment, checkpoint and partitions listed under "Reusable Explorer references" below.
 
 | Order | Next bounded task | Recognizable completion condition |
 |---|---|---|
-| 1 | Yash chooses the low model's outlier setting and the band rule (RES-018 has the numbers). | A DECISIONS entry names both. |
-| 2 | Integrated cost measurement on development rows: both models resident, the actual escalated batches, repeated trials, memory, every batch budget including batch one. | A registered run and a RESULTS entry replace the estimated escalation time of RES-018. |
-| 3 | Learned gate against the confidence band, random and oracle routing on training rows with cross-validation (P2-B, P2-C). | Recorded comparison at matched route rates, including a null result if that is what it shows. |
-| 4 | Freeze record and review, then one Test-B release (P2-D, P2-E). | Every item of D-016's "still to be decided" list is recorded and reviewed before Test-B is tokenized. |
+| 1 | Yash chooses the gate threshold to freeze and the items in the list above. | A DECISIONS entry records each. |
+| 2 | Write the P2-D freeze record: policy, thresholds, batching function and Test-B manifest rule, endpoint, margin, interval procedure, cost statistic, baselines. | The record exists and a teammate has reviewed it; Test-B is still unread. |
+| 3 | One Test-B release under the freeze (P2-E): score once per treatment under the frozen batch plan, compute every policy, run the paired intervals and the non-inferiority test, measure cost. | A registered run, a RESULTS entry and a verification entry. |
+| 4 | Report and slides (F). | Tables and wording follow REPORTING and the conditions recorded in Q-017. |
 
 Not merged and not reviewed by a teammate: the branch needs a human review before any of
 it is integrated into `main`.

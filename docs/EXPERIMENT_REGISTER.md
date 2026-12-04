@@ -534,3 +534,39 @@ and 2.0 MB and are not stored in the repository; their SHA-256 values are
 fitted gate, including its 16 components, is in
 [gate.json](evidence/part2-20261203/batched/gate-study-t0-representation/gate.json).
 Result: RES-019, iteration 2.
+
+
+## R-P2-A-20261204-02 - Integrated cascade cost on development rows
+
+**Phase and purpose.** P2-D preparation, under D-016 to D-018. Replace the estimated
+cascade time of RES-018 with a measurement: both models resident, the gate and the real
+escalated batches timed, next to every single-model policy on the same rows. Measured
+system profile; no hypothesis test.
+
+**Data role.** All eligible validation and training rows, guarded development loader
+(EXP-012). No held-out data. The low model's operating threshold (0.021348...) and the
+gate come from development evidence (RES-018, RES-019).
+
+**Conditions.** Node d3233, one NVIDIA A100 80GB PCIe, the Part 1 environment including
+the cuBLAS workspace setting. `scripts/measure_cascade_cost.py`; low model INT8 with
+outlier threshold 0; batches of up to 16,384 tokens unless stated.
+
+**Executions.**
+
+| Job | What ran | Source commit | State |
+|---|---|---|---|
+| 12389891 | Smoke, confidence band only | `573d4a9` | Completed, 3m10s |
+| 12389919 | Part a: band cascade (3 trials), FP16 alone, FP32 with TF32 alone | `b260af8` | Completed, exit 0:0, 23m01s |
+| 12389920 | Part b: band cascade at 4,096-token batches and at batch one (validation), with FP16 and TF32 singles | `b260af8` | Completed, exit 0:0, 21m55s |
+| 12390773 | Smoke, learned gate, with the row-level checks added after V-065 | `85bee75` | Completed, 3m38s |
+| 12390782 | Part c: learned-gate cascade to strict FP32 (4 trials), INT8 alone, exact-length pass of the low model | `85bee75` | Completed, exit 0:0, 28m10s |
+| 12391013 | Part d: learned-gate cascade to FP32 with TF32 enabled (4 trials), strict FP32 alone | `85bee75` | Completed, exit 0:0, 17m38s |
+
+Explorer roots: `/scratch/chavan.yas/precision-aware-inference/part2-cost-20261204-01`
+(parts a, b) and `part2-cost-20261204-02` (parts c, d). Retained evidence:
+[archives, receipt and summaries](evidence/part2-20261203/cost/). Result: RES-020.
+Check: V-066.
+
+**Compute used by this session through December 4, 01:53.** A100 time on node d3233:
+4h39m53s across 20 completed jobs. CPU-only time on node d3204: 7m42s on 8 CPUs.
+Scheduler accounting: [slurm-accounting.txt](evidence/part2-20261203/slurm-accounting.txt).

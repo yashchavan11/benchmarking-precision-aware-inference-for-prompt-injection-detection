@@ -16,6 +16,7 @@ All files are text-free: no prompt text is included.
 | `development/` | Paired FP32 / FP16 / INT8 scores for eligible validation and training (`development-scores.tgz` with `receipt.json`), the benefit characterization (`headroom/`) and the benefit signal check (`signal-*/`) | R-P2-A-20261203-02, RES-013, V-057 |
 | `batched/` | Batched FP32 / FP16 / INT8 development scores under padded and exact-length batching, INT8 outlier thresholds and batch compositions (`batched-scores-full-01.tgz` with `receipt.json`), and the analysis (`analysis/`) | R-P2-A-20261203-05, RES-018, V-063 |
 | `batched/gate-study-t0/`, `batched/gate-study-t0-representation/` | Gate study for the outlier-off INT8 model: confidence band, learned gates and oracles, with the fitted gates (`gate.json`). The second folder adds representation features; the hidden states it was fitted on are not stored here (hashes in R-P2-A-20261204-01) | RES-019, V-064, V-065 |
+| `cost/` | Integrated cascade cost on development rows: two archives of cost records with a receipt, and summaries for the learned gate (escalating to strict FP32 and to FP32 with TF32) and for the first, band-only measurement at three batch sizes | R-P2-A-20261204-02, RES-020, V-066 |
 | `cpu-probe/` | Raw record and summary of the CPU INT8 feasibility probe | R-P2-A-20261203-03, RES-014, V-058 |
 | `slurm-accounting.txt` | Scheduler accounting for the jobs | EXPERIMENT_REGISTER |
 
@@ -45,6 +46,14 @@ and the development scores above):
 
 ```sh
 python scripts/analyze_batched_scores.py --batched <extracted batched>/full-01 --batch-one <extracted>/full-01 --output outputs/batched-analysis-new
+python scripts/study_gate.py --batched <extracted batched>/full-01 --low t0-pad1024-s0 --output outputs/gate-study-new
+```
+
+The cost summaries read the extracted cost archives (`cost/cascade-cost-01.tgz`, parts a
+and b; `cost/cascade-cost-02.tgz`, parts c and d):
+
+```sh
+python scripts/summarize_cascade_cost.py --cascade <cost-02>/part-c-01/cascade-gate-16384 --single <cost-01>/part-a-01/fp16-16384 <cost-01>/part-a-01/fp32-tf32-16384 <cost-02>/part-c-01/int8-16384 <cost-02>/part-d-01/fp32-16384 --output outputs/cost-summary-new
 ```
 
 ## Reading the latency records

@@ -65,8 +65,20 @@ outlier thresholds to be explored. What followed:
   outlier setting that buys much speed.
 
 Two workflows stopped on a usage limit during this part; the work was resumed with
-smaller ones. Still open before Test-B: the low model's outlier setting, the band rule,
-the endpoint and margin, the learned gate, an integrated cost measurement, and the
+smaller ones.
+
+**December 4, after midnight.** Yash chose outlier-off INT8 as the low model (D-017) and
+the learned gate as the routing rule (D-018). A gate study found that a learned gate on
+score and length features matches a plain confidence band, and that adding the low
+model's hidden state did not meet the rule declared for it (RES-019). The cascade was
+then measured in one process with both models resident (RES-020): 0.36 to 0.39 of strict
+FP32's time with the same decisions, a tie with TF32-enabled FP32 when escalating to it,
+and slower than FP16. A second independent review reproduced every batched result and
+found a weakness in the cost script's checks, which was fixed before the learned-gate
+runs (V-065, V-066). Yash asked that only the learned gate be reported; the session
+recorded its position that the confidence band stays as the baseline README names, and
+left that decision to Yash and the team (D-018). Still open before Test-B: the gate
+threshold to freeze, the endpoint and margin, the Test-B batching manifest, and the
 freeze with its review.
 
 ## S-20261201-03 - Presentation evidence and Windows analysis maintenance

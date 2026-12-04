@@ -16,3 +16,10 @@ JobID               JobName  Partition   NodeList                               
 12387681          pai-diagv    sharing      d3233    billing=104,cpu=4,gres/gpu=1,mem=32G,node=1   00:04:37  COMPLETED      0:0 2026-12-03T23:01:32 
 12388061        pai-batched    sharing      d3233    billing=104,cpu=4,gres/gpu=1,mem=32G,node=1   00:03:42  COMPLETED      0:0 2026-12-03T23:11:44 
 12388267        pai-batched    sharing      d3233    billing=104,cpu=4,gres/gpu=1,mem=32G,node=1   00:33:48  COMPLETED      0:0 2026-12-03T23:32:14 
+12389891           pai-cost    sharing      d3233    billing=104,cpu=4,gres/gpu=1,mem=32G,node=1   00:03:10  COMPLETED      0:0 2026-12-04T00:40:56 
+12389919           pai-cost    sharing      d3233    billing=104,cpu=4,gres/gpu=1,mem=32G,node=1   00:23:01  COMPLETED      0:0 2026-12-04T00:44:11 
+12389920           pai-cost    sharing      d3233    billing=104,cpu=4,gres/gpu=1,mem=32G,node=1   00:21:55  COMPLETED      0:0 2026-12-04T01:07:37 
+12390336         pai-hidden    sharing      d3233    billing=104,cpu=4,gres/gpu=1,mem=32G,node=1   00:02:16  COMPLETED      0:0 2026-12-04T01:17:38 
+12390773           pai-cost    sharing      d3233    billing=104,cpu=4,gres/gpu=1,mem=32G,node=1   00:03:38  COMPLETED      0:0 2026-12-04T01:19:56 
+12390782           pai-cost    sharing      d3233    billing=104,cpu=4,gres/gpu=1,mem=32G,node=1   00:28:10  COMPLETED      0:0 2026-12-04T01:23:37 
+12391013           pai-cost    sharing      d3233    billing=104,cpu=4,gres/gpu=1,mem=32G,node=1   00:17:38  COMPLETED      0:0 2026-12-04T01:29:34 

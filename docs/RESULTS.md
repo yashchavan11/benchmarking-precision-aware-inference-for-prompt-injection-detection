@@ -24,6 +24,7 @@ and the gate's separate quality/cost claims belong to [EXTENSION.md](EXTENSION.m
 | RES-011 | Part 2 / P2-A | How latency and throughput depend on batch size and length, and what that means for a cascade | Measured system profile: fixed benign passage, equal-length unpadded batches, A100 | R-P2-A-20261203-01 and -04 / V-055, V-060 | Observed; replicated in a clean second job; development diagnostic, not a registered Part 1 profile |
 | RES-012 | Part 1 interpretation | INT8's Test-A macro-F1 edge is a shifted operating point, not better detection | Descriptive post hoc analysis of the seen Test-A predictions | RES-009 evidence / V-056 | Observed; selects nothing |
 | RES-013 | Part 2 / P2-A | On development data a precision gate has little to recover and cannot tell when escalation helps | Development observation: 1,000 validation and 18,909 training examples | R-P2-A-20261203-02 / V-057 | Observed; independently recomputed; automated review only |
+| RES-020 | Part 2 / P2-D (development) | Measured in one process, the learned-gate cascade takes 0.36 to 0.39 of strict FP32's time and matches its decisions; it ties FP32 with TF32 enabled and stays slower than FP16 | Measured system profile with decisions: 18,909 training and 1,000 validation rows, batched, A100, four trials | R-P2-A-20261204-02 / V-066 | Observed on development data; the gate is in-sample on training rows and out of sample on validation; no held-out data |
 | RES-019 | Part 2 / P2-B, P2-C | Gate study, two iterations: a learned gate matches the confidence band; adding the low model's hidden state did not meet the declared adoption rule | Development observation: 18,909 training rows out of fold and 1,000 validation rows, batched scores | R-P2-A-20261203-05 scores / V-064 | Observed; fixed settings, one model family; no held-out data |
 | RES-018 | Part 2 / P2-A, P2-B | In padded batches a confidence-band cascade reproduces FP32's decisions at about half of strict FP32's time; INT8 alone is worse; FP16 alone is cheaper still | Development observation: 1,000 validation and 18,909 training examples, batched, A100 | R-P2-A-20261203-05 / V-063 | Observed on development data; escalation cost estimated, not yet measured in one process; no held-out data |
 | RES-017 | Part 2 / P2-A | One-layer projection: LLM.int8 would overtake FP16 from a model dimension of about 4,096, in large batches only | Measured layer benchmark on synthetic tensors, A100; a projection aid, not a result for any larger model | R-P2-A-20261203-07 / V-062 | Observed for one layer; end-to-end behavior of larger models not measured |
@@ -1038,3 +1039,95 @@ and at most 10 differing decisions is lower.
 **Limits.** One model family and fixed settings; one number of components; development
 data; batch composition of one seed. The declared rule used overall ROC-AUC, which
 weights the low-route-rate region the cascade does not use.
+
+
+### RES-020 - Integrated cost: the learned-gate cascade against every single-model policy
+
+December 4, 2026; R-P2-A-20261204-02. Both models held in one process on the A100:
+outlier-off INT8 scores every row in batches, the learned gate (D-018) selects rows, and
+FP32 scores the selected rows again in their own batches. Every stage is timed, including
+the gate. Batches of up to 16,384 tokens, Part 1 environment, four trials in balanced
+order. Evidence: [summaries, archives and receipt](evidence/part2-20261203/cost/). Check:
+V-066. The gate was fitted on the training rows, so training figures are in-sample for
+it; validation figures are out of sample for the gate.
+
+**Escalating to strict FP32** (the Part 1 FP32, TF32 disabled), 18,909 training rows:
+
+| Policy | Rows escalated | Time relative to strict FP32 | Relative to FP32 with TF32 | Relative to FP16 | Accuracy | Decisions differing from strict FP32 | Peak GPU memory (MiB) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Always-FP32, strict | | 1.00 | 3.03 | 4.04 | 0.8629 | 0 | 5,138 |
+| Always-FP32 with TF32 enabled | | 0.33 | 1.00 | 1.33 | 0.8628 | 3 | 5,138 |
+| Always-FP16 | | 0.25 | 0.75 | 1.00 | 0.8628 | 3 | 3,609 |
+| Always-INT8, outlier path off | | 0.29 | 0.88 | 1.18 | 0.8591 | 232 | 3,219 |
+| Gated, learned gate, threshold for 0 differing | 12.4% | 0.39 | 1.19 | 1.59 | 0.8629 | 0 | 5,885 |
+| Gated, learned gate, threshold for at most 3 | 11.0% | 0.38 | 1.16 | 1.54 | 0.8629 | 3 | 5,885 |
+| Gated, learned gate, threshold for at most 10 | 7.7% | 0.36 | 1.09 | 1.45 | 0.8628 | 9 | 5,885 |
+| Gated, confidence band of 1.5 logits (baseline) | 13.0% | 0.40 | 1.23 | 1.63 | 0.8628 | 1 | 5,885 |
+
+**Escalating to FP32 with TF32 enabled**, same rows; the reference here is always-FP32
+with TF32 enabled, measured in the same process:
+
+| Policy | Rows escalated | Time relative to FP32 with TF32 | Relative to FP16 | Accuracy | Decisions differing from FP32 with TF32 |
+|---|---:|---:|---:|---:|---:|
+| Always-FP32 with TF32 enabled | | 1.00 | 1.34 | 0.8628 | 0 |
+| Always-FP16 | | 0.75 | 1.00 | 0.8628 | 6 |
+| Always-INT8, outlier path off | | 0.87 | 1.17 | 0.8591 | 231 |
+| Gated, learned gate, threshold for 0 differing | 12.4% | 0.97 | 1.30 | 0.8628 | 2 |
+| Gated, learned gate, threshold for at most 3 | 11.0% | 0.96 | 1.28 | 0.8629 | 5 |
+| Gated, learned gate, threshold for at most 10 | 7.7% | 0.94 | 1.26 | 0.8628 | 8 |
+| Gated, confidence band of 1.5 logits (baseline) | 13.0% | 0.98 | 1.31 | 0.8628 | 2 |
+
+- **Faster than strict FP32, with the same decisions.** The gated version takes 0.36 to
+  0.39 of strict FP32's time (2.5 to 2.8 times faster) and leaves 0 to 9 of 18,909
+  decisions different.
+- **Better than INT8 alone.** INT8 alone differs from FP32 on 232 decisions and is 0.38
+  accuracy points lower (RES-018); the gate removes that.
+- **A tie with FP32 that has TF32 enabled.** Escalating to TF32-enabled FP32, the gated
+  version takes 0.94 to 0.97 of always-FP32-with-TF32's time on these 18,909 rows. On the
+  1,000 validation rows, where the escalated rows fill only one or two small batches, it
+  takes 0.98 to 1.10. Escalating to strict FP32 it is 9 to 23% slower than
+  TF32-enabled FP32.
+- **Slower than FP16 in every configuration**, by 26 to 63%. FP16 alone differs from
+  strict FP32 on 3 decisions.
+- **The learned gate and the confidence band cost the same.** At 12.4% and 13.0% of rows
+  escalated they take 0.39 and 0.40 (RES-019). Computing the gate takes 7 ms for all
+  18,909 rows.
+- **More memory than any single model.** Both models resident take 3,021 MiB before any
+  input and 5,885 MiB at peak, against 5,138 MiB for FP32 alone, 3,609 MiB for FP16 alone
+  and 3,219 MiB for INT8 alone.
+- **Stable timings.** Across the four trials each time ratio varies by less than 0.5%.
+
+**Validation rows, out of sample for the gate** (1,000 rows, strict FP32 escalation): at
+all three gate thresholds no decision differs from FP32 (INT8 alone: 12). The gate
+escalates 12.7%, 11.3% and 7.3% of the rows, and the gated version takes 0.52, 0.50 and
+0.41 of strict FP32's time. The saving is smaller than on the training rows because
+1,000 rows give few, partly filled batches.
+
+**Other batch sizes** (first measurement, confidence band as the routing rule, strict
+FP32 escalation; [summaries](evidence/part2-20261203/cost/)): with batches of up to 4,096
+tokens the gated version takes 0.36 to 0.43 of strict FP32's time on the training rows,
+close to the 16,384-token figures. At batch one, on the validation rows, it loses:
+INT8 alone takes 1.48 times strict FP32's time and the gated version 1.56 to 1.65 times.
+
+**The low model's scores depend on padding.** An unpadded, exact-length pass of
+outlier-off INT8 gives a different margin on 27% of the training rows (median change
+0.09 logits, 0.50 at the 95th percentile, 1.63 at most) and a different decision on 34.
+In aggregate it is the same scorer: 228 against 232 decisions differing from FP32, and
+accuracy 0.8594 against 0.8591. So the batch plan is part of the treatment (D-017).
+
+**What this supports.** The three statements of D-017 hold on development data, in
+measured form: FP32 alone takes more time (2.5 to 2.8 times more than the gated
+version), INT8 alone has worse quality, and the gated version is faster than strict FP32
+and better than INT8 alone. Two single-model options remain at least as fast: FP16 alone
+is faster than every gated configuration, and FP32 with TF32 enabled is faster than the
+gated version that escalates to strict FP32 and tied with the one that escalates to
+TF32-enabled FP32.
+
+**Limits.** Development data; the gate and its thresholds were fitted on the training
+rows reported here. Forward time only: tokenization, tensor creation and model loading
+are outside the timed region (wall-clock ratios, which include tensor creation and
+re-batching, are within 0.01 of the forward ratios). One GPU model, one batching policy,
+bulk scoring of a fixed set; queueing delay to fill a batch is not modeled. FP16 and
+TF32-enabled FP32 alone were timed in separate processes of an earlier job the same
+night. The frozen threshold equals one validation row's batch-one FP32 score, so that
+row's FP32 decision can change with any numerical perturbation (V-066).
