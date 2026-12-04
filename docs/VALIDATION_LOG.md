@@ -1,5 +1,16 @@
 # Correctness and validity evidence
 
+### V-061 - TF32 sensitivity run: same grid, same job, comparable device
+
+S-20261203-01. R-P2-A-20261203-06, job 12387681, node d3233, source commit `04a186a`. Both
+processes ended complete with no recorded error. The recorded flags show TF32 matrix
+multiplication enabled in the sensitivity process and disabled in the strict FP32 process
+of the same job. The job ran on a different physical A100 of the same node (UUID
+`4ecb7684...`); its strict FP32 grid agrees with run 02 in all 39 cells (ratios 0.988 to
+1.015), so the device change does not explain the TF32 effect. The INT8 and FP16 columns
+of RES-016 come from run 02. Limits: one job; logit agreement checked on eight benign
+windows only.
+
 ### V-060 - INT8 mechanism follow-up and clean rerun: completeness, stability and score invariance
 
 S-20261203-01. R-P2-A-20261203-04: jobs 12376418 (smoke) and 12379531 (full), node d3233,

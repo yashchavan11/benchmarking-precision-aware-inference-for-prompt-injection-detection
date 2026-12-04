@@ -240,7 +240,9 @@ defensible as a conditional result if these hold:
    routing, including the expected null.
 7. FP32 is labeled strict FP32 (TF32 disabled, as frozen in Part 1), and FP32 with TF32
    enabled is reported as a sensitivity row. If that row is as fast as INT8, the
-   "faster than FP32" headline is dropped. A measurement is queued (job 12387681).
+   "faster than FP32" headline is dropped. Measured on December 3 (RES-016): FP32 with
+   TF32 enabled is faster than INT8 in every cell, so the headline has to read "faster
+   than strict FP32 (TF32 disabled)" and the TF32-enabled row has to be shown.
 8. One cuBLAS workspace setting is chosen for every arm (sub-decision 5).
 9. Any larger-model projection is labeled a hypothetical, built from measured
    components, and placed in the discussion. The sources support INT8 overtaking FP16

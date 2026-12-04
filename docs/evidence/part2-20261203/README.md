@@ -10,6 +10,7 @@ All files are text-free: no prompt text is included.
 | `latency/summary-01/` | Tables computed from run 01 | RES-010, RES-011 |
 | `latency/run-02/`, `latency/summary-02/` | Clean rerun with the profiler last (job 12374805) | V-055, V-060 |
 | `latency/mechanism-01/`, `latency/mechanism-summary-01/` | Follow-up INT8 mechanism checks (job 12379531): detection-only threshold, direct timing of the outlier multiply, fixed-batch-size composition test, outlier counts on validation requests, and the same treatments without the cuBLAS workspace setting | R-P2-A-20261203-04, RES-010, RES-011, RES-015, V-060 |
+| `latency/tf32-01/` | TF32 sensitivity of the FP32 cost baseline (job 12387681): the latency grid for FP32 with TF32 enabled and for strict FP32 in the same job | R-P2-A-20261203-06, RES-016, V-061 |
 | `operating-point/` | Operating-point analysis of the published Test-A predictions | RES-012, V-056 |
 | `development/` | Paired FP32 / FP16 / INT8 scores for eligible validation and training (`development-scores.tgz` with `receipt.json`), the benefit characterization (`headroom/`) and the benefit signal check (`signal-*/`) | R-P2-A-20261203-02, RES-013, V-057 |
 | `cpu-probe/` | Raw record and summary of the CPU INT8 feasibility probe | R-P2-A-20261203-03, RES-014, V-058 |

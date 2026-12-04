@@ -436,3 +436,19 @@ paragraphs of RES-010 and RES-011, and RES-015. Checks: V-060.
 12376418, 12379531). CPU-only time on node d3204: 7m42s on 8 CPUs (12374052, 12374161).
 Scheduler accounting: [slurm-accounting.txt](evidence/part2-20261203/slurm-accounting.txt).
 
+
+## R-P2-A-20261203-06 - TF32 sensitivity of the FP32 cost baseline
+
+**Phase and purpose.** P2-A, under D-015 and D-016. The design review (Q-017, condition 7)
+asked whether FP32 with TF32 enabled would remove the regime in which INT8 is cheaper
+than FP32. Verification purpose; the study baseline stays strict FP32.
+
+**Data role.** None: the fixed benign passage only.
+
+**Conditions and execution.** Same allocation and thread settings as
+R-P2-A-20261203-01. `scripts/diagnose_latency.py` full mode for the diagnostic variant
+`fp32-tf32` and for strict `fp32`, one fresh process each, source commit `04a186a`. Job
+12387681, completed, exit 0:0, 4m37s. Explorer root:
+`/scratch/chavan.yas/precision-aware-inference/part2-diag-20261203-04`. Retained
+evidence: [raw records](evidence/part2-20261203/latency/tf32-01/). Result: RES-016.
+Check: V-061.

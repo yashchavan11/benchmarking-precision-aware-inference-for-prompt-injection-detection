@@ -24,6 +24,7 @@ and the gate's separate quality/cost claims belong to [EXTENSION.md](EXTENSION.m
 | RES-011 | Part 2 / P2-A | How latency and throughput depend on batch size and length, and what that means for a cascade | Measured system profile: fixed benign passage, equal-length unpadded batches, A100 | R-P2-A-20261203-01 and -04 / V-055, V-060 | Observed; replicated in a clean second job; development diagnostic, not a registered Part 1 profile |
 | RES-012 | Part 1 interpretation | INT8's Test-A macro-F1 edge is a shifted operating point, not better detection | Descriptive post hoc analysis of the seen Test-A predictions | RES-009 evidence / V-056 | Observed; selects nothing |
 | RES-013 | Part 2 / P2-A | On development data a precision gate has little to recover and cannot tell when escalation helps | Development observation: 1,000 validation and 18,909 training examples | R-P2-A-20261203-02 / V-057 | Observed; independently recomputed; automated review only |
+| RES-016 | Part 2 / P2-A | FP32 with TF32 enabled is about three times faster than strict FP32, and faster than INT8 in every measured cell | Measured system profile: fixed benign passage, equal-length batches, A100 | R-P2-A-20261203-06 / V-061 | Observed in one job; TF32-off remains the study baseline (D-016); must be disclosed beside any cost claim |
 | RES-015 | Part 1 interpretation / P2-A | A Part 1 environment setting adds about 11 ms to every batch-one request | Measured system profile: fixed benign passage, A100, with and without `CUBLAS_WORKSPACE_CONFIG` | R-P2-A-20261203-04 / V-060 | Observed in one job with repeats; Part 1 values unchanged; decision open (Q-017) |
 | RES-014 | Part 2 / P2-A | A CPU INT8 backend with integer kernels is faster than FP32, with no detectable ranking loss at n = 512 | Exploratory probe: 512 training examples, one CPU node | R-P2-A-20261203-03 / V-058 | Exploratory; not a study treatment |
 
@@ -733,3 +734,44 @@ team (Q-017).
 and FP16 repeat processes agreeing within 1%. Batch one only: the effect on batched
 throughput was not measured and is expected to be small where compute dominates.
 
+
+### RES-016 - FP32 with TF32 enabled: three times faster than strict FP32, and faster than INT8 everywhere
+
+December 3, 2026; R-P2-A-20261203-06, job 12387681. The same latency grid as RES-011, for
+FP32 weights with TF32 matrix multiplication enabled, and for strict FP32 again in the
+same job. Evidence: [raw records](evidence/part2-20261203/latency/tf32-01/). Check: V-061.
+The study's FP32 treatment keeps TF32 disabled, as frozen in Part 1 and as PyTorch does
+by default for matrix multiplication (D-016). This entry is a cost sensitivity check, not
+a new treatment.
+
+Median forward time in ms, with the INT8 and FP16 values of run 02:
+
+| Tokens x batch | Strict FP32 | FP32 with TF32 | FP16 | INT8 | INT8 with outlier path off |
+|---|---:|---:|---:|---:|---:|
+| 64 x 1 | 28.7 | 29.1 | 30.1 | 105.1 | 45.9 |
+| 1,024 x 1 | 93.5 | 35.0 | 30.5 | 113.8 | 46.1 |
+| 64 x 64 | 258.4 | 78.1 | 57.5 | 138.4 | 67.7 |
+| 256 x 32 | 531.7 | 163.9 | 126.2 | 233.2 | 147.5 |
+| 1,024 x 16 | 1,277.3 | 447.0 | 348.0 | 532.7 | 391.2 |
+
+- **TF32 makes FP32 about three times faster once compute-bound.** From 4,096 tokens per
+  batch its time is 0.30 to 0.35 of strict FP32's, and FP16 is only 1.3 times faster
+  than it. At batch one with short inputs nothing changes, because those forwards are
+  overhead-bound.
+- **INT8 does not beat TF32-enabled FP32 in any of the 39 cells.** From 4,096 tokens per
+  batch INT8 is 1.2 to 1.8 times slower. So the regime in which INT8 is cheaper than
+  FP32 (RES-011) exists only against strict FP32.
+- **INT8 with the outlier path off is about 10 to 14% faster than TF32-enabled FP32** in
+  those cells, and still 12 to 19% slower than FP16.
+- **Scores barely move.** On the eight passage windows of the path check the logit
+  margin differs from strict FP32 by at most 0.007.
+
+**What this means for Part 2.** The cascade's projected saving (Q-017) is against strict
+FP32 only. Enabling TF32, a one-line setting, removes it. Any cost sentence has to say
+"strict FP32 (TF32 disabled)", and the results table has to show the TF32-enabled row
+beside FP16.
+
+**Limits.** One job; one process per configuration; a different physical GPU of the same
+model on the same node as runs 01 and 02 (strict FP32 in this job is within 1.5% of
+run 02 in every cell). Score agreement was checked on eight benign windows only, not on
+dataset rows.
