@@ -24,6 +24,7 @@ and the gate's separate quality/cost claims belong to [EXTENSION.md](EXTENSION.m
 | RES-011 | Part 2 / P2-A | How latency and throughput depend on batch size and length, and what that means for a cascade | Measured system profile: fixed benign passage, equal-length unpadded batches, A100 | R-P2-A-20261203-01 and -04 / V-055, V-060 | Observed; replicated in a clean second job; development diagnostic, not a registered Part 1 profile |
 | RES-012 | Part 1 interpretation | INT8's Test-A macro-F1 edge is a shifted operating point, not better detection | Descriptive post hoc analysis of the seen Test-A predictions | RES-009 evidence / V-056 | Observed; selects nothing |
 | RES-013 | Part 2 / P2-A | On development data a precision gate has little to recover and cannot tell when escalation helps | Development observation: 1,000 validation and 18,909 training examples | R-P2-A-20261203-02 / V-057 | Observed; independently recomputed; automated review only |
+| RES-017 | Part 2 / P2-A | One-layer projection: LLM.int8 would overtake FP16 from a model dimension of about 4,096, in large batches only | Measured layer benchmark on synthetic tensors, A100; a projection aid, not a result for any larger model | R-P2-A-20261203-07 / V-062 | Observed for one layer; end-to-end behavior of larger models not measured |
 | RES-016 | Part 2 / P2-A | FP32 with TF32 enabled is about three times faster than strict FP32, and faster than INT8 in every measured cell | Measured system profile: fixed benign passage, equal-length batches, A100 | R-P2-A-20261203-06 / V-061 | Observed in one job; TF32-off remains the study baseline (D-016); must be disclosed beside any cost claim |
 | RES-015 | Part 1 interpretation / P2-A | A Part 1 environment setting adds about 11 ms to every batch-one request | Measured system profile: fixed benign passage, A100, with and without `CUBLAS_WORKSPACE_CONFIG` | R-P2-A-20261203-04 / V-060 | Observed in one job with repeats; Part 1 values unchanged; decision open (Q-017) |
 | RES-014 | Part 2 / P2-A | A CPU INT8 backend with integer kernels is faster than FP32, with no detectable ranking loss at n = 512 | Exploratory probe: 512 training examples, one CPU node | R-P2-A-20261203-03 / V-058 | Exploratory; not a study treatment |
@@ -775,3 +776,55 @@ beside FP16.
 model on the same node as runs 01 and 02 (strict FP32 in this job is within 1.5% of
 run 02 in every cell). Score agreement was checked on eight benign windows only, not on
 dataset rows.
+
+
+### RES-017 - One-layer projection: where LLM.int8 would overtake FP16 and FP32
+
+December 3, 2026; R-P2-A-20261203-07, job 12387478. One linear layer d -> 4d (the first
+feed-forward projection, the layer the LLM.int8 paper benchmarks), synthetic weights and
+activations with 1% outlier columns, on the A100 with bitsandbytes 0.48.2. Evidence:
+[summaries](evidence/part2-20261203/latency/scaling-summary-01/) and
+[raw records](evidence/part2-20261203/latency/scaling-01/). Check: V-062.
+
+**This is a projection aid.** No model larger than the study checkpoint was run. The
+table says how one layer's call time would compare if the model dimension were larger.
+
+Speed of the INT8 layer as studied (outlier threshold 6.0) relative to FP16; above 1
+means INT8 is faster. Part 1 cuBLAS setting:
+
+| Model dimension d | 64 tokens in the batch | 4,096 tokens | 16,384 tokens | LLM.int8 paper, Table 5 |
+|---|---:|---:|---:|---:|
+| 1,024 (the study checkpoint) | 0.16 | 0.34 | 0.42 | 0.20 |
+| 2,048 | 0.20 | 0.74 | 0.80 | 0.51 |
+| 4,096 | 0.38 | 1.01 | 1.05 | 0.86 |
+| 8,192 | 0.77 | 1.21 | 1.24 | 1.22 at 5,140 |
+| 12,288 | 0.95 | 1.31 | 1.33 | 1.81 |
+
+- **Against FP16.** The INT8 layer reaches parity at a dimension of about 4,096 when the
+  batch holds 4,096 tokens or more, and is 1.2 to 1.3 times faster at 8,192 and 12,288.
+  With 64 tokens it never reaches parity in the measured range (0.95 at 12,288). At the
+  study checkpoint's dimension it runs at 0.16 to 0.42 of FP16's speed, which matches
+  the per-layer cost measured in the real model (RES-010) and the paper's 0.20.
+- **If the overheads were removed.** With the outlier path off, the layer is faster than
+  FP16 from a dimension of 2,048 with 512 tokens or more (1.1 to 1.3 times), and 1.3 to
+  1.6 times faster at 4,096 and above. The int8 multiply alone is 1.5 to 2.0 times
+  faster than the FP16 multiply at every size.
+- **Against strict FP32** the INT8 layer is already faster at the study checkpoint's
+  dimension once the batch holds 4,096 tokens (3.0 to 4.4 times), and 11 to 16 times
+  faster in such batches from a dimension of 4,096. **Against FP32 with TF32 enabled** it is faster from
+  a dimension of 2,048 with 4,096 tokens or more (1.05 to 1.4 times), and 1.9 to 2.8
+  times faster at 4,096 and above.
+- **The cuBLAS workspace setting** matters only for small calls. Without it the 64-token
+  ratio at dimension 1,024 falls to 0.07, and the large-batch columns are unchanged.
+
+**How far this goes.** It supports one sentence: on this GPU and library version, the
+multiply in an LLM.int8 feed-forward layer would be as fast as FP16 at roughly the model
+dimension of a 6.7B-parameter model and about 30% faster at GPT-3 scale, in large batches.
+It does not show that a larger model would run faster end to end. The published
+end-to-end benchmarks found LLM.int8 slightly slower than 16-bit even for a 176B model
+(SOURCES, December 3).
+
+**Limits.** One layer shape; synthetic Gaussian inputs with a fixed 1% of outlier
+columns, where real layers ranged from under 1% to 27%; one process per cuBLAS setting;
+5 to 60 repetitions per cell; attention, normalization and every other part of a model
+are not included.

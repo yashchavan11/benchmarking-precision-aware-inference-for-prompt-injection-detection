@@ -1,5 +1,16 @@
 # Correctness and validity evidence
 
+### V-062 - Layer scaling sweep: completeness and agreement with the model-level measurement
+
+S-20261203-01. R-P2-A-20261203-07, jobs 12387477 (smoke) and 12387478 (full), node d3233,
+source commit `04a186a`. Both full processes ended complete with all 20 cells measured and
+no out-of-memory cell. The synthetic inputs produced exactly 1% outlier columns at every
+dimension (10, 20, 41, 82, 123). The summary function has four known-answer unit tests.
+Consistency check against the real model: at dimension 1,024 and 64 tokens the sweep
+gives 394 µs for the INT8 layer and 65 µs for FP16, against 391 µs and 64 µs measured on
+layer 13 `up_proj` of the checkpoint (RES-010). Limits: synthetic tensors; one process
+per setting; one layer shape.
+
 ### V-061 - TF32 sensitivity run: same grid, same job, comparable device
 
 S-20261203-01. R-P2-A-20261203-06, job 12387681, node d3233, source commit `04a186a`. Both

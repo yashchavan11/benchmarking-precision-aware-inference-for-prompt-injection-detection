@@ -452,3 +452,22 @@ R-P2-A-20261203-01. `scripts/diagnose_latency.py` full mode for the diagnostic v
 `/scratch/chavan.yas/precision-aware-inference/part2-diag-20261203-04`. Retained
 evidence: [raw records](evidence/part2-20261203/latency/tf32-01/). Result: RES-016.
 Check: V-061.
+
+
+## R-P2-A-20261203-07 - Layer-level INT8 scaling sweep for the larger-model projection
+
+**Phase and purpose.** P2-A, under D-016 item 9. Measure how one LLM.int8 linear layer
+compares with FP16 and FP32 as the model dimension grows, so the projection in the report
+rests on measured components. Verification purpose.
+
+**Data role.** None: synthetic weights and activations only. No checkpoint, tokenizer or
+dataset row is read.
+
+**Conditions and execution.** Same allocation and thread settings as
+R-P2-A-20261203-01; `scripts/project_int8_scaling.py`, one process with the Part 1 cuBLAS
+workspace setting and one without, source commit `04a186a`. Job 12387477 (smoke,
+completed, 47s) and job 12387478 (full, completed, exit 0:0, 3m28s). Explorer root:
+`/scratch/chavan.yas/precision-aware-inference/part2-scale-20261203-01`. Retained
+evidence: [raw records](evidence/part2-20261203/latency/scaling-01/) and
+[summaries](evidence/part2-20261203/latency/scaling-summary-01/). Result: RES-017.
+Check: V-062.

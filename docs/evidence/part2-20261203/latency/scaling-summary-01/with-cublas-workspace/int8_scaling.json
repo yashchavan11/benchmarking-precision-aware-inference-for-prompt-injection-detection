@@ -1,0 +1,717 @@
+{
+ "cells": [
+  {
+   "dimension": 1024,
+   "fp16_speed_relative_to_fp32": 1.5903619637176512,
+   "fp32_tf32_speed_relative_to_fp32": 1.2754844048084217,
+   "microseconds": {
+    "fp16_linear": 64.99327719211578,
+    "fp32_linear": 103.36283594369888,
+    "fp32_tf32_linear": 81.03810250759125,
+    "int8_as_studied": 394.4430500268936,
+    "int8_detection_only": 200.3321424126625,
+    "int8_matmul_only": 36.04870289564133,
+    "int8_no_outlier_path": 109.81224477291107
+   },
+   "outlier_columns": 10,
+   "rows": 64,
+   "speed_relative_to_fp16": {
+    "int8_as_studied": 0.1647722711496234,
+    "int8_detection_only": 0.32442760512307944,
+    "int8_matmul_only": 1.8029297026377658,
+    "int8_no_outlier_path": 0.5918581969298617
+   },
+   "speed_relative_to_fp32": {
+    "int8_as_studied": 0.26204755271173236,
+    "int8_detection_only": 0.5159573231677553,
+    "int8_matmul_only": 2.867310822331878,
+    "int8_no_outlier_path": 0.9412687643117632
+   },
+   "speed_relative_to_fp32_tf32": {
+    "int8_as_studied": 0.20544943687578213,
+    "int8_detection_only": 0.4045187234141466,
+    "int8_matmul_only": 2.248017154519854,
+    "int8_no_outlier_path": 0.7379696378593843
+   }
+  },
+  {
+   "dimension": 1024,
+   "fp16_speed_relative_to_fp32": 3.897409926204601,
+   "fp32_tf32_speed_relative_to_fp32": 2.8072587627874164,
+   "microseconds": {
+    "fp16_linear": 83.67281407117844,
+    "fp32_linear": 326.1072561144829,
+    "fp32_tf32_linear": 116.16572737693787,
+    "int8_as_studied": 400.8691757917404,
+    "int8_detection_only": 204.00062203407288,
+    "int8_matmul_only": 51.92495882511139,
+    "int8_no_outlier_path": 109.39128696918488
+   },
+   "outlier_columns": 10,
+   "rows": 512,
+   "speed_relative_to_fp16": {
+    "int8_as_studied": 0.20872848082150408,
+    "int8_detection_only": 0.41015960263691315,
+    "int8_matmul_only": 1.6114180148509525,
+    "int8_no_outlier_path": 0.7648946857600164
+   },
+   "speed_relative_to_fp32": {
+    "int8_as_studied": 0.8135004530353368,
+    "int8_detection_only": 1.5985601066452402,
+    "int8_matmul_only": 6.280356566345016,
+    "int8_no_outlier_path": 2.981108140782237
+   },
+   "speed_relative_to_fp32_tf32": {
+    "int8_as_studied": 0.2897846339706805,
+    "int8_detection_only": 0.5694381037599752,
+    "int8_matmul_only": 2.237184775980199,
+    "int8_no_outlier_path": 1.0619285191302423
+   }
+  },
+  {
+   "dimension": 1024,
+   "fp16_speed_relative_to_fp32": 8.844730414368694,
+   "fp32_tf32_speed_relative_to_fp32": 5.27873674233644,
+   "microseconds": {
+    "fp16_linear": 215.81165492534637,
+    "fp32_linear": 1908.7959080934525,
+    "fp32_tf32_linear": 361.6008907556534,
+    "int8_as_studied": 636.6567686200142,
+    "int8_detection_only": 380.01034408807755,
+    "int8_matmul_only": 147.74687588214874,
+    "int8_no_outlier_path": 267.9973840713501
+   },
+   "outlier_columns": 10,
+   "rows": 4096,
+   "speed_relative_to_fp16": {
+    "int8_as_studied": 0.3389764557017576,
+    "int8_detection_only": 0.567909948460051,
+    "int8_matmul_only": 1.4606850644848148,
+    "int8_no_outlier_path": 0.8052752293577982
+   },
+   "speed_relative_to_fp32": {
+    "int8_as_studied": 2.998155367500238,
+    "int8_detection_only": 5.023010393767171,
+    "int8_matmul_only": 12.919365615662938,
+    "int8_no_outlier_path": 7.122442313038643
+   },
+   "speed_relative_to_fp32_tf32": {
+    "int8_as_studied": 0.5679683442923911,
+    "int8_detection_only": 0.9515553889023682,
+    "int8_matmul_only": 2.447435105457571,
+    "int8_no_outlier_path": 1.3492702251876565
+   }
+  },
+  {
+   "dimension": 1024,
+   "fp16_speed_relative_to_fp32": 10.50545528876575,
+   "fp32_tf32_speed_relative_to_fp32": 5.5958074654771615,
+   "microseconds": {
+    "fp16_linear": 715.3134793043137,
+    "fp32_linear": 7514.693774282932,
+    "fp32_tf32_linear": 1342.9149985313416,
+    "int8_as_studied": 1712.8726467490196,
+    "int8_detection_only": 1155.8644473552704,
+    "int8_matmul_only": 455.8274522423744,
+    "int8_no_outlier_path": 935.0227192044258
+   },
+   "outlier_columns": 10,
+   "rows": 16384,
+   "speed_relative_to_fp16": {
+    "int8_as_studied": 0.4176104281085678,
+    "int8_detection_only": 0.6188558536781887,
+    "int8_matmul_only": 1.569263711049953,
+    "int8_no_outlier_path": 0.7650225653478729
+   },
+   "speed_relative_to_fp32": {
+    "int8_as_studied": 4.387187680616883,
+    "int8_detection_only": 6.501362501007171,
+    "int8_matmul_only": 16.485829752717898,
+    "int8_no_outlier_path": 8.036910355158954
+   },
+   "speed_relative_to_fp32_tf32": {
+    "int8_as_studied": 0.7840133363564148,
+    "int8_detection_only": 1.1618274111675126,
+    "int8_matmul_only": 2.946103820480916,
+    "int8_no_outlier_path": 1.4362378271128806
+   }
+  },
+  {
+   "dimension": 2048,
+   "fp16_speed_relative_to_fp32": 2.5519887453638574,
+   "fp32_tf32_speed_relative_to_fp32": 1.7500857126910596,
+   "microseconds": {
+    "fp16_linear": 80.10212332010269,
+    "fp32_linear": 204.41971719264984,
+    "fp32_tf32_linear": 116.8055459856987,
+    "int8_as_studied": 394.6209326386452,
+    "int8_detection_only": 202.94636487960815,
+    "int8_matmul_only": 45.483000576496124,
+    "int8_no_outlier_path": 109.13889855146408
+   },
+   "outlier_columns": 20,
+   "rows": 64,
+   "speed_relative_to_fp16": {
+    "int8_as_studied": 0.20298498304308732,
+    "int8_detection_only": 0.3946960240831161,
+    "int8_matmul_only": 1.7611442144275857,
+    "int8_no_outlier_path": 0.7339465981721522
+   },
+   "speed_relative_to_fp32": {
+    "int8_as_studied": 0.5180153922038322,
+    "int8_detection_only": 1.0072598112999742,
+    "int8_matmul_only": 4.49442021418187,
+    "int8_no_outlier_path": 1.8730234582334218
+   },
+   "speed_relative_to_fp32_tf32": {
+    "int8_as_studied": 0.2959942981348576,
+    "int8_detection_only": 0.5755488454054848,
+    "int8_matmul_only": 2.5681143395376456,
+    "int8_no_outlier_path": 1.0702466997192521
+   }
+  },
+  {
+   "dimension": 2048,
+   "fp16_speed_relative_to_fp32": 6.4710499167663125,
+   "fp32_tf32_speed_relative_to_fp32": 3.726412610544792,
+   "microseconds": {
+    "fp16_linear": 158.8873565196991,
+    "fp32_linear": 1028.1680151820183,
+    "fp32_tf32_linear": 275.91362595558167,
+    "int8_as_studied": 405.5025056004524,
+    "int8_detection_only": 235.42717099189758,
+    "int8_matmul_only": 85.56339889764786,
+    "int8_no_outlier_path": 146.09843492507935
+   },
+   "outlier_columns": 20,
+   "rows": 512,
+   "speed_relative_to_fp16": {
+    "int8_as_studied": 0.3918282977917112,
+    "int8_detection_only": 0.6748896308369068,
+    "int8_matmul_only": 1.8569547092181597,
+    "int8_no_outlier_path": 1.087536335356214
+   },
+   "speed_relative_to_fp32": {
+    "int8_as_studied": 2.5355404738117384,
+    "int8_detection_only": 4.367244489453613,
+    "int8_matmul_only": 12.016446616524986,
+    "int8_no_outlier_path": 7.037501912387169
+   },
+   "speed_relative_to_fp32_tf32": {
+    "int8_as_studied": 0.6804239730825323,
+    "int8_detection_only": 1.171970188458313,
+    "int8_matmul_only": 3.22466883632841,
+    "int8_no_outlier_path": 1.8885460757815289
+   }
+  },
+  {
+   "dimension": 2048,
+   "fp16_speed_relative_to_fp32": 9.114020422074288,
+   "fp32_tf32_speed_relative_to_fp32": 6.434480001149222,
+   "microseconds": {
+    "fp16_linear": 823.8768205046654,
+    "fp32_linear": 7508.830167353153,
+    "fp32_tf32_linear": 1166.9676750898361,
+    "int8_as_studied": 1116.4471507072449,
+    "int8_detection_only": 769.3124935030937,
+    "int8_matmul_only": 407.21893310546875,
+    "int8_no_outlier_path": 623.525120317936
+   },
+   "outlier_columns": 20,
+   "rows": 4096,
+   "speed_relative_to_fp16": {
+    "int8_as_studied": 0.7379452041081903,
+    "int8_detection_only": 1.0709260898040416,
+    "int8_matmul_only": 2.0231790654274007,
+    "int8_no_outlier_path": 1.3213209759449145
+   },
+   "speed_relative_to_fp32": {
+    "int8_as_studied": 6.725647660613826,
+    "int8_detection_only": 9.7604422530062,
+    "int8_matmul_only": 18.439295319818502,
+    "int8_no_outlier_path": 12.04254635887708
+   },
+   "speed_relative_to_fp32_tf32": {
+    "int8_as_studied": 1.045251156179303,
+    "int8_detection_only": 1.5168968201413244,
+    "int8_matmul_only": 2.8657009294496487,
+    "int8_no_outlier_path": 1.8715648128094637
+   }
+  },
+  {
+   "dimension": 2048,
+   "fp16_speed_relative_to_fp32": 9.947237392233134,
+   "fp32_tf32_speed_relative_to_fp32": 5.7488793735709045,
+   "microseconds": {
+    "fp16_linear": 2994.2411929368973,
+    "fp32_linear": 29784.42795574665,
+    "fp32_tf32_linear": 5180.910229682922,
+    "int8_as_studied": 3749.450668692589,
+    "int8_detection_only": 2687.3713359236717,
+    "int8_matmul_only": 1650.4554077982903,
+    "int8_no_outlier_path": 2450.2454325556755
+   },
+   "outlier_columns": 20,
+   "rows": 16384,
+   "speed_relative_to_fp16": {
+    "int8_as_studied": 0.7985813009725425,
+    "int8_detection_only": 1.1141895996698021,
+    "int8_matmul_only": 1.8141909068183908,
+    "int8_no_outlier_path": 1.2220168449875728
+   },
+   "speed_relative_to_fp32": {
+    "int8_as_studied": 7.943677777772258,
+    "int8_detection_only": 11.083108447872723,
+    "int8_matmul_only": 18.046187624953234,
+    "int8_no_outlier_path": 12.155691654399146
+   },
+   "speed_relative_to_fp32_tf32": {
+    "int8_as_studied": 1.3817784756958744,
+    "int8_detection_only": 1.9278728475021858,
+    "int8_matmul_only": 3.139079193053912,
+    "int8_no_outlier_path": 2.114445418751005
+   }
+  },
+  {
+   "dimension": 4096,
+   "fp16_speed_relative_to_fp32": 3.7739561448753918,
+   "fp32_tf32_speed_relative_to_fp32": 2.2785831203405857,
+   "microseconds": {
+    "fp16_linear": 148.05980026721954,
+    "fp32_linear": 558.7711930274963,
+    "fp32_tf32_linear": 245.22747844457626,
+    "int8_as_studied": 394.2931070923805,
+    "int8_detection_only": 218.42308342456818,
+    "int8_matmul_only": 84.75128561258316,
+    "int8_no_outlier_path": 136.23572885990143
+   },
+   "outlier_columns": 41,
+   "rows": 64,
+   "speed_relative_to_fp16": {
+    "int8_as_studied": 0.37550694547782193,
+    "int8_detection_only": 0.677857843346267,
+    "int8_matmul_only": 1.7469917912989967,
+    "int8_no_outlier_path": 1.086791266184493
+   },
+   "speed_relative_to_fp32": {
+    "int8_as_studied": 1.4171467443294148,
+    "int8_detection_only": 2.5582057732486247,
+    "int8_matmul_only": 6.5930704058197165,
+    "int8_no_outlier_path": 4.101502577213875
+   },
+   "speed_relative_to_fp32_tf32": {
+    "int8_as_studied": 0.621942088343738,
+    "int8_detection_only": 1.122717775977487,
+    "int8_matmul_only": 2.893495675871694,
+    "int8_no_outlier_path": 1.8000232427776486
+   }
+  },
+  {
+   "dimension": 4096,
+   "fp16_speed_relative_to_fp32": 11.810026670789687,
+   "fp32_tf32_speed_relative_to_fp32": 5.753288358745565,
+   "microseconds": {
+    "fp16_linear": 361.41369491815567,
+    "fp32_linear": 4268.305376172066,
+    "fp32_tf32_linear": 741.889700293541,
+    "int8_as_studied": 599.3535742163658,
+    "int8_detection_only": 380.83549588918686,
+    "int8_matmul_only": 217.59141236543655,
+    "int8_no_outlier_path": 288.17541897296906
+   },
+   "outlier_columns": 41,
+   "rows": 512,
+   "speed_relative_to_fp16": {
+    "int8_as_studied": 0.6030058223823753,
+    "int8_detection_only": 0.9490021251152428,
+    "int8_matmul_only": 1.6609740751678888,
+    "int8_no_outlier_path": 1.254144771286188
+   },
+   "speed_relative_to_fp32": {
+    "int8_as_studied": 7.121514844977321,
+    "int8_detection_only": 11.20774040824711,
+    "int8_matmul_only": 19.616148127223,
+    "int8_no_outlier_path": 14.811483197921312
+   },
+   "speed_relative_to_fp32_tf32": {
+    "int8_as_studied": 1.23781642791325,
+    "int8_detection_only": 1.9480581728899855,
+    "int8_matmul_only": 3.409554137401182,
+    "int8_no_outlier_path": 2.574437830046602
+   }
+  },
+  {
+   "dimension": 4096,
+   "fp16_speed_relative_to_fp32": 11.20655138804402,
+   "fp32_tf32_speed_relative_to_fp32": 6.001572040374395,
+   "microseconds": {
+    "fp16_linear": 2694.5769786834717,
+    "fp32_linear": 30196.91538065672,
+    "fp32_tf32_linear": 5031.500943005085,
+    "int8_as_studied": 2673.710696399212,
+    "int8_detection_only": 2087.969332933426,
+    "int8_matmul_only": 1565.0354325771332,
+    "int8_no_outlier_path": 1911.3235175609589
+   },
+   "outlier_columns": 41,
+   "rows": 4096,
+   "speed_relative_to_fp16": {
+    "int8_as_studied": 1.0078042408673313,
+    "int8_detection_only": 1.2905251701651248,
+    "int8_matmul_only": 1.7217354461082903,
+    "int8_no_outlier_path": 1.4097963813692949
+   },
+   "speed_relative_to_fp32": {
+    "int8_as_studied": 11.294010014368443,
+    "int8_detection_only": 14.462336637019725,
+    "int8_matmul_only": 19.29471675342945,
+    "int8_no_outlier_path": 15.798955594493506
+   },
+   "speed_relative_to_fp32_tf32": {
+    "int8_as_studied": 1.8818419471415508,
+    "int8_detection_only": 2.409758066674398,
+    "int8_matmul_only": 3.2149437886653764,
+    "int8_no_outlier_path": 2.632469541015111
+   }
+  },
+  {
+   "dimension": 4096,
+   "fp16_speed_relative_to_fp32": 11.164573330184146,
+   "fp32_tf32_speed_relative_to_fp32": 5.953276167074919,
+   "microseconds": {
+    "fp16_linear": 10555.739514529705,
+    "fp32_linear": 117850.32786428928,
+    "fp32_tf32_linear": 19795.87785899639,
+    "int8_as_studied": 10091.274976730347,
+    "int8_detection_only": 7931.19240552187,
+    "int8_matmul_only": 6213.987246155739,
+    "int8_no_outlier_path": 7532.2045013308525
+   },
+   "outlier_columns": 41,
+   "rows": 16384,
+   "speed_relative_to_fp16": {
+    "int8_as_studied": 1.0460263483920889,
+    "int8_detection_only": 1.330914568051655,
+    "int8_matmul_only": 1.698706337232986,
+    "int8_no_outlier_path": 1.4014143552083098
+   },
+   "speed_relative_to_fp32": {
+    "int8_as_studied": 11.678437871928223,
+    "int8_detection_only": 14.859093291223058,
+    "int8_matmul_only": 18.96533146848619,
+    "int8_no_outlier_path": 15.646193334695905
+   },
+   "speed_relative_to_fp32_tf32": {
+    "int8_as_studied": 1.9616825331431424,
+    "int8_detection_only": 2.495952291513451,
+    "int8_matmul_only": 3.1856965704657734,
+    "int8_no_outlier_path": 2.628165214513054
+   }
+  },
+  {
+   "dimension": 8192,
+   "fp16_speed_relative_to_fp32": 6.195197738833452,
+   "fp32_tf32_speed_relative_to_fp32": 3.4821041000749773,
+   "microseconds": {
+    "fp16_linear": 411.2180322408676,
+    "fp32_linear": 2547.5770235061646,
+    "fp32_tf32_linear": 731.6200062632561,
+    "int8_as_studied": 537.0508879423141,
+    "int8_detection_only": 357.08583891391754,
+    "int8_matmul_only": 225.5430445075035,
+    "int8_no_outlier_path": 267.3231065273285
+   },
+   "outlier_columns": 82,
+   "rows": 64,
+   "speed_relative_to_fp16": {
+    "int8_as_studied": 0.7656965875551024,
+    "int8_detection_only": 1.151594343510216,
+    "int8_matmul_only": 1.8232352637555487,
+    "int8_no_outlier_path": 1.5382809124987806
+   },
+   "speed_relative_to_fp32": {
+    "int8_as_studied": 4.743641767853861,
+    "int8_detection_only": 7.134354672967883,
+    "int8_matmul_only": 11.295302983379788,
+    "int8_no_outlier_path": 9.529954430803105
+   },
+   "speed_relative_to_fp32_tf32": {
+    "int8_as_studied": 1.3622917728828725,
+    "int8_detection_only": 2.0488631206672614,
+    "int8_matmul_only": 3.2438154227314957,
+    "int8_no_outlier_path": 2.736837887930434
+   }
+  },
+  {
+   "dimension": 8192,
+   "fp16_speed_relative_to_fp32": 11.969082607886348,
+   "fp32_tf32_speed_relative_to_fp32": 5.923093058365372,
+   "microseconds": {
+    "fp16_linear": 1335.8918949961662,
+    "fp32_linear": 15989.400446414948,
+    "fp32_tf32_linear": 2699.5018124580383,
+    "int8_as_studied": 1273.2967734336853,
+    "int8_detection_only": 1019.4433853030205,
+    "int8_matmul_only": 788.9820262789726,
+    "int8_no_outlier_path": 911.341980099678
+   },
+   "outlier_columns": 82,
+   "rows": 512,
+   "speed_relative_to_fp16": {
+    "int8_as_studied": 1.0491598839080392,
+    "int8_detection_only": 1.3104130295564027,
+    "int8_matmul_only": 1.6931841924163356,
+    "int8_no_outlier_path": 1.4658513754080034
+   },
+   "speed_relative_to_fp32": {
+    "int8_as_studied": 12.557481319375771,
+    "int8_detection_only": 15.684441801211198,
+    "int8_matmul_only": 20.265861469398452,
+    "int8_no_outlier_path": 17.544896203142212
+   },
+   "speed_relative_to_fp32_tf32": {
+    "int8_as_studied": 2.1200884733087966,
+    "int8_detection_only": 2.6480154281992183,
+    "int8_matmul_only": 3.421499758606077,
+    "int8_no_outlier_path": 2.962117263777073
+   }
+  },
+  {
+   "dimension": 8192,
+   "fp16_speed_relative_to_fp32": 12.35611309315466,
+   "fp32_tf32_speed_relative_to_fp32": 6.156652443918401,
+   "microseconds": {
+    "fp16_linear": 9850.25055706501,
+    "fp32_linear": 121710.80987900496,
+    "fp32_tf32_linear": 19768.991507589817,
+    "int8_as_studied": 8117.753081023693,
+    "int8_detection_only": 7102.8172969818115,
+    "int8_matmul_only": 6056.163460016251,
+    "int8_no_outlier_path": 6736.252456903458
+   },
+   "outlier_columns": 82,
+   "rows": 4096,
+   "speed_relative_to_fp16": {
+    "int8_as_studied": 1.2134208146945558,
+    "int8_detection_only": 1.3868089442833706,
+    "int8_matmul_only": 1.6264836017221005,
+    "int8_no_outlier_path": 1.462274554002242
+   },
+   "speed_relative_to_fp32": {
+    "int8_as_studied": 14.993164815953795,
+    "int8_detection_only": 17.135568154163746,
+    "int8_matmul_only": 20.097015327039795,
+    "int8_no_outlier_path": 18.068029762493993
+   },
+   "speed_relative_to_fp32_tf32": {
+    "int8_as_studied": 2.4352787415772,
+    "int8_detection_only": 2.7832605966072395,
+    "int8_matmul_only": 3.264276408341325,
+    "int8_no_outlier_path": 2.9347165406976585
+   }
+  },
+  {
+   "dimension": 8192,
+   "fp16_speed_relative_to_fp32": 12.192987286230293,
+   "fp32_tf32_speed_relative_to_fp32": 6.109181179951195,
+   "microseconds": {
+    "fp16_linear": 39446.26171141863,
+    "fp32_linear": 480967.76753664017,
+    "fp32_tf32_linear": 78728.67956757545,
+    "int8_as_studied": 31691.97216629982,
+    "int8_detection_only": 27911.54570877552,
+    "int8_matmul_only": 24279.789999127388,
+    "int8_no_outlier_path": 27056.59717321396
+   },
+   "outlier_columns": 82,
+   "rows": 16384,
+   "speed_relative_to_fp16": {
+    "int8_as_studied": 1.244676775065594,
+    "int8_detection_only": 1.4132596640470736,
+    "int8_matmul_only": 1.6246541552804337,
+    "int8_no_outlier_path": 1.4579165834819185
+   },
+   "speed_relative_to_fp32": {
+    "int8_as_studied": 15.176328093840912,
+    "int8_detection_only": 17.231857115868063,
+    "int8_matmul_only": 19.809387459855547,
+    "int8_no_outlier_path": 17.776358366779338
+   },
+   "speed_relative_to_fp32_tf32": {
+    "int8_as_studied": 2.484183665013214,
+    "int8_detection_only": 2.820649217675637,
+    "int8_matmul_only": 3.2425601527198116,
+    "int8_no_outlier_path": 2.909777569720293
+   }
+  },
+  {
+   "dimension": 12288,
+   "fp16_speed_relative_to_fp32": 7.250305574309449,
+   "fp32_tf32_speed_relative_to_fp32": 3.686859827291068,
+   "microseconds": {
+    "fp16_linear": 793.1841537356377,
+    "fp32_linear": 5750.827491283417,
+    "fp32_tf32_linear": 1559.8172321915627,
+    "int8_as_studied": 832.7513933181763,
+    "int8_detection_only": 560.7344210147858,
+    "int8_matmul_only": 410.362146794796,
+    "int8_no_outlier_path": 470.13629227876663
+   },
+   "outlier_columns": 123,
+   "rows": 64,
+   "speed_relative_to_fp16": {
+    "int8_as_studied": 0.9524861322358414,
+    "int8_detection_only": 1.4145451465244052,
+    "int8_matmul_only": 1.932888206017389,
+    "int8_no_outlier_path": 1.687136617109577
+   },
+   "speed_relative_to_fp32": {
+    "int8_as_studied": 6.905815514001969,
+    "int8_detection_only": 10.255884560958272,
+    "int8_matmul_only": 14.014030134604866,
+    "int8_no_outlier_path": 12.232256019651153
+   },
+   "speed_relative_to_fp32_tf32": {
+    "int8_as_studied": 1.8730887089558916,
+    "int8_detection_only": 2.7817397572431752,
+    "int8_matmul_only": 3.801074841758147,
+    "int8_no_outlier_path": 3.3177979615891284
+   }
+  },
+  {
+   "dimension": 12288,
+   "fp16_speed_relative_to_fp32": 12.343411829321461,
+   "fp32_tf32_speed_relative_to_fp32": 6.237142490563437,
+   "microseconds": {
+    "fp16_linear": 3059.007227420807,
+    "fp32_linear": 37758.58599692583,
+    "fp32_tf32_linear": 6053.827702999115,
+    "int8_as_studied": 2457.638271152973,
+    "int8_detection_only": 2032.846212387085,
+    "int8_matmul_only": 1774.1359770298004,
+    "int8_no_outlier_path": 1907.3206931352615
+   },
+   "outlier_columns": 123,
+   "rows": 512,
+   "speed_relative_to_fp16": {
+    "int8_as_studied": 1.244693844218868,
+    "int8_detection_only": 1.5047902830921698,
+    "int8_matmul_only": 1.7242236598696878,
+    "int8_no_outlier_path": 1.6038242747696498
+   },
+   "speed_relative_to_fp32": {
+    "int8_as_studied": 15.363768720614779,
+    "int8_detection_only": 18.57424618096788,
+    "int8_matmul_only": 21.282802719631448,
+    "int8_no_outlier_path": 19.79666352534461
+   },
+   "speed_relative_to_fp32_tf32": {
+    "int8_as_studied": 2.4632704389645714,
+    "int8_detection_only": 2.9780057468736714,
+    "int8_matmul_only": 3.4122681583483994,
+    "int8_no_outlier_path": 3.1739957128278244
+   }
+  },
+  {
+   "dimension": 12288,
+   "fp16_speed_relative_to_fp32": 12.358056034221512,
+   "fp32_tf32_speed_relative_to_fp32": 5.801982591799871,
+   "microseconds": {
+    "fp16_linear": 22157.857194542885,
+    "fp32_linear": 273828.04080843925,
+    "fp32_tf32_linear": 47195.59848308563,
+    "int8_as_studied": 16973.62307459116,
+    "int8_detection_only": 14865.944162011147,
+    "int8_matmul_only": 13510.116375982761,
+    "int8_no_outlier_path": 14533.338136970997
+   },
+   "outlier_columns": 123,
+   "rows": 4096,
+   "speed_relative_to_fp16": {
+    "int8_as_studied": 1.305428846697575,
+    "int8_detection_only": 1.4905112620539567,
+    "int8_matmul_only": 1.6400937325701654,
+    "int8_no_outlier_path": 1.5246226975326518
+   },
+   "speed_relative_to_fp32": {
+    "int8_as_studied": 16.132562836177797,
+    "int8_detection_only": 18.41982169610102,
+    "int8_matmul_only": 20.268370248477616,
+    "int8_no_outlier_path": 18.841372727154468
+   },
+   "speed_relative_to_fp32_tf32": {
+    "int8_as_studied": 2.7805258945413707,
+    "int8_detection_only": 3.1747461156009584,
+    "int8_matmul_only": 3.4933524752596736,
+    "int8_no_outlier_path": 3.2474024920005076
+   }
+  },
+  {
+   "dimension": 12288,
+   "fp16_speed_relative_to_fp32": 12.230686603920644,
+   "fp32_tf32_speed_relative_to_fp32": 5.7593738331679685,
+   "microseconds": {
+    "fp16_linear": 89581.84160292149,
+    "fp32_linear": 1095647.4300473928,
+    "fp32_tf32_linear": 190237.2483164072,
+    "int8_as_studied": 67154.8331156373,
+    "int8_detection_only": 58956.73669874668,
+    "int8_matmul_only": 53651.854395866394,
+    "int8_no_outlier_path": 57929.230853915215
+   },
+   "outlier_columns": 123,
+   "rows": 16384,
+   "speed_relative_to_fp16": {
+    "int8_as_studied": 1.3339597084347747,
+    "int8_detection_only": 1.5194504753657072,
+    "int8_matmul_only": 1.669687704397843,
+    "int8_no_outlier_path": 1.5464013639129301
+   },
+   "speed_relative_to_fp32": {
+    "int8_as_studied": 16.315243136123087,
+    "int8_detection_only": 18.58392257437621,
+    "int8_matmul_only": 20.421427038909712,
+    "int8_no_outlier_path": 18.913550445894487
+   },
+   "speed_relative_to_fp32_tf32": {
+    "int8_as_studied": 2.8328154429157477,
+    "int8_detection_only": 3.226726222797391,
+    "int8_matmul_only": 3.545772097880442,
+    "int8_no_outlier_path": 3.283959505627543
+   }
+  }
+ ],
+ "environment": {
+  "bitsandbytes": "0.48.2",
+  "cublas_workspace_config": ":4096:8",
+  "gpu_name": "NVIDIA A100 80GB PCIe",
+  "hostname": "d3233",
+  "slurm_job_id": "12387478",
+  "tf32_matmul": false,
+  "torch": "2.9.1+cu126"
+ },
+ "layer": "linear d -> 4d, no bias (first feed-forward projection)",
+ "outlier_column_share": 0.01,
+ "purpose": "int8_layer_scaling_summary",
+ "schema_version": 1,
+ "smallest_dimension_where_int8_as_studied_is_faster": {
+  "fp16": {
+   "16384": 4096,
+   "4096": 4096,
+   "512": 8192,
+   "64": null
+  },
+  "fp32": {
+   "16384": 1024,
+   "4096": 1024,
+   "512": 2048,
+   "64": 4096
+  },
+  "fp32_tf32": {
+   "16384": 2048,
+   "4096": 2048,
+   "512": 4096,
+   "64": 8192
+  }
+ }
+}

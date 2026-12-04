@@ -1,0 +1,3 @@
+JobID         Partition        NodeList                                                    AllocTRES    Elapsed      State 
+------------ ---------- --------------- ------------------------------------------------------------ ---------- ---------- 
+12387478        sharing           d3233                  billing=104,cpu=4,gres/gpu=1,mem=32G,node=1   00:03:28    RUNNING 
