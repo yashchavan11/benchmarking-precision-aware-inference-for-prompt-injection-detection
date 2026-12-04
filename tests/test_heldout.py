@@ -6,8 +6,14 @@ from unittest.mock import patch
 
 from precision_benchmark import input_data, study, uncertainty
 from precision_benchmark.pilot_inference import canonical, digest, file_hash
-from scripts import analyze_test_b, heldout, measure_cascade_cost
+from scripts import analyze_test_b, heldout, measure_cascade_cost, release_pin
 from tests import test_benchmark
+
+REVIEWER = release_pin.REVIEWERS[0]
+
+
+def new_freeze(**changes):
+    return dict(heldout.build_freeze(REVIEWER, "synthetic test"), **changes)
 
 
 class TestBLoaderTests(unittest.TestCase):
@@ -21,9 +27,8 @@ class TestBLoaderTests(unittest.TestCase):
                           label=source[i]["label"], raw_text_sha256=digest(source[i]["prompt"].encode()),
                           unicode_characters=len(source[i]["prompt"]), utf8_bytes=len(source[i]["prompt"].encode()))
                      for i in (4, 5)]
-        self.write_membership(self.rows)
         self.freeze_path = base.root / "freeze.json"
-        self.write_freeze(heldout.build_freeze("A reviewer", "synthetic test"))
+        self.write_membership(self.rows)
 
     def write_membership(self, rows, summary_rows=None):
         fixture = self.base.fixture
@@ -40,10 +45,17 @@ class TestBLoaderTests(unittest.TestCase):
         patcher = patch.object(study, "SUMMARY_SHA", file_hash(fixture.partitions / "summary.json"))
         patcher.start()
         self.addCleanup(patcher.stop)
+        # A freeze names the population summary. Writing a new one here keeps the freeze valid for this membership, so a
+        # refusal in a test comes from the membership or the source and not from a stale freeze.
+        self.write_freeze(new_freeze())
 
-    def write_freeze(self, freeze):
+    def write_freeze(self, freeze, pinned=True):
+        """Write a freeze and, unless told otherwise, pin it as scripts/release_pin.py would."""
         self.freeze_path.write_text(json.dumps(freeze, sort_keys=True), encoding="utf-8")
         self.freeze_sha = file_hash(self.freeze_path)
+        patcher = patch.object(release_pin, "FREEZE_SHA256", self.freeze_sha if pinned else None)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def load(self):
         return heldout.load_test_b(self.freeze_path, self.freeze_sha, self.base.fixture.partitions, self.base.fixture.raw)
@@ -70,16 +82,42 @@ class TestBLoaderTests(unittest.TestCase):
                 heldout.load_test_b(self.freeze_path, "0" * 64, self.base.fixture.partitions, self.base.fixture.raw)
             with self.assertRaises(input_data.InputError):
                 heldout.load_test_b(self.base.root / "missing.json", self.freeze_sha, self.base.fixture.partitions, self.base.fixture.raw)
-            changed = heldout.build_freeze("A reviewer", "synthetic test")
-            changed["settings"] = dict(changed["settings"], cost=dict(trials=1, statistic="other"))
-            self.write_freeze(changed)
-            with self.assertRaises(input_data.InputError):
-                self.load()
-            for key, value in (("released_role", "test_a"), ("review", {"reviewer": "", "basis": "x"}), ("decision", "D-014")):
-                self.write_freeze(dict(heldout.build_freeze("A reviewer", "synthetic test"), **{key: value}))
-                with self.assertRaises(input_data.InputError):
+            settings = heldout.SETTINGS
+            changes = [dict(settings=dict(settings, cost=dict(trials=1, statistic="other"))),
+                       dict(settings=dict(settings, cost=dict(settings["cost"], trials=4.0))),  # 4.0 is not the frozen 4
+                       dict(settings=dict(settings, gate=dict(settings["gate"], residual_setting=False))),  # False is not 0
+                       dict(settings=dict(settings, cascade_runs=["strict_fp32"])),
+                       dict(released_role="test_a"), dict(decision="D-014"), dict(schema_version=True), dict(extra_key=1),
+                       dict(review={"reviewer": "", "basis": "x"}), dict(review={"reviewer": "Someone Else", "basis": "x"}),
+                       dict(review={"reviewer": REVIEWER, "basis": " "}), dict(launcher_sha256="0" * 64),
+                       dict(package_source_sha256={"input_data.py": "0" * 64}), dict(gate_file_sha256="0" * 64)]
+            for change in changes:  # each is pinned to its own hash, so only its content can refuse it
+                self.write_freeze(new_freeze(**change))
+                with self.assertRaises(input_data.InputError, msg=str(sorted(change))):
                     self.load()
         self.assertEqual(opened, [])
+
+    def test_a_valid_freeze_that_is_not_the_pinned_one_opens_nothing(self):
+        opened = []
+        original = input_data.fixed_path
+
+        def spy(directory, filename):
+            opened.append(filename)
+            return original(directory, filename)
+
+        with patch.object(input_data, "fixed_path", spy):
+            self.write_freeze(new_freeze(), pinned=False)  # no freeze is pinned at all
+            with self.assertRaises(input_data.InputError) as caught:
+                self.load()
+            self.assertIn("not the one pinned", str(caught.exception))
+            with patch.object(release_pin, "FREEZE_SHA256", "0" * 64):  # another freeze is pinned
+                with self.assertRaises(input_data.InputError):
+                    self.load()
+            with self.assertRaises(input_data.InputError):
+                heldout.read_freeze(self.freeze_path, self.freeze_sha)
+        self.assertEqual(opened, [])
+        with patch.object(release_pin, "FREEZE_SHA256", self.freeze_sha):
+            self.assertEqual(len(self.load()[1].records), 2)
 
     def test_changed_script_or_gate_invalidates_the_freeze(self):
         with patch.object(heldout, "script_hashes", lambda: {"heldout.py": "0" * 64}):
@@ -88,45 +126,101 @@ class TestBLoaderTests(unittest.TestCase):
         with patch.object(heldout, "source_hash", lambda path: "1" * 64):
             with self.assertRaises(input_data.InputError):
                 self.load()
+        real = heldout.source_hash
+        with patch.object(heldout, "source_hash", lambda path: "2" * 64 if str(path).endswith(".sbatch") else real(path)):
+            with self.assertRaises(input_data.InputError) as caught:
+                self.load()
+            self.assertIn("launcher", str(caught.exception))
+        with patch.object(heldout.study_source, "sources", lambda: {"input_data.py": "3" * 64}):
+            with self.assertRaises(input_data.InputError) as caught:
+                self.load()
+            self.assertIn("package", str(caught.exception))
+        self.assertEqual(len(self.load()[1].records), 2)
+
+    def test_a_test_a_row_relabelled_as_test_b_is_refused_by_the_measured_overlap(self):
+        source = json.loads((self.base.fixture.raw / "test.json").read_bytes())
+        # Row 0 belongs to the fixture's Test-A. Here it is given a consistent Test-B identity, so every other check passes.
+        stolen = dict(self.rows[0], example_id=f"{input_data.REVISION}:test:0", source_row=0, label=source[0]["label"],
+                      raw_text_sha256=digest(source[0]["prompt"].encode()), unicode_characters=len(source[0]["prompt"]),
+                      utf8_bytes=len(source[0]["prompt"].encode()))
+        self.write_membership([stolen, self.rows[1]])
+        with self.assertRaises(input_data.InputError) as caught:
+            self.load()
+        self.assertIn("overlaps Test-A", str(caught.exception))
+        self.write_membership(self.rows)
+        self.assertEqual(self.load()[1].evidence["test_a_identities_checked"], 4)
+
+    def test_population_or_source_changed_after_the_summary_is_refused(self):
+        fixture = self.base.fixture
+        for path in (fixture.partitions / "test-b.jsonl", fixture.partitions / "test-a.jsonl", fixture.raw / "test.json",
+                     fixture.partitions / "summary.json"):
+            original = path.read_bytes()
+            path.write_bytes(original + b" ")
+            with self.assertRaises(input_data.InputError, msg=path.name):
+                self.load()
+            path.write_bytes(original)
+        self.assertEqual(len(self.load()[1].records), 2)
+
+    def refused(self, rows, reason, summary_rows=None):
+        self.write_membership(rows, summary_rows)
+        with self.assertRaises(input_data.InputError) as caught:
+            self.load()
+        self.assertIn(reason, str(caught.exception))
 
     def test_membership_that_is_not_test_b_is_rejected(self):
-        relabelled = [dict(r, data_role="test_a") for r in self.rows]
-        self.write_membership(relabelled)
-        with self.assertRaises(input_data.InputError):
-            self.load()
-        from_a = [dict(self.rows[0], example_id=f"{input_data.REVISION}:test:0", source_row=0), self.rows[1]]
-        self.write_membership(from_a)  # row 0 belongs to Test-A: its text hash and label cannot match the Test-B identity
-        with self.assertRaises(input_data.InputError):
-            self.load()
-        self.write_membership(self.rows[:1], summary_rows=self.rows)  # a missing row
-        with self.assertRaises(input_data.InputError):
-            self.load()
+        self.refused([dict(r, data_role="test_a") for r in self.rows], "is not Test-B")
+        self.refused([dict(r, source_split="validation") for r in self.rows], "is not Test-B")
+        # A Test-A position under a Test-B identity: caught by the measured overlap with the Test-A identities.
+        self.refused([dict(self.rows[0], example_id=f"{input_data.REVISION}:test:0", source_row=0), self.rows[1]], "overlaps Test-A")
+        self.refused(self.rows[:1], "full expected row count", summary_rows=self.rows)  # a missing row
+        self.refused([self.rows[1], self.rows[0]], "original source order")
+        self.refused([self.rows[0], dict(self.rows[1], label=1 - self.rows[1]["label"])], "label disagrees")  # against the source
+        self.refused([self.rows[0], dict(self.rows[1], raw_text_sha256="0" * 64)], "text hash disagrees")
+        self.refused([dict(self.rows[0], prompt="x"), self.rows[1]], "text-free identity fields")
         self.write_membership(self.rows)
         self.assertEqual(len(self.load()[1].records), 2)
 
     def test_a_freeze_needs_a_named_reviewer(self):
-        with self.assertRaises(input_data.InputError):
-            heldout.build_freeze(" ", "basis")
-        freeze = heldout.build_freeze("A reviewer", "synthetic test")
+        for reviewer, basis in ((" ", "basis"), ("A reviewer nobody named", "basis"), (REVIEWER, " "), (None, "basis")):
+            with self.assertRaises(input_data.InputError):
+                heldout.build_freeze(reviewer, basis)
+        freeze = new_freeze()
         self.assertEqual(freeze["settings"], heldout.SETTINGS)
         self.assertEqual(set(freeze["script_sha256"]), set(heldout.FROZEN_SCRIPTS))
+        self.assertEqual(set(freeze), heldout.FREEZE_KEYS)
+        self.assertEqual(freeze["launcher_sha256"], heldout.source_hash(heldout.ROOT / heldout.LAUNCHER))
+        self.assertIn("release_pin.py", {p.name for p in (heldout.ROOT / "scripts").glob("*.py")})
+        self.assertNotIn("release_pin.py", heldout.FROZEN_SCRIPTS)  # the pin names the freeze, so the freeze cannot hash the pin
 
 
 class FrozenSettingsTests(unittest.TestCase):
     def namespace(self, **overrides):
         values = dict(mode="cascade", precision=None, int8_threshold=6.0, low_threshold=0.5, token_budget=64, max_rows=2,
-                      gate=None, gate_name="other", gate_residuals=[10], bands=[0.1, 9.0], trials=1, limit=96)
+                      gate=None, gate_name="other", gate_residuals=[10], bands=[0.1, 9.0], trials=1, limit=96, high_tf32=False)
         values.update(overrides)
         return argparse.Namespace(**values)
 
     def test_frozen_settings_overwrite_the_command_line(self):
         args = self.namespace()
-        s = measure_cascade_cost.apply_freeze(args, {"settings": heldout.SETTINGS}, heldout.SETTINGS["high_model"]["threshold"])
+        s, run = measure_cascade_cost.apply_freeze(args, {"settings": heldout.SETTINGS}, heldout.SETTINGS["high_model"]["threshold"])
+        self.assertEqual(run, "strict_fp32")
         self.assertEqual((args.int8_threshold, args.low_threshold), (0.0, 0.02134847454726696))
         self.assertEqual((args.token_budget, args.max_rows, args.trials, args.limit), (16384, 1024, 4, 0))
         self.assertEqual((args.gate_name, args.gate_residuals, args.bands), ("learned_agreement", [0], [1.5]))
         self.assertTrue(str(args.gate).replace("\\", "/").endswith(heldout.GATE_FILE))
         self.assertIs(s, heldout.SETTINGS)
+
+    def test_the_command_line_only_chooses_among_the_frozen_runs(self):
+        frozen = heldout.SETTINGS["high_model"]["threshold"]
+        apply = lambda **values: measure_cascade_cost.apply_freeze(self.namespace(**values), {"settings": heldout.SETTINGS}, frozen)[1]
+        self.assertEqual(apply(high_tf32=True), "fp32_tf32")
+        self.assertEqual([apply(mode="single", precision=p) for p in ("fp32", "int8", "fp16", "fp32-tf32")],
+                         ["single:fp32", "single:int8", "single:fp16", "single:fp32-tf32"])
+        with self.assertRaises(measure_cascade_cost.CostError):
+            apply(mode="single", precision="fp16", high_tf32=True)
+        without = dict(heldout.SETTINGS, cascade_runs=["strict_fp32"])
+        with self.assertRaises(measure_cascade_cost.CostError):
+            measure_cascade_cost.apply_freeze(self.namespace(high_tf32=True), {"settings": without}, frozen)
 
     def test_other_thresholds_or_policies_are_refused(self):
         with self.assertRaises(ValueError):
@@ -173,7 +267,19 @@ class PairedIntervalTests(unittest.TestCase):
         ordered = [self.examples[k] for k in sorted(self.examples)]
         same = [e["label"] for e in ordered]
         result = analyze_test_b.paired_intervals(ordered, {"a": same, "b": list(same)}, [("a", "b")], 50, 1, 0.95)
-        self.assertEqual(result["differences"]["a minus b"]["macro_f1"], dict(estimate_pp=0.0, lower_pp=0.0, upper_pp=0.0))
+        self.assertEqual(result["differences"]["a minus b"]["macro_f1"],
+                         dict(estimate_pp=0.0, lower_pp=0.0, upper_pp=0.0, includes_zero=True))
+        self.assertEqual(result["differences"]["a minus b"]["decisions_differing"], 0)
+
+    def test_counts_beside_an_interval_say_which_policy_was_right(self):
+        ordered = [self.examples[k] for k in sorted(self.examples)]
+        truth = [e["label"] for e in ordered]
+        worse = list(truth)
+        worse[0], worse[3] = 1 - worse[0], 1 - worse[3]
+        entry = analyze_test_b.paired_intervals(ordered, {"a": worse, "b": truth}, [("a", "b")], 50, 1, 0.95)["differences"]["a minus b"]
+        self.assertEqual((entry["decisions_differing"], entry["candidate_right_reference_wrong"], entry["reference_right_candidate_wrong"]),
+                         (2, 0, 2))
+        self.assertLess(entry["macro_f1"]["estimate_pp"], 0)
 
     def test_nearest_rows_and_metrics(self):
         self.assertEqual(analyze_test_b.nearest_rows([0.5, 0.1, 0.1, 0.9], 2), {1, 2})

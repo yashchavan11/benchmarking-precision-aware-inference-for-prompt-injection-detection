@@ -23,10 +23,12 @@ held-out role, and the low model's operating threshold, the gate and the bands a
 taken from development evidence (RES-018, RES-019). Nothing is selected here. Batching,
 padding and pooling are those of score_batched.py.
 
-With --freeze and --freeze-sha the script runs the frozen Test-B evaluation of D-019:
-every setting is taken from the freeze record, and Test-B is read only through
-scripts/heldout.py after the freeze has been verified. Adding --rehearsal-role runs the
-same frozen configuration on a development role instead, without opening Test-B.
+With --freeze and --freeze-sha the script runs the frozen configuration of D-019: every
+setting is taken from the freeze record. One of two further flags is then required.
+--rehearsal-role ROLE runs it on a development role and does not open Test-B.
+--release-test-b runs the single Test-B release; Test-B is read only through
+scripts/heldout.py, after the freeze, the environment, the assets and the GPU have been
+checked. The two flags exclude each other, and neither has a default.
 
 Run on a GPU node, one mode per fresh process. Never run on a login node.
 """
@@ -50,6 +52,10 @@ from scripts import score_batched  # noqa: E402
 PURPOSE = "part2_cascade_cost_measurement"
 SINGLE = ("fp32", "fp16", "int8", "fp32-tf32")
 CHECK_BANDS = (0.0, 1.0e9)  # no escalation must equal always-low; full escalation must equal always-FP32
+
+
+class CostError(ValueError):
+    """Raised by this script with fixed, text-free messages."""
 
 
 class TF32:
@@ -117,23 +123,30 @@ def assemble(low_pred, routed, escalation_scores, escalation_margins, high_score
 
 
 def apply_freeze(args, freeze, frozen_threshold):
-    """Overwrite every setting with the frozen one. Command-line settings cannot change a frozen evaluation."""
+    """Overwrite every setting with the frozen one.
+
+    The command line can only choose among the runs the freeze names: the cascade to strict FP32, the cascade to FP32
+    with TF32 enabled (--high-tf32), or one of the listed single-model policies. Returns the settings and the run's name.
+    """
     s = freeze["settings"]
     batching = s["batching"]
     if s["high_model"]["threshold"] != frozen_threshold or s["high_model"]["tf32"] is not False:
-        raise ValueError("The freeze names another FP32 decision threshold or setting")
+        raise CostError("The freeze names another FP32 decision threshold or setting")
     if (batching["max_pad_per_row"], batching["order_seed"], batching["padding_side"], batching["pad_id"]) != (
             1024, "0", "left", score_batched.PAD_ID):
-        raise ValueError("The frozen batching differs from the batching this script implements")
-    if args.mode == "single" and args.precision not in s["single_model_policies"]:
-        raise ValueError("This single-model policy is not part of the frozen evaluation")
+        raise CostError("The frozen batching differs from the batching this script implements")
+    if args.mode == "single" and (args.precision not in s["single_model_policies"] or args.high_tf32):
+        raise CostError("This single-model policy is not part of the frozen evaluation")
+    run_name = "single:" + args.precision if args.mode == "single" else ("fp32_tf32" if args.high_tf32 else "strict_fp32")
+    if args.mode == "cascade" and run_name not in s["cascade_runs"]:
+        raise CostError("This cascade run is not part of the frozen evaluation")
     args.int8_threshold, args.low_threshold = s["low_model"]["int8_outlier_threshold"], s["low_model"]["operating_threshold"]
     args.token_budget, args.max_rows = batching["token_budget"], batching["max_rows"]
     args.gate, args.gate_name = ROOT / s["gate"]["file"], s["gate"]["name"]
     args.gate_residuals = [s["gate"]["residual_setting"]]
     args.bands = [s["baselines"]["confidence_band_logits"]]
     args.trials, args.limit = s["cost"]["trials"], 0
-    return s
+    return s, run_name
 
 
 def decisions_quality(labels, final, reference):
@@ -156,28 +169,38 @@ def run(args):
     from precision_benchmark.pilot_inference import TorchRunner, file_hash, verify_checkpoint, write_json
     output = Path(args.output)
     if output.exists():
-        raise ValueError("Output must be new")
+        raise CostError("Output must be new")
     frozen, _ = headroom.frozen_threshold()
-    freeze = settings = None
+    freeze = settings = run_name = None
+    release = bool(args.freeze) and args.release_test_b is True
     if args.freeze:
         from scripts import heldout
-        if args.rehearsal_role:  # the frozen configuration on development rows; Test-B is not opened
-            if args.rehearsal_role not in score_batched.ROLES:
-                raise ValueError("A rehearsal runs on an eligible development role")
-            freeze = heldout.validate_freeze(input_data.parsed(input_data.checked_bytes(args.freeze, args.freeze_sha)))
-            populations = {args.rehearsal_role: input_data.load_development(
-                args.rehearsal_role, args.access, study.ACCESS_SHA, args.partitions, args.raw_dir)}
-        else:
-            freeze, population = heldout.load_test_b(args.freeze, args.freeze_sha, args.partitions, args.raw_dir)
-            populations = {heldout.ROLE: population}
-        settings = apply_freeze(args, freeze, frozen)
-    else:
-        if any(role not in score_batched.ROLES for role in args.roles):
-            raise ValueError("Only eligible development roles can be measured")
-        populations = {role: input_data.load_development(role, args.access, study.ACCESS_SHA, args.partitions, args.raw_dir)
-                       for role in args.roles}
+        if release == (args.rehearsal_role is not None):
+            raise CostError("A frozen run needs exactly one of --release-test-b and --rehearsal-role")
+        if not release and args.rehearsal_role not in score_batched.ROLES:
+            raise CostError("A rehearsal runs on an eligible development role")
+        # Everything that can refuse a frozen run is checked before any dataset file is opened.
+        freeze = heldout.read_freeze(args.freeze, args.freeze_sha)
+        settings, run_name = apply_freeze(args, freeze, frozen)
+        if os.environ.get("CUBLAS_WORKSPACE_CONFIG") != heldout.REQUIRED_CUBLAS:
+            raise CostError("The frozen evaluation requires CUBLAS_WORKSPACE_CONFIG=" + heldout.REQUIRED_CUBLAS)
+    elif args.release_test_b or args.rehearsal_role is not None or any(role not in score_batched.ROLES for role in args.roles):
+        raise CostError("Only eligible development roles can be measured without a freeze")
     docs, _ = tokenizer_audit.verify_assets(args.assets)
     checkpoint = verify_checkpoint(args.checkpoint, args.assets)
+    import torch
+    device = torch.device(args.device)
+    if freeze is not None:
+        gpu = torch.cuda.get_device_properties(device).name
+        if "A100" not in gpu or "80GB" not in gpu:
+            raise CostError("The frozen evaluation runs on an NVIDIA A100 80GB")
+    if release:
+        _, population = heldout.load_test_b(args.freeze, args.freeze_sha, args.partitions, args.raw_dir)
+        populations = {heldout.ROLE: population}
+    else:
+        roles = [args.rehearsal_role] if freeze is not None else args.roles
+        populations = {role: input_data.load_development(role, args.access, study.ACCESS_SHA, args.partitions, args.raw_dir)
+                       for role in roles}
     output.mkdir(parents=True)
     record = dict(schema_version=1, purpose=PURPOSE, status="incomplete", mode=args.mode, started_at_utc=datetime.now(timezone.utc).isoformat(),
                   batching=dict(token_budget=args.token_budget, max_rows=args.max_rows, policy="length-sorted, left-padded (score_batched.py)"),
@@ -186,8 +209,9 @@ def run(args):
                   script_sha256=file_hash(__file__), package_source_sha256=study_source.sources(), checkpoint=checkpoint,
                   supporting_script_sha256={name: file_hash(ROOT / "scripts" / name) for name in (
                       "score_batched.py", "study_gate.py", "analyze_development_headroom.py")},
-                  freeze=None if freeze is None else dict(sha256=args.freeze_sha, decision=freeze["decision"],
-                                                          rehearsal_role=args.rehearsal_role or None), roles={})
+                  freeze=None if freeze is None else dict(sha256=args.freeze_sha, decision=freeze["decision"], run=run_name,
+                                                          rehearsal_role=None if release else args.rehearsal_role,
+                                                          held_out_release=release), roles={})
     write_json(output / "cost.json", record)
     tokenizer, runtime = tokenizer_audit.load_native(args.assets, docs["config.json"])
     native_evidence.check_tokenizer(runtime)
@@ -208,20 +232,21 @@ def run(args):
                                          ",".join(data[role]["ids"][i] for i in batch) + "\n" for batch in plan).encode()).hexdigest())
     plans = {role: dict(record["roles"][role]) for role in data}
     write_json(output / "cost.json", record)
-    import torch
-    device = torch.device(args.device)
 
     def load(precision):
         runner = TorchRunner("fp32" if precision == "fp32-tf32" else precision, Path(args.checkpoint).parent, args.device)
         name = runner.environment()[0]["gpu_name"]
         if not any(part == "A100" or part.startswith("A100-") for part in name.split()):
-            raise ValueError("Observed GPU is outside the A100 family used for Part 1")
-        return score_batched.BatchedModel(runner), runner
+            raise CostError("Observed GPU is outside the A100 family used for Part 1")
+        model = score_batched.BatchedModel(runner)
+        if freeze is not None and not model.accepts_positions:
+            raise CostError("The frozen evaluation requires explicit position ids, which this model does not accept")
+        return model, runner
 
     def set_outlier_threshold(model):
         changed = model.set_int8_threshold(args.int8_threshold)
         if changed != 196:
-            raise ValueError(f"Expected to set the outlier threshold on 196 quantized layers, set {changed}")
+            raise CostError(f"Expected to set the outlier threshold on 196 quantized layers, set {changed}")
         return changed
 
     def warm_up(model, block):
@@ -268,12 +293,12 @@ def run(args):
         if args.gate:
             gate_file = json.loads(Path(args.gate).read_bytes())
             if gate_file["low_operating_threshold"] != args.low_threshold:
-                raise ValueError("The gate was fitted for another low-model operating threshold")
+                raise CostError("The gate was fitted for another low-model operating threshold")
             gate = gate_file["gates"][args.gate_name]
             gate_thresholds = {"gate<=%d" % r: gate["thresholds_from_out_of_fold_scores"][str(r)]["score_threshold"]
                                for r in args.gate_residuals}
             if settings is not None and list(gate_thresholds.values()) != [settings["gate"]["score_threshold"]]:
-                raise ValueError("The gate file's threshold differs from the frozen gate threshold")
+                raise CostError("The gate file's threshold differs from the frozen gate threshold")
             low.keep_hidden = gate["hidden_pca"] is not None
         record.update(low=dict(precision="int8", int8_outlier_threshold=args.int8_threshold, int8_modules_set=changed,
                                operating_threshold=args.low_threshold, operating_logit=center),
@@ -344,7 +369,7 @@ def run(args):
                     if (not args.high_tf32 and largest > 1e-3) or mismatched > max(2, 0.005 * len(routed)):
                         record["roles"][role] = dict(plans[role], rows=len(everything), trials=trials + [entry])
                         write_json(output / "cost.json", record)
-                        raise ValueError(f"Escalation pass disagrees with the full high pass on routed rows ({policy}: {mismatched}, {largest})")
+                        raise CostError(f"Escalation pass disagrees with the full high pass on routed rows ({policy}: {mismatched}, {largest})")
                     item["time_relative_to_always_fp32"] = item["cascade_forward_seconds"] / entry["high_forward_seconds"]
                     item["wall_time_relative_to_always_fp32"] = item["cascade_wall_seconds"] / entry["high_wall_seconds"]
                 entry["always_low_time_relative_to_always_fp32"] = entry["low_forward_seconds"] / entry["high_forward_seconds"]
@@ -357,12 +382,19 @@ def run(args):
                     if not all(entry["checks"].values()):  # stop: a dependent job must not start on a broken cascade
                         record["roles"][role] = dict(plans[role], rows=len(everything), trials=trials + [entry])
                         write_json(output / "cost.json", record)
-                        raise ValueError("Cascade consistency check failed: %s" % entry["checks"])
+                        raise CostError("Cascade consistency check failed: %s" % entry["checks"])
                 trials.append(entry)
                 if trial == 0:
+                    # Per row: the low score, the full high-pass score, and for every policy that escalated the row the
+                    # score the escalation pass actually returned, so the executed decisions can be analysed.
+                    executed = {i: {} for i in everything}
+                    for policy, (routed, scores, _) in escalated.items():
+                        if policy not in {repr(band) for band in CHECK_BANDS}:
+                            for i in routed:
+                                executed[i][policy] = scores[i]
                     (output / f"predictions-{role}.jsonl").write_text("".join(json.dumps(dict(
-                        example_id=ids[i], low_score=low_scores[i], low_margin=low_margins[i], fp32_score=high_scores[i]), sort_keys=True) + "\n"
-                        for i in everything), encoding="utf-8", newline="\n")
+                        example_id=ids[i], low_score=low_scores[i], low_margin=low_margins[i], fp32_score=high_scores[i],
+                        escalated=executed[i]), sort_keys=True) + "\n" for i in everything), encoding="utf-8", newline="\n")
                 record["roles"][role] = dict(plans[role], rows=len(everything), trials=trials)
                 write_json(output / "cost.json", record)
             summary = dict(always_fp32_forward_seconds=median_of(trials, "high_forward_seconds"),
@@ -381,7 +413,11 @@ def run(args):
                     cascade_peak_allocated_bytes=max(i["cascade_peak_allocated_bytes"] for i in items))
             record["roles"][role]["summary"] = summary
             write_json(output / "cost.json", record)
-    record.update(status="complete", completed_at_utc=datetime.now(timezone.utc).isoformat())
+    if study_source.sources() != record["package_source_sha256"]:
+        raise CostError("Package source changed during the run")
+    record.update(status="complete", completed_at_utc=datetime.now(timezone.utc).isoformat(),
+                  position_ids_explicit=True if freeze is not None else None,
+                  files={path.name: file_hash(path) for path in sorted(output.glob("*.jsonl"))})
     write_json(output / "cost.json", record)
     return record
 
@@ -402,9 +438,11 @@ def main(argv=None):
     parser.add_argument("--gate-residuals", type=int, nargs="+", default=[0, 3, 10],
                         help="which out-of-fold score thresholds of the gate to measure (at most this many differing decisions)")
     parser.add_argument("--high-tf32", action="store_true", help="run the FP32 model with TF32 enabled (escalations and always-high)")
-    parser.add_argument("--freeze", type=Path, help="freeze record of D-019: run the frozen Test-B evaluation")
+    parser.add_argument("--freeze", type=Path, help="freeze record of D-019: run the frozen configuration")
     parser.add_argument("--freeze-sha", help="SHA-256 of the freeze record")
-    parser.add_argument("--rehearsal-role", help="with --freeze: run the frozen configuration on this development role instead")
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument("--rehearsal-role", help="with --freeze: run the frozen configuration on this development role; Test-B is not opened")
+    target.add_argument("--release-test-b", action="store_true", help="with --freeze: run the single Test-B release")
     parser.add_argument("--roles", nargs="+", default=list(score_batched.ROLES))
     parser.add_argument("--token-budget", type=int, default=16384)
     parser.add_argument("--max-rows", type=int, default=1024)
@@ -414,11 +452,25 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.mode == "single" and not args.precision:
         parser.error("single mode needs --precision")
-    if bool(args.freeze) != bool(args.freeze_sha) or (args.rehearsal_role and not args.freeze):
-        parser.error("--freeze and --freeze-sha go together; --rehearsal-role needs both")
+    if bool(args.freeze) != bool(args.freeze_sha):
+        parser.error("--freeze and --freeze-sha go together")
+    if args.freeze and args.release_test_b == (args.rehearsal_role is not None):
+        parser.error("a frozen run needs exactly one of --release-test-b and --rehearsal-role")
+    if args.rehearsal_role is not None and args.rehearsal_role not in score_batched.ROLES:
+        parser.error("--rehearsal-role must name an eligible development role")
+    if not args.freeze and (args.release_test_b or args.rehearsal_role is not None):
+        parser.error("--release-test-b and --rehearsal-role need --freeze and --freeze-sha")
     if not args.freeze and (args.low_threshold is None or not math.isfinite(args.low_threshold) or not 0 < args.low_threshold < 1):
         parser.error("the low model's operating threshold must be a probability")
-    result = run(args)
+    try:
+        result = run(args)
+    except Exception as error:
+        # Prompts may be in memory. Only this project's fixed messages are printed; provider messages are suppressed.
+        from precision_benchmark import input_data
+        own = isinstance(error, (input_data.InputError, CostError))
+        print("Cost measurement did not complete (%s%s). Partial outputs are preserved." % (
+            type(error).__name__, ": " + str(error) if own else ""), file=sys.stderr)
+        return 2
     print(json.dumps({"status": result["status"], "mode": args.mode, "roles": list(result["roles"])}))
     return 0
 

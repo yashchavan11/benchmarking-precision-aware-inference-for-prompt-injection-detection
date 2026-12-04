@@ -20,14 +20,26 @@
 # Parts with the learned gate of gate.json as the routing rule and the band as baseline:
 #   "smoke2"; "c" (escalation to strict FP32, INT8 alone, and an exact-length pass of the
 #   low model); "d" (escalation to FP32 with TF32 enabled, and strict FP32 alone).
+# Parts of the frozen evaluation (D-019). Every setting comes from the freeze record, so
+# the ninth and tenth arguments are the freeze file and its SHA-256 instead:
+#   environment checkpoint assets access partitions raw-dir output part freeze.json freeze-sha256
+#   "rehearsal" runs the frozen configuration on the eligible validation rows and does not
+#   open Test-B. "release" is the single Test-B release; submit it once. Both run the same
+#   six measurements in the same order and stop at the first one that fails.
 set -uo pipefail
 test -n "${SLURM_JOB_ID:-}"
 test "$#" -eq 9 || test "$#" -eq 10 || { echo 'Expected 9 or 10 arguments.' >&2; exit 2; }
 readonly run_root="$(pwd -P)"
 readonly python="$1/bin/python" checkpoint="$2" assets="$3" access="$4" partitions="$5" raw="$6" output="$7" part="$8" low="$9"
 readonly gate="${10:-}"
+target=()
 case "$part" in smoke|a|b) ;; smoke2|c|d) test -f "$gate" || { echo 'This part needs a gate file.' >&2; exit 2; } ;;
-  *) echo 'part must be smoke, a, b, smoke2, c or d' >&2; exit 2 ;; esac
+  rehearsal|release)
+    # Here "$low" is the freeze file and "$gate" its SHA-256.
+    [[ "$low" = /* ]] && test -f "$low" || { echo 'A frozen part needs the absolute path of the freeze file.' >&2; exit 2; }
+    [[ "$gate" =~ ^[0-9a-f]{64}$ ]] || { echo 'A frozen part needs the SHA-256 of the freeze file.' >&2; exit 2; }
+    if [ "$part" = release ]; then target=(--release-test-b); else target=(--rehearsal-role eligible_validation); fi ;;
+  *) echo 'part must be smoke, a, b, smoke2, c, d, rehearsal or release' >&2; exit 2 ;; esac
 for path in "$1" "$checkpoint" "$assets" "$access" "$partitions" "$raw" "$output"; do
   [[ "$path" = /* ]] || { echo 'Use absolute paths.' >&2; exit 2; }
 done
@@ -62,7 +74,25 @@ measure() {
   echo "$(date -u +%FT%TZ) end $label exit=$code" >> "$output/sequence.txt"
   [ "$code" -eq 0 ] || status=1
 }
+# One measurement of the frozen evaluation. No setting is passed: the script takes them all from the freeze.
+frozen() {
+  local label="$1"; shift
+  [ "$status" -eq 0 ] || { echo "$(date -u +%FT%TZ) skipped $label after an earlier failure" >> "$output/sequence.txt"; return; }
+  echo "$(date -u +%FT%TZ) start $label" >> "$output/sequence.txt"
+  "$python" scripts/measure_cascade_cost.py --output "$output/$label" --assets "$assets" --checkpoint "$checkpoint"     --access "$access" --partitions "$partitions" --raw-dir "$raw" --freeze "$low" --freeze-sha "$gate" "${target[@]}" "$@"     > "$output/$label.log" 2>&1
+  local code=$?
+  echo "$(date -u +%FT%TZ) end $label exit=$code" >> "$output/sequence.txt"
+  [ "$code" -eq 0 ] || status=1
+}
 case "$part" in
+  rehearsal|release)
+    echo "$part" > "$output/frozen-part.txt"
+    frozen cascade-strict-fp32 --mode cascade
+    frozen cascade-fp32-tf32 --mode cascade --high-tf32
+    frozen single-fp16 --mode single --precision fp16
+    frozen single-fp32-tf32 --mode single --precision fp32-tf32
+    frozen single-int8 --mode single --precision int8
+    frozen single-fp32 --mode single --precision fp32 ;;
   smoke)
     measure cascade-16384 --mode cascade --limit 96 --trials 1
     measure fp32-tf32-16384 --mode single --precision fp32-tf32 --limit 96 --trials 1
