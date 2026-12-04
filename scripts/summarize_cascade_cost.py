@@ -1,0 +1,146 @@
+"""Tables from the integrated cascade cost measurement (scripts/measure_cascade_cost.py).
+
+Reads the cost.json records of one batching budget (a cascade record, and optionally
+single-model records for FP16 and FP32 with TF32 enabled measured on the same rows and
+batches) and writes cascade_cost.json and cascade_cost.md. Times are medians over the
+trials of each record. Standard library only; no GPU, weights or credentials.
+"""
+import argparse
+import json
+from pathlib import Path
+import statistics
+import sys
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+PURPOSE = "part2_cascade_cost_measurement"
+CHECK_BANDS = ("0.0", "1000000000.0")
+
+
+def load(path, mode):
+    record = json.loads((Path(path) / "cost.json").read_bytes())
+    if record.get("purpose") != PURPOSE or record.get("status") != "complete" or record.get("mode") != mode:
+        raise ValueError(f"Not a complete {mode} cost record: {path}")
+    if record.get("limited_to_first_rows") is not None:
+        raise ValueError(f"Row-limited smoke record cannot be summarized: {path}")
+    return record
+
+
+def scores(path, role, key):
+    rows = [json.loads(line) for line in (Path(path) / f"predictions-{role}.jsonl").read_text(encoding="utf-8").splitlines() if line]
+    return {row["example_id"]: row[key] for row in rows}
+
+
+def summarize(cascade_path, single_paths):
+    cascade = load(cascade_path, "cascade")
+    frozen = cascade["frozen_fp32_threshold"]
+    singles = {}
+    for path in single_paths:
+        record = load(path, "single")
+        if record["batching"] != cascade["batching"]:
+            raise ValueError(f"Single-model record uses another batching policy: {path}")
+        singles[record["precision"]] = (path, record)
+    result = dict(schema_version=1, purpose="part2_cascade_cost_summary", batching=cascade["batching"],
+                  low=cascade["low"], high=cascade["high"], trials=cascade["trials"],
+                  cublas_workspace_config=cascade["cublas_workspace_config"], gpu=cascade["environment"]["gpu_name"],
+                  memory_after_loading_low_bytes=cascade["memory_after_loading_low"]["allocated_bytes"],
+                  memory_after_loading_both_bytes=cascade["memory_after_loading_both"]["allocated_bytes"], roles={})
+    for role, block in cascade["roles"].items():
+        trials = block["trials"]
+        median = lambda key: statistics.median(t[key] for t in trials)
+        fp32_time = median("high_forward_seconds")
+        fp32_reference = scores(cascade_path, role, "fp32_score")
+        rows = [dict(policy="Always-FP32 (strict)", forward_seconds=fp32_time, time_relative_to_fp32=1.0, route_rate=None,
+                     accuracy=trials[0]["always_fp32"]["accuracy"], macro_f1=trials[0]["always_fp32"]["macro_f1"],
+                     decisions_differing_from_fp32=[0] * len(trials),
+                     peak_allocated_bytes=None, note="timed with the low model also resident")]
+        for precision, label in (("fp32-tf32", "Always-FP32 with TF32 enabled"), ("fp16", "Always-FP16")):
+            if precision not in singles or role not in singles[precision][1]["roles"]:
+                continue
+            path, record = singles[precision]
+            item = record["roles"][role]
+            own = scores(path, role, "score")
+            if set(own) != set(fp32_reference):
+                raise ValueError(f"{precision} was not measured on the same rows")
+            rows.append(dict(policy=label, forward_seconds=item["median_forward_seconds"],
+                             time_relative_to_fp32=item["median_forward_seconds"] / fp32_time, route_rate=None,
+                             accuracy=item["quality_trial_0"]["accuracy"], macro_f1=item["quality_trial_0"]["macro_f1"],
+                             decisions_differing_from_fp32=[sum(int(own[k] >= frozen) != int(v >= frozen) for k, v in fp32_reference.items())],
+                             peak_allocated_bytes=max(t["peak_allocated_bytes"] for t in item["trials"]),
+                             note="separate process, this model alone"))
+        low_time = median("low_forward_seconds")
+        rows.append(dict(policy="Always-INT8, outlier threshold %g" % cascade["low"]["int8_outlier_threshold"],
+                         forward_seconds=low_time, time_relative_to_fp32=statistics.median(t["always_low_time_relative_to_always_fp32"] for t in trials),
+                         route_rate=0.0, accuracy=trials[0]["always_low"]["accuracy"], macro_f1=trials[0]["always_low"]["macro_f1"],
+                         decisions_differing_from_fp32=[t["always_low"]["decisions_differing_from_fp32"] for t in trials],
+                         peak_allocated_bytes=None, note="timed with FP32 also resident"))
+        for band in sorted((b for b in trials[0]["bands"] if b not in CHECK_BANDS), key=float):
+            items = [t["bands"][band] for t in trials]
+            rows.append(dict(policy="Gated, band %s logits" % band,
+                             forward_seconds=statistics.median(i["cascade_forward_seconds"] for i in items),
+                             time_relative_to_fp32=statistics.median(i["time_relative_to_always_fp32"] for i in items),
+                             wall_time_relative_to_fp32=statistics.median(i["wall_time_relative_to_always_fp32"] for i in items),
+                             time_relative_to_fp32_range=[min(i["time_relative_to_always_fp32"] for i in items),
+                                                          max(i["time_relative_to_always_fp32"] for i in items)],
+                             route_rate=statistics.median(i["route_rate"] for i in items),
+                             accuracy=items[0]["accuracy"], macro_f1=items[0]["macro_f1"],
+                             decisions_differing_from_fp32=[i["decisions_differing_from_fp32"] for i in items],
+                             peak_allocated_bytes=max(i["memory"]["peak_allocated_bytes"] for i in items),
+                             note="both models resident"))
+        by_policy = {row["policy"]: row for row in rows}
+        for row in rows:
+            for other, key in (("Always-FP16", "time_relative_to_fp16"), ("Always-FP32 with TF32 enabled", "time_relative_to_fp32_tf32")):
+                row[key] = row["forward_seconds"] / by_policy[other]["forward_seconds"] if other in by_policy else None
+        checks = [t["checks"] for t in trials if "checks" in t]
+        result["roles"][role] = dict(rows=block["rows"], policies=rows, consistency_checks=checks,
+                                     fp32_forward_seconds_by_trial=[t["high_forward_seconds"] for t in trials],
+                                     low_forward_seconds_by_trial=[t["low_forward_seconds"] for t in trials])
+    return result
+
+
+def markdown(result):
+    b = result["batching"]
+    out = ["# Integrated cascade cost on development rows", "",
+           "Batches of up to %d tokens and %d rows (%s). Low model: INT8 with outlier threshold %g at operating threshold %.6f. "
+           "High model: strict FP32. GPU %s, cuBLAS workspace setting %s, %d trials; times are medians of the summed "
+           "synchronized forward times." % (b["token_budget"], b["max_rows"], b["policy"], result["low"]["int8_outlier_threshold"],
+                                            result["low"]["operating_threshold"], result["gpu"], result["cublas_workspace_config"] or "unset",
+                                            result["trials"]), "",
+           "Allocated GPU memory after loading: low model alone %.0f MiB, both models %.0f MiB." % (
+               result["memory_after_loading_low_bytes"] / 2 ** 20, result["memory_after_loading_both_bytes"] / 2 ** 20), ""]
+    ratio = lambda v: "n/a" if v is None else "%.2f" % v
+    for role, block in result["roles"].items():
+        out += ["## %s (%d rows)" % (role, block["rows"]), "",
+                "| Policy | Route rate | Forward time (s) | Time vs FP32 | Time vs FP32 with TF32 | Time vs FP16 | Accuracy | Macro-F1 "
+                "| Decisions differing from FP32, by trial | Peak allocated (MiB) |",
+                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+        for row in block["policies"]:
+            out.append("| %s | %s | %.2f | %.2f | %s | %s | %.4f | %.4f | %s | %s |" % (
+                row["policy"], "n/a" if row["route_rate"] is None else "%.1f%%" % (100 * row["route_rate"]), row["forward_seconds"],
+                row["time_relative_to_fp32"], ratio(row["time_relative_to_fp32_tf32"]), ratio(row["time_relative_to_fp16"]),
+                row["accuracy"], row["macro_f1"], ", ".join(str(v) for v in row["decisions_differing_from_fp32"]),
+                "n/a" if row["peak_allocated_bytes"] is None else "%.0f" % (row["peak_allocated_bytes"] / 2 ** 20)))
+        if block["consistency_checks"]:
+            out += ["", "Consistency checks (no escalation equals always-INT8; full escalation equals always-FP32): %s." % (
+                "passed in every trial" if all(all(c.values()) for c in block["consistency_checks"]) else "FAILED")]
+        out.append("")
+    return "\n".join(out) + "\n"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cascade", type=Path, required=True, help="folder holding a cascade-mode cost.json")
+    parser.add_argument("--single", type=Path, nargs="*", default=[], help="folders holding single-mode cost.json records")
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args(argv)
+    result = summarize(args.cascade, args.single)
+    args.output.mkdir(parents=True, exist_ok=False)
+    (args.output / "cascade_cost.json").write_text(json.dumps(result, indent=1, allow_nan=False) + "\n", encoding="utf-8", newline="\n")
+    (args.output / "cascade_cost.md").write_text(markdown(result), encoding="utf-8", newline="\n")
+    print(markdown(result))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
