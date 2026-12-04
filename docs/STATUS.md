@@ -1,56 +1,59 @@
 # Current project state and handoff
 
-## Current state - P2-A in progress, December 3
+## Current state - P2-A and P2-B evidence in hand, December 4
 
-**Snapshot.** Prepared December 3, 2026 (US Eastern), session S-20261203-01, Yash
-directing with Claude Code assistance. Phase P2-A is open. All of this session's work is
-on branch `yash/part2-gate-study`; `main` is unchanged at the Part 1 state, and no Part 1
-result, threshold or evidence file was modified. Read D-015 first: it holds the working
-rules (separate branch, nothing pushed to `main`, reasons before any big change, no
-leakage through thresholds, verification of results).
+**Snapshot.** Prepared December 4, 2026 (US Eastern, shortly after midnight), session
+S-20261203-01, Yash directing with Claude Code assistance. All of this work is on branch
+`yash/part2-gate-study`; `main` is unchanged at the Part 1 state, and no Part 1 result,
+threshold or evidence file was modified. Read D-015 (working rules) and D-016 (the Part 2
+design Yash chose) first.
+
+**The Part 2 design (D-016).** Bulk batched scoring on one A100. INT8 first, FP32 on
+escalation. Always-FP32 with TF32 disabled is the cost and quality reference; always-INT8
+and always-FP16 are reported beside it. The Part 1 cuBLAS setting is kept. Yash reported
+his teammates' agreement.
 
 **What is established** (development evidence only; Test-B unread, Test-A used only as
 already-seen data):
 
 | Finding | Record |
 |---|---|
-| INT8 is slow because of a fixed cost in each of its 196 quantized layers: 20% plain quantization, 29% outlier detection, 50% outlier handling | RES-010 |
-| Batch one is overhead-bound for most requests; with batching FP16 reaches up to 4.5 times FP32, INT8 passes FP32 between 1,024 and 2,048 tokens per batch and never reaches FP16 | RES-011 |
-| INT8 scores change with the other rows in a batch, by up to 0.3 logits | RES-011 |
+| INT8 is slow because of a fixed cost in each quantized layer: 20% plain quantization, 29% outlier detection, 50% outlier handling | RES-010 |
+| Batch one is overhead-bound for most requests; INT8 passes strict FP32 between 1,024 and 2,048 tokens per batch and never reaches FP16 | RES-011 |
 | INT8's Test-A macro-F1 edge is a shifted operating point | RES-012 |
-| On 18,909 training rows FP16 and FP32 decide the same, INT8 is 0.2 to 0.3 accuracy points worse, an oracle gate gains at most 0.3 to 0.4 points, and the direction of benefit is not predictable | RES-013 |
+| At batch one, FP16 and FP32 decide the same, INT8 is 0.2 to 0.3 accuracy points worse, and the direction of benefit is not predictable | RES-013 |
 | On a CPU a different INT8 backend is 1.7 times faster than FP32 (exploratory) | RES-014 |
-| The Part 1 jobs' `CUBLAS_WORKSPACE_CONFIG` setting adds about 11 ms to every batch-one request and changes no score | RES-015 |
+| The Part 1 cuBLAS setting adds about 11 ms to every batch-one request and changes no score | RES-015 |
+| FP32 with TF32 enabled is about three times faster than strict FP32 and faster than INT8 everywhere | RES-016 |
+| One-layer projection: LLM.int8 would overtake FP16 from a model dimension of about 4,096, in large batches | RES-017 |
+| In padded batches a confidence-band cascade reproduces FP32's decisions at about half of strict FP32's time; INT8 alone is worse; FP16 alone takes a quarter | RES-018 |
 
-Checks are V-055 through V-060. Evidence and regeneration commands:
-[Part 2 development evidence](evidence/part2-20261203/README.md). 230 unit tests pass.
+Checks are V-055 through V-063. Evidence and regeneration commands:
+[Part 2 development evidence](evidence/part2-20261203/README.md). 244 unit tests pass.
 
-**Open decisions (Q-017).** Nothing in scope, method or frozen settings has changed.
-Yash and, for shared methods, the team still have to choose: the Part 2 pair, scenario
-and baselines; the threshold policy for comparing treatments; whether to build a
-validated batched path; whether cost measurements keep the cuBLAS workspace setting; and
-a compute budget. On December 3 Yash proposed a batched INT8-first cascade measured
-against always-FP32, with FP16 disclosed and a projection for larger models; that
-proposal is under review in Q-017 and is not adopted.
+**Still to be decided and recorded before Test-B is touched** (D-016, Q-017): the INT8
+outlier setting of the low model (the Part 1 setting 6.0, or 0 with the outlier path
+off); the escalation band and the rule that selects it; the primary endpoint and the
+non-inferiority margin for "matches FP32"; the threshold rule for returned INT8
+predictions; the learned-gate family to compare with the confidence band; the cost
+statistic and trial count; a compute budget; and who reviews the freeze.
 
-**Jobs.** No job is running that later work depends on. A synthetic layer-scaling sweep
-for the larger-model projection was submitted as jobs 12387477 (smoke) and 12387478
-(full) under `/scratch/chavan.yas/precision-aware-inference/part2-scale-20261203-01`; it
-reads no checkpoint and no data. Check `sacct -j 12387477,12387478` and the `full-01`
-folder there. December 3 compute so far: 2h13m43s of A100 time and 7m42s of 8-CPU time
-(EXPERIMENT_REGISTER, R-P2-A-20261203-04).
+**Jobs.** None running or queued. December 3 and 4 compute so far: 3h00m05s of A100 time
+across 13 jobs and 7m42s of 8-CPU time
+([accounting](evidence/part2-20261203/slurm-accounting.txt)).
 
-**Reusable artifacts.** Paired FP32, FP16 and INT8 development scores with receipt in
-`docs/evidence/part2-20261203/development/`; analysis and diagnostic scripts in
-`scripts/` (new code stays out of `precision_benchmark/`, which is hash-locked to the
-Part 1 plan); the Explorer environment, checkpoint and partitions listed under
-"Reusable Explorer references" below.
+**Reusable artifacts.** Batch-one and batched development scores with receipts in
+`docs/evidence/part2-20261203/development/` and `batched/`; scoring, analysis and
+diagnostic scripts in `scripts/` (new code stays out of `precision_benchmark/`, which is
+hash-locked to the Part 1 plan); the Explorer environment, checkpoint and partitions
+listed under "Reusable Explorer references" below.
 
 | Order | Next bounded task | Recognizable completion condition |
 |---|---|---|
-| 1 | Yash decides Q-017 (with the team where a shared method changes). | A DECISIONS entry names the pair, scenario, baselines, threshold policy, cost-measurement environment and budget. |
-| 2 | Close P2-A against the roadmap gate. | PHASE_RECORDS holds a P2-A closeout with targets, features, baselines, cost assumptions and the selection design. |
-| 3 | P2-B and P2-C on development data under the chosen design. | Declared routing baselines and gate study recorded; nothing selected on Test-A; Test-B still sealed. |
+| 1 | Yash chooses the low model's outlier setting and the band rule (RES-018 has the numbers). | A DECISIONS entry names both. |
+| 2 | Integrated cost measurement on development rows: both models resident, the actual escalated batches, repeated trials, memory, every batch budget including batch one. | A registered run and a RESULTS entry replace the estimated escalation time of RES-018. |
+| 3 | Learned gate against the confidence band, random and oracle routing on training rows with cross-validation (P2-B, P2-C). | Recorded comparison at matched route rates, including a null result if that is what it shows. |
+| 4 | Freeze record and review, then one Test-B release (P2-D, P2-E). | Every item of D-016's "still to be decided" list is recorded and reviewed before Test-B is tokenized. |
 
 Not merged and not reviewed by a teammate: the branch needs a human review before any of
 it is integrated into `main`.

@@ -431,10 +431,11 @@ Explorer roots: `/scratch/chavan.yas/precision-aware-inference/part2-mech-202612
 [summary](evidence/part2-20261203/latency/mechanism-summary-01/). Results: follow-up
 paragraphs of RES-010 and RES-011, and RES-015. Checks: V-060.
 
-**December 3 compute used, all runs of this session.** A100 time on node d3233:
-2h13m43s across eight jobs (12368488, 12373822, 12373856, 12374405, 12374728, 12374805,
-12376418, 12379531). CPU-only time on node d3204: 7m42s on 8 CPUs (12374052, 12374161).
-Scheduler accounting: [slurm-accounting.txt](evidence/part2-20261203/slurm-accounting.txt).
+**Compute used by this session through December 4, 00:07.** A100 time on node d3233:
+3h00m05s across 13 jobs (12368488, 12373822, 12373856, 12374405, 12374728, 12374805,
+12376418, 12379531, 12387477, 12387478, 12387681, 12388061, 12388267). CPU-only time on
+node d3204: 7m42s on 8 CPUs (12374052, 12374161). Scheduler accounting:
+[slurm-accounting.txt](evidence/part2-20261203/slurm-accounting.txt).
 
 
 ## R-P2-A-20261203-06 - TF32 sensitivity of the FP32 cost baseline

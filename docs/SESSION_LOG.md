@@ -43,9 +43,31 @@ dropped connection and produced a partial archive, which was deleted before anal
 (V-057). A usage limit stopped a first literature workflow; the sources were then read
 directly (SOURCES, December 3 entries).
 
-**Not decided.** The Part 2 pair, baselines, threshold policy and scenario (Q-017, with a
-recorded recommendation). Nothing in scope, method or frozen settings was changed. No
-held-out data was read and Test-B stays sealed.
+**Not decided at that point.** The Part 2 pair, baselines, threshold policy and scenario
+(Q-017, with a recorded recommendation). No held-out data was read and Test-B stays
+sealed.
+
+**Later the same session: the design was chosen and tested on development data.** Yash
+proposed a batched INT8-first cascade measured against always-FP32. An independent design
+review judged it defensible only under ten conditions (Q-017). Yash then decided it
+(D-016), reporting his teammates' agreement: batched scoring, strict FP32 as the
+reference, FP16 and INT8 alone reported beside it, the Part 1 cuBLAS setting kept, and
+outlier thresholds to be explored. What followed:
+
+- RES-015: the cuBLAS workspace setting of the Part 1 jobs adds about 11 ms per request.
+- RES-016: FP32 with TF32 enabled is faster than INT8 everywhere, so the cascade's
+  saving exists only against strict FP32.
+- RES-017: a one-layer sweep gives the measured basis for the larger-model projection.
+- RES-018: a padded batched path was built and validated (FP32 reproduces its batch-one
+  decisions on every development row). In batches, INT8 alone is worse than FP32, a
+  confidence-band cascade reproduces FP32's decisions at about half of strict FP32's
+  time, and FP16 alone takes a quarter. Turning the INT8 outlier path off is the only
+  outlier setting that buys much speed.
+
+Two workflows stopped on a usage limit during this part; the work was resumed with
+smaller ones. Still open before Test-B: the low model's outlier setting, the band rule,
+the endpoint and margin, the learned gate, an integrated cost measurement, and the
+freeze with its review.
 
 ## S-20261201-03 - Presentation evidence and Windows analysis maintenance
 
