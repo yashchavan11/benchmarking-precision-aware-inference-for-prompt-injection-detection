@@ -523,21 +523,27 @@ covered the settings; the code described here has had automated review only.
   rests on the run register. If a secondary record cannot be produced, the analysis
   runs without it only with `--allow-missing-secondary` and stamps the output
   incomplete; the confirmatory test uses the strict cascade alone. The job's time limit
-  is 90 minutes. Rows of the official test file, Test-A and Test-B together, average
-  161.7 tokens after the 1,024-token cap against about 125 for development rows (the
-  text-free length audit of November 17), so the expected runtime is about 43 minutes,
-  not the 35 a row count suggests.
+  is 60 minutes, the most the `sharing` partition allows. Rows of the official test
+  file, Test-A and Test-B together, average 161.7 tokens after the 1,024-token cap
+  against about 125 for development rows (the text-free length audit of November 17),
+  so the expected runtime is about 43 minutes, not the 35 a row count suggests. The
+  measurement the analysis does not need, always-FP32 alone, runs last.
 - *Staging.* The cluster's development directories hold no held-out file. The Test-B
   and Test-A identities, the population summary and the official test source are
   staged in a separate release directory, and that access is logged in DATA_REGISTRY
   before the release job is submitted.
 
-**Freeze record.** `docs/evidence/part2-freeze-20261204/freeze.json`, written from
-commit `57c3c47` on December 4, SHA-256
-`e7c4f35edb75115be36a262a81807bd2e04d0861ce879616b20e7b7e302a0900`, pinned in
+**Freeze record.** `docs/evidence/part2-freeze-20261204/freeze-02.json`, written from
+commit `649eb97` on December 4, SHA-256
+`7e2d1ae387be385d1bef382b2017a1016967f93cc8576bc95e44d080fbdb63b5`, pinned in
 `scripts/release_pin.json`. It is first used for the rehearsal on validation rows. If
 the rehearsal or a review requires a change to a frozen file before Test-B is read, a
 new freeze record is written, this one is kept, and the supersession is recorded here.
+
+*Superseded, never used:* `freeze.json` (SHA-256 `e7c4f35e…0900`, from commit
+`57c3c47`). Its launcher asked for 90 minutes, which the partition rejects; the launcher
+now asks for 60. Nothing else differs between the two records, and no job ran under
+the first.
 
 **Unchanged.** D-001 through D-018, every Part 1 result and its evidence, and the
 frozen Part 1 threshold.
