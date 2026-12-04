@@ -202,6 +202,56 @@ already explains the expected outcome. Option C is the only setting found where 
 premise holds, and could be added as a second, clearly separate scenario if the team
 wants one and the budget allows.
 
+**Yash's proposed direction, December 3 (under review; not adopted).** A variant of
+option B: batched inference, INT8 first with FP32 on escalation, cost compared with
+always-FP32, quality compared with always-INT8 and always-FP32, where matching FP32 is
+enough if the cascade is faster than FP32. FP16 would be disclosed as faster, with the
+measured mechanism and the LLM.int8 paper as the explanation, and a projection would show
+when INT8 could overtake FP32 and FP16 in a larger model.
+
+What the existing measurements project for it (equal-length synthetic batches, INT8 on
+all rows plus FP32 on a 5 to 10% escalated sub-batch; a projection, not a measured
+cascade): no saving at 2,048 tokens per batch (1.01 to 1.25 of always-FP32), 0.64 to
+0.78 at 4,096, 0.51 to 0.58 at 8,192 and 0.49 to 0.55 at 16,384. The same cascade costs
+2.0 to 4.5 times always-FP16. Both models resident need 3.3 to 8.3 GiB against 2.4 to
+5.1 GiB for FP32 alone.
+
+An independent automated design review judged the proposal not defensible as worded and
+defensible as a conditional result if these hold:
+
+1. Always-FP16 is a row in every results table and named in every headline sentence. On
+   the training rows FP16 alone agrees with FP32 on 99.98% of decisions; the cascade at a
+   5% route rate reaches 99.96%.
+2. Cost is measured, not projected: a validated padded batched path, real request
+   lengths, the actual escalated sub-batches, both models resident, memory reported, and
+   every batch budget shown, including batch one and 2,048 tokens where the cascade
+   loses. The report says the batched regime was chosen after the December 3
+   measurements, and names the workload (bulk scoring, not per-request guarding).
+3. Development scores are collected again under a frozen batching policy, because INT8
+   scores depend on the batch (RES-011). The batch-one headroom in RES-013 is not
+   evidence for the batched system. A re-batching test reports how often an INT8
+   decision and a cascade decision change with batch composition.
+4. "Matches FP32" is a predeclared non-inferiority test on one primary endpoint, with a
+   margin small enough that always-INT8 is expected to fail it.
+5. The gate, the escalation band and every threshold are selected on training rows with
+   cross-validation; validation is used once as a check; the band is an absolute margin
+   width, not a quantile of the evaluation set; everything is frozen before Test-B.
+6. A learned gate is still trained and reported beside confidence, random and oracle
+   routing, including the expected null.
+7. FP32 is labeled strict FP32 (TF32 disabled, as frozen in Part 1), and FP32 with TF32
+   enabled is reported as a sensitivity row. If that row is as fast as INT8, the
+   "faster than FP32" headline is dropped. A measurement is queued (job 12387681).
+8. One cuBLAS workspace setting is chosen for every arm (sub-decision 5).
+9. Any larger-model projection is labeled a hypothetical, built from measured
+   components, and placed in the discussion. The sources support INT8 overtaking FP16
+   for one layer's multiply from model dimension 5,140, and do not support it end to end
+   (SOURCES, December 3). A one-layer sweep on this GPU is queued (jobs 12387477 and
+   12387478).
+10. The team agrees to the scenario, the padded path (it replaces the frozen unpadded
+    batch-one contract of D-013 and D-014), the endpoint and margin, and the threshold
+    rule before any run feeds a claim. Fallback: option A, if the padded path does not
+    reproduce FP32 batch-one decisions within one working day.
+
 **Next investigative action if no option is chosen yet.** P2-B and P2-C on development
 data, which every option needs: the declared routing baselines and the gate study on the
 paired development scores, including representation features from the low pass, which
