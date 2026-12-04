@@ -81,6 +81,39 @@ left that decision to Yash and the team (D-018). Still open before Test-B: the g
 threshold to freeze, the endpoint and margin, the Test-B batching manifest, and the
 freeze with its review.
 
+**December 4, daytime: the freeze and the release path.** Yash decided the freeze
+(D-019): the gate threshold that left no decision differing from FP32 on development
+data, the confidence band kept as a baseline, macro-F1 as the primary endpoint with a
+0.10-point non-inferiority margin. He reported that Shreyas had reviewed and accepted
+it. The session then built the only path by which Test-B can be read: a loader that
+opens the held-out rows only for a freeze record whose hash is pinned in the repository,
+a frozen mode of the cost measurement, a launcher, the frozen analysis and the cost
+summary, with their tests.
+
+Four automated review rounds followed (V-067). The first found one blocking defect: an
+empty rehearsal argument would have run the real release. The third found four major
+ones, among them a check that would have stopped a Test-B run after scoring and before
+its scores were saved. All were fixed before the freeze record was written. The fourth
+round confirmed the fixes and left seven minor findings that are handled by a submission
+checklist instead of code, because each fix would change a frozen file. The changes
+made after Shreyas's review are listed in Amendment A1 of D-019. None changes a
+threshold, the gate, the endpoint or the margin.
+
+**Failures and corrections, kept on record.** The first tests of the release flag were
+vacuous: they passed with the guard deleted, because another check refused first. They
+were rewritten so that everything else passes, and a mutation check now deletes guards
+one at a time. The first freeze record named a launcher that asked for 90 minutes, more
+than the partition's 60-minute limit. This was found while exporting the code, before
+any use. That record is kept as superseded, and `freeze-02.json` is the pinned one.
+Usage limits stopped review workflows three times; they were resumed as smaller ones.
+
+**State at this point.** The rehearsal on validation rows (R-P2-D-20261204-03, job
+12403866) was submitted at 14:29 US Eastern and was still queued at 16:40, with all
+three A100s of node d3233 held by other users' jobs. The Test-B evaluation is registered
+as planned (R-P2-E-20261204-04) and not submitted. Test-B has not been read, tokenized,
+scored or copied to the cluster. Because the release code changed after Shreyas's
+review, the release waits for the rehearsal and for Yash's go-ahead.
+
 ## S-20261201-03 - Presentation evidence and Windows analysis maintenance
 
 Yash requested integration of Hareeshwar's reviewed commit `c7e285b` and the four
