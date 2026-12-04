@@ -17,7 +17,7 @@ no completion evidence is recorded, not that their requirements have passed.
 | [P1-C — Main-protocol freeze](ROADMAP.md#p1-c--analysis-implementation-and-main-protocol-freeze) | Complete, 2026-12-01 | D-014, V-049/V-050 and the P1-C closeout below |
 | [P1-D — Main benchmark](ROADMAP.md#p1-d--main-benchmark-and-analysis) | Complete, 2026-12-01 | R-P1-D-20261201-01, RES-009 and V-052 |
 | [P1-E — Part 1 closeout](ROADMAP.md#p1-e--part-1-closeout-and-knowledge-transfer) | Complete, 2026-12-01 | Part 1 transfer inventory below |
-| [P2-A — Benefit and objective](ROADMAP.md#p2-a--benefit-characterization-and-research-objective) | Not started | None recorded |
+| [P2-A — Benefit and objective](ROADMAP.md#p2-a--benefit-characterization-and-research-objective) | In progress since 2026-12-03, on branch `yash/part2-gate-study`; not closed | Interim record below; RES-010 through RES-014, V-055 through V-059. The pair, objective and selection design await Q-017 |
 | [P2-B — Routing baselines](ROADMAP.md#p2-b--transparent-routing-baselines) | Not started | None recorded |
 | [P2-C — Learned-gate development](ROADMAP.md#p2-c--learned-gate-and-diagnostic-iterations) | Not started | None recorded |
 | [P2-D — System and final freeze](ROADMAP.md#p2-d--integrated-system-full-cost-measurement-and-policy-freeze) | Not started | None recorded |
@@ -187,3 +187,28 @@ Retain the [real quality comparison](evidence/part1-20261201/README.md),
 [reviewed profiling evidence](evidence/part1-20261130/README.md), and V-049/V-050/V-052
 as the shared handoff. A human decision on a new scientific scope or experiment budget
 is still required before that Part 2 execution.
+
+
+## P2-A interim record - December 3 (not a closeout)
+
+P2-A is open. This record states what its completion gate still needs.
+
+| Roadmap requirement | State on December 3 | Evidence |
+|---|---|---|
+| Count recoverable errors, harmful reruns, neutral outcomes and shared errors | Done for the three candidate pairs on 18,909 training and 1,000 validation rows | RES-013 |
+| Oracle headroom | Done: at most 0.3 to 0.4 accuracy points above always-FP32 | RES-013 |
+| Break-even routing rates from measured costs | Done for batch one and for the equal-length batch sweep; no positive break-even for INT8 first at batch one | RES-011, RES-013 |
+| Where benefit is concentrated | Done: within about one logit of the threshold, where both treatments are near chance; direction not predictable from score and length features | RES-013 |
+| Bounded prior-art investigation | Done for the runtime and cascade sources checked on December 3; one cascade paper remains a lead only | SOURCES |
+| Choose the low/high pair; define targets, features, objectives and the selection design | Not done. Needs Yash's decision and, for shared methods, the team's | Q-017, Q-007, Q-010 |
+| Initial hypotheses and research iteration plan | Not done; depends on the choice above | Q-017 recommendation |
+
+Small headroom is diagnosed here, as the roadmap requires, and does not cancel Part 2.
+The learned-gate study remains committed. What the evidence changes is the expected
+result and therefore which baselines and operating points make the comparison fair.
+
+Reusable for later phases: the paired development scores and receipt in
+`docs/evidence/part2-20261203/development/`, the analysis scripts in `scripts/`, and the
+Explorer environment, checkpoint and partitions already registered for Part 1. Test-A is
+seen data. Test-B has not been read.
+

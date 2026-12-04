@@ -1,5 +1,52 @@
 # Session history
 
+## S-20261203-01 - Why INT8 is slow, what a precision gate can recover, and the open Part 2 design
+
+Yash asked three questions about Part 1 and set a goal for Part 2. Why is the INT8
+treatment so slow? Was the missing speed advantage a matter of too little data or of
+batch size one? Is INT8's slightly higher Test-A macro-F1 real, and how can Part 2 be
+kept from depending on it? The goal: make Part 2 a solid research result. He set the
+working rules recorded in D-015: a separate branch, nothing pushed to `main`, reasons
+before any big change, no leakage through thresholds, and verification of every decision
+and result. Yash directed the session; the work was Claude Code-assisted.
+
+All work is on branch `yash/part2-gate-study`. `main` is unchanged, and so is every
+Part 1 result, threshold and evidence file. New code lives in `scripts/` because
+`precision_benchmark/` is hash-locked to the Part 1 plan.
+
+**What was established.**
+
+- RES-010: the INT8 slowdown is a fixed cost in each of the 196 quantized layers, mostly
+  the outlier path of the LLM.int8 implementation. It reproduces Part 1 within 2.3% and
+  agrees with the method's own paper for small models.
+- RES-011: batch one is overhead-bound for most requests, which is why FP16 showed no
+  advantage over FP32 in Part 1. With batching FP16 reaches up to 4.5 times FP32's
+  throughput. INT8 never reaches FP16 at any measured batch size.
+- RES-012: INT8's Test-A macro-F1 edge is a shifted operating point. At a matched
+  operating point FP32 is better.
+- RES-013: on 18,909 training and 1,000 validation rows, FP16 and FP32 decide the same,
+  INT8 is slightly worse, an oracle gate would gain at most 0.3 to 0.4 accuracy points
+  over always-FP32, and the direction of benefit is not predictable from the low pass.
+- RES-014: on a CPU, a different INT8 backend is 1.7 times faster than FP32 with no
+  detectable ranking loss on 512 rows. Exploratory.
+
+**How it was checked.** Each finding was replicated or recomputed: a second round of
+fresh processes for the latency numbers, exact reproduction of the published Part 1
+intervals and validation scores, independent NumPy recomputations, and three independent
+automated reviewers (V-055 through V-059). The reviewers found no wrong number. Their
+wording and robustness findings were applied.
+
+**Failures and corrections, kept on record.** The first diagnostic run profiled before
+two timing phases, which slowed the rest of each process by 13 to 18%; those phases are
+excluded and the script now profiles last (V-055). One automatic download fired on a
+dropped connection and produced a partial archive, which was deleted before analysis
+(V-057). A usage limit stopped a first literature workflow; the sources were then read
+directly (SOURCES, December 3 entries).
+
+**Not decided.** The Part 2 pair, baselines, threshold policy and scenario (Q-017, with a
+recorded recommendation). Nothing in scope, method or frozen settings was changed. No
+held-out data was read and Test-B stays sealed.
+
 ## S-20261201-03 - Presentation evidence and Windows analysis maintenance
 
 Yash requested integration of Hareeshwar's reviewed commit `c7e285b` and the four
