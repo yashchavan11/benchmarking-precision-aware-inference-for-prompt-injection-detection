@@ -7,7 +7,7 @@
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=32G
 #SBATCH --gres=gpu:a100:1
-#SBATCH --time=01:30:00
+#SBATCH --time=01:00:00
 #SBATCH --output=cost-%j.out
 #SBATCH --error=cost-%j.err
 # Integrated cascade cost on development rows (scripts/measure_cascade_cost.py). Same
