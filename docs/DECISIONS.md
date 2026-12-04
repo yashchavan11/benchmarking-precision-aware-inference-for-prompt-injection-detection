@@ -24,6 +24,7 @@ experimental validation.
 | D-013 | Shreyas-requested implementation candidate | Part 1 threshold rule, uncertainty and profiling design. | Detailed record below. |
 | D-014 | User-approved Part 1 execution | Validation, profiling and the 3.5 GPU-hour Part 1 ceiling. | Detailed record below; RES-007 through RES-009. |
 | D-015 | User-directed Part 2 working rules and diagnostic authorization | Part 2 work happens on a separate branch; diagnostics and development scoring may run; the Part 2 pair and scenario are **not yet decided**. | Detailed record below; R-P2-A-20261203-01 through -03. |
+| D-016 | Part 2 scenario, pair and baselines: batched INT8-first cascade against strict FP32 | Yash's decision on December 3, with team agreement as he reported it: bulk batched scoring, INT8 first and FP32 on escalation, always-FP32 as the cost and quality reference, always-INT8 and always-FP16 reported beside it; the Part 1 cuBLAS and TF32 settings are kept. | Detailed record below; Q-017. The endpoint, margin, gate and freeze are still to be recorded before Test-B. |
 
 At adoption, D-006 proposed the sequential holdout design without a selected allocation.
 D-008 now records Yash's concrete choice and SPLIT-001 through SPLIT-004 retain checked review-ready
@@ -219,3 +220,57 @@ unchanged.
 
 **Unchanged.** D-001 through D-014, the frozen Part 1 threshold, all Part 1 results and
 their evidence, the Test-A and Test-B roles, and the frozen detector.
+
+
+### D-016 — Part 2 scenario, pair and baselines: batched INT8-first cascade, December 3
+
+**Authority.** Yash, December 3, 2026, session S-20261203-01, after reading RES-010
+through RES-015 and the design review recorded in Q-017. He reported that his teammates
+agreed to the batched pipeline. That agreement is recorded as reported by Yash; no
+separate teammate statement is in the repository.
+
+**Decided.**
+
+1. **Scenario.** Bulk batched scoring on one A100 with both models resident. This is the
+   regime where the INT8 treatment costs less per row than FP32 (RES-011). It was chosen
+   after the December 3 measurements, and the report has to say so and show the batch
+   sizes where the cascade loses, including batch one.
+2. **Pair.** INT8 first; FP32 on escalation.
+3. **Cost baseline.** Always-FP32, strict FP32 with TF32 disabled as in Part 1, which is
+   also the framework default.
+4. **Quality comparison.** The cascade against always-INT8 and always-FP32. Matching
+   FP32 is acceptable if the cascade is faster than always-FP32. Always-INT8 has to be
+   worse than the cascade for the gate to be worth having, and that is checked rather
+   than assumed.
+5. **FP16.** Reported in the results as the faster single-precision option on this GPU,
+   with the measured mechanism (RES-010) and the LLM.int8 paper's own account of small
+   models (SOURCES) as the explanation.
+6. **Route rate.** Not fixed at 5%. The escalation band is to be set so that the cascade
+   reproduces FP32's decisions, about 10% on the batch-one evidence of RES-013, and
+   re-derived on batched scores.
+7. **cuBLAS workspace setting.** Kept as in Part 1 for every Part 2 arm. Yash's reason:
+   it does not change the comparison. Recorded qualification: the setting adds a fixed
+   cost of about 11 ms per forward call to each treatment (RES-015). It is not a
+   proportional change, so it shifts ratios at batch one and matters little in large
+   batches, which is where Part 2 is measured.
+8. **Outlier settings.** Explore which LLM.int8 outlier thresholds raise speed without
+   hurting quality. Any threshold other than 6.0 is a different INT8 treatment from
+   Part 1's, is selected on development data only, and is labeled as such.
+9. **Larger-model projection.** Wanted in the report. It is to be built from measured
+   components and labeled as a projection (Q-017, condition 9).
+
+**What this changes.** For Part 2 only, a validated padded batched path replaces the
+unpadded batch-one contract of D-013 and D-014, which stay in force for Part 1. The
+batch-one headroom of RES-013 is development background, not evidence for the batched
+system; batched development scores are collected for that (R-P2-A-20261203-05). New code
+stays in `scripts/` (D-015).
+
+**Unchanged.** D-001 through D-015, every Part 1 result and its evidence, the frozen
+threshold, the Test-A and Test-B roles, and the working rules of D-015.
+
+**Still to be decided and recorded before Test-B is touched.** The primary endpoint and
+the non-inferiority margin for "matches FP32"; the threshold rule for returned INT8
+predictions; the INT8 outlier threshold, if it is changed; the batching policy and its
+Test-B manifest; the gate family and the escalation rule; the cost statistic and trial
+count; and who reviews the freeze. The conditions listed in Q-017 are the checklist.
+
