@@ -20,10 +20,11 @@ and the gate's separate quality/cost claims belong to [EXTENSION.md](EXTENSION.m
 | RES-007 | Part 1 / P1-C | FP32 validation operating point | All 1,000 eligible validation examples | R-P1-C-20261130-01 / V-049 | Selected in validation and frozen under the December 1 joint release |
 | RES-008 | Part 1 / P1-C | Matched repeated validation profiling | 128 registered validation examples, six trials per treatment | R-P1-C-20261130-02 / V-050 | Native measurements and arithmetic verified and included in the December 1 freeze |
 | RES-009 | Part 1 / P1-D | Frozen comparison of FP32, FP16 and INT8 detection quality | 11,758 Test-A examples | R-P1-D-20261201-01 / V-052 | Complete; independently verified |
-| RES-010 | Part 2 / P2-A | Why the INT8 forward pass is slow | Measured system profile: fixed benign passage and the 128-example validation profile (timing only), A100 | R-P2-A-20261203-01 / V-055 | Observed; replicated in a second run; automated review only |
-| RES-011 | Part 2 / P2-A | How latency and throughput depend on batch size and length, and what that means for a cascade | Measured system profile: fixed benign passage, equal-length unpadded batches, A100 | R-P2-A-20261203-01 / V-055 | Observed; development diagnostic, not a registered Part 1 profile |
+| RES-010 | Part 2 / P2-A | Why the INT8 forward pass is slow | Measured system profile: fixed benign passage and the 128-example validation profile (timing only), A100 | R-P2-A-20261203-01 and -04 / V-055, V-060 | Observed; replicated in a clean second job; automated review only |
+| RES-011 | Part 2 / P2-A | How latency and throughput depend on batch size and length, and what that means for a cascade | Measured system profile: fixed benign passage, equal-length unpadded batches, A100 | R-P2-A-20261203-01 and -04 / V-055, V-060 | Observed; replicated in a clean second job; development diagnostic, not a registered Part 1 profile |
 | RES-012 | Part 1 interpretation | INT8's Test-A macro-F1 edge is a shifted operating point, not better detection | Descriptive post hoc analysis of the seen Test-A predictions | RES-009 evidence / V-056 | Observed; selects nothing |
 | RES-013 | Part 2 / P2-A | On development data a precision gate has little to recover and cannot tell when escalation helps | Development observation: 1,000 validation and 18,909 training examples | R-P2-A-20261203-02 / V-057 | Observed; independently recomputed; automated review only |
+| RES-015 | Part 1 interpretation / P2-A | A Part 1 environment setting adds about 11 ms to every batch-one request | Measured system profile: fixed benign passage, A100, with and without `CUBLAS_WORKSPACE_CONFIG` | R-P2-A-20261203-04 / V-060 | Observed in one job with repeats; Part 1 values unchanged; decision open (Q-017) |
 | RES-014 | Part 2 / P2-A | A CPU INT8 backend with integer kernels is faster than FP32, with no detectable ranking loss at n = 512 | Exploratory probe: 512 training examples, one CPU node | R-P2-A-20261203-03 / V-058 | Exploratory; not a study treatment |
 
 ### RES-001 — Source audit establishes exact-group constraints, not model performance
@@ -387,6 +388,27 @@ multiply. It is not matrix-multiply arithmetic, not sample size, and not sequenc
   67 ms in every cell that holds up to 1,024 tokens. This variant changes the scores and
   is a diagnostic only.
 
+**Follow-up measurements** (R-P2-A-20261203-04,
+[summary](evidence/part2-20261203/latency/mechanism-summary-01/int8_mechanism.md), V-060).
+
+- **Detection and handling separated.** A third setting keeps outlier detection running
+  in every layer but uses a threshold no activation reaches. Forward medians at 64 tokens
+  are 30.6 ms (FP16), 45.6 ms (INT8, threshold 0), 67.2 ms (INT8, detection only) and
+  104.5 ms (INT8 as studied). So the 74 ms gap is 20% plain quantize, int8 multiply and
+  dequantize (15.0 ms), 29% outlier detection with its host readback (21.5 ms), and 50%
+  outlier handling (37.3 ms).
+- **The extra multiply, timed directly.** For layer 13 `up_proj` the multiply that adds
+  the outlier columns back takes 59 µs, dequantizing their weight columns 38 µs, and
+  gathering the input columns 12 µs, after subtracting a 4 µs empty-step baseline.
+- **Real requests take the outlier path just as often.** On the 128 validation profiling
+  requests, between 167 and 180 of the 196 quantized layers had outlier columns (median
+  176).
+- **Stable and replicated.** A second INT8 process at the end of that job gave 105.0 ms
+  against 104.5 ms. The clean rerun of the whole diagnostic with the profiler last
+  (run 02) reproduced every cell of run 01 within 3% for all six variants. Its clean
+  512-token detail for INT8 is 108.9 ms unhooked; under hooks, 88.5 ms inside the
+  projections and 29.0 ms elsewhere.
+
 **Consistent with the sources.** The LLM.int8 paper states that quantization overhead can
 slow inference for models under 6.7B parameters. The integration's published table shows
 int8 3.7 times slower than fp16 for T5-11B and 6.9 times slower than fp32 for T5-3B
@@ -394,14 +416,15 @@ int8 3.7 times slower than fp16 for T5-11B and 6.9 times slower than fp32 for T5
 
 **Limits.** One node, one GPU model and one library version (bitsandbytes 0.48.2). Hooks
 add synchronization overhead, so hooked totals exceed unhooked latency. Operation counts
-and kernel times come from the profiler, which inflates wall time. Outlier activity was
-counted on the synthetic passage. The per-step timings do not separate detection from
-handling cleanly, and the node's CPU load was not recorded. The first run also showed
+and kernel times come from the profiler, which inflates wall time. The node's load
+average was about 3 on 96 logical CPUs during the follow-up job; it was not recorded for
+run 01. All of these timings include the cuBLAS workspace setting of the Part 1 jobs,
+which adds about 11 ms per request (RES-015). The first run also showed
 that overhead-bound forwards are 13 to 18% slower for the rest of a process once the
 profiler has started (15 to 17% for the three treatments at 64 tokens; compute-bound
 FP32 forwards were unaffected). All timings above come from phases before the profiler
 or from processes that never started it. The 512-token detail in run 01 came after the
-profiler and is not used.
+profiler and is not used; run 02 supplies a clean one.
 
 
 ### RES-011 - Batch size and length: batch one is overhead-bound for most requests
@@ -464,18 +487,33 @@ r < 1 - cost(low) / cost(high).
   about 0.6 in the most favorable cells. In every cell where INT8 beats FP32, FP16 alone
   is 1.5 to 3.6 times faster than INT8 (1.5 to 1.7 in the most favorable cells).
 
-**Validity note for batching INT8.** INT8 logit margins moved by up to 0.137 between
-batch one and a batch of eight for the same rows (0.009 for FP16, 0.000005 for FP32,
-exactly 0 with the outlier path off). The installed library selects outlier columns over
-all rows of a batch, which would make an example's INT8 score depend on what else is in
-the batch. This first test changed batch size and composition together, on eight windows
-of one benign passage with no decision near the threshold, so it does not separate the
-two. All Part 1 INT8 results are batch-one results.
+**Validity note for batching INT8: scores depend on the batch.** In the first test INT8
+logit margins moved by up to 0.137 between batch one and a batch of eight for the same
+rows (0.009 for FP16, 0.000005 for FP32, exactly 0 with the outlier path off). That test
+changed batch size and composition together. The follow-up (R-P2-A-20261203-04, V-060)
+holds the batch size at eight and scores one anchor row with different companions:
+
+| Largest change in the anchor's logit margin | INT8 | FP16 | FP32 | INT8, outlier path off or detection only |
+|---|---:|---:|---:|---:|
+| Alone against eight copies of itself, passage / validation rows | 0.106 / 0.379 | 0.016 / 0.023 | 0.00001 / 0.00002 | 0 / 0 |
+| Seven companions against seven different companions | 0.312 / 0.305 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Same companions in reverse order | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+
+The passage test uses 16 anchors, and the validation test 48 anchors cut to their last 64
+tokens. An INT8 score therefore depends on which rows share the batch, and even on the
+batch size for identical rows, by an amount comparable to the whole INT8-versus-FP32
+score scatter (0.23 logits, RES-013). It does not depend on row order. Both effects vanish
+when no column is treated as an outlier, so the outlier path is the cause. No decision
+changed in these tests because none of the 48 anchors sat near the threshold; rows near
+the threshold are where a change of 0.3 logits would flip a decision. All Part 1 INT8
+results are batch-one results. A batched INT8 treatment is a different treatment and
+needs its own scores.
 
 **Limits.** Synthetic equal-length batches, not a padded serving path; a real batched
-path needs a validated padding and pooling policy. One GPU model. Batches larger than one
-were measured in one process only (the second round repeated batch one). Cells with
-large batches use 5 timed repetitions.
+path needs a validated padding and pooling policy. One GPU model. The full grid was
+measured in two jobs (runs 01 and 02), which agree within 3% in every cell. Cells with
+large batches use 5 timed repetitions. All timings include the cuBLAS workspace setting
+of the Part 1 jobs (RES-015), which matters at batch one and little in large batches.
 
 
 ### RES-012 - INT8's Test-A macro-F1 edge is a shifted operating point
@@ -650,3 +688,48 @@ escalation helps about as often as it hurts.
 **Limits.** 512 training rows, one CPU model, one thread count, a shared node, models
 timed one after another with 7 repetitions, thresholds from 244 rows, no held-out data.
 A CPU study would be a scope change (D-015, Q-017).
+
+
+### RES-015 - A Part 1 environment setting adds about 11 ms to every batch-one request
+
+December 3, 2026; R-P2-A-20261203-04. Evidence:
+[summary](evidence/part2-20261203/latency/mechanism-summary-01/int8_mechanism.md) and
+[raw records](evidence/part2-20261203/latency/mechanism-01/). Check: V-060.
+
+Every Part 1 job, and every December 3 diagnostic, exported
+`CUBLAS_WORKSPACE_CONFIG=:4096:8`. PyTorch needs that variable only when deterministic
+algorithms are enabled, and they were not (the flag is recorded as false). The same
+treatments were timed in fresh processes with and without the variable, batch one, fixed
+passage, medians of 30 forwards:
+
+| Treatment | 16 tokens | 64 | 256 | 1,024 | Per projection call under hooks |
+|---|---:|---:|---:|---:|---:|
+| FP32, with the setting | 28.9 ms | 28.8 | 29.8 | 92.3 | 95 µs |
+| FP32, without | 17.7 ms | 17.7 | 29.5 | 92.1 | 53 µs |
+| FP16, with the setting | 30.9 ms | 30.4 | 30.3 | 30.9 | 70 µs |
+| FP16, without | 19.4 ms | 19.1 | 18.8 | 28.8 | 27 µs |
+| INT8, with the setting | 101.1 ms | 103.9 | 105.5 | 113.0 | 429 µs |
+| INT8, without | 89.4 ms | 92.5 | 94.1 | 102.3 | 382 µs |
+
+- **The cost is per matrix multiply.** Each floating-point linear call is about 43 µs
+  slower with the setting. Timed alone, the FP16 multiply inside one INT8 layer takes
+  59 µs with it and 17 µs without (empty-step baseline subtracted).
+- **Scores do not change.** The margin ranges recorded with and without the setting are
+  identical for all three treatments.
+- **The ordering does not change.** Without the setting INT8 is 4.9 times slower than
+  FP16 at 64 tokens instead of 3.4 times. FP32 is still slightly faster than FP16 on
+  short requests (17.7 against 19.1 ms), and FP16 is faster from about 256 tokens (18.8
+  against 29.5 ms).
+- **Large inputs are unaffected.** FP32 at 1,024 tokens takes 92 ms either way.
+
+**What this means.** RES-008's latencies are correct for the environment that was
+recorded, and nothing published changes. But about 11 ms of each FP32 and FP16
+batch-one figure (roughly 38%) is an avoidable environment cost, not model work. Any
+Part 2 cost measurement has to state which setting it uses. Whether to keep the setting
+for comparability with Part 1, drop it, or report both is a decision for Yash and the
+team (Q-017).
+
+**Limits.** One job on one node; each configuration measured in one process, with INT8
+and FP16 repeat processes agreeing within 1%. Batch one only: the effect on batched
+throughput was not measured and is expected to be small where compute dominates.
+

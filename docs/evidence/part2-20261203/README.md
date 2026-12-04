@@ -8,7 +8,8 @@ All files are text-free: no prompt text is included.
 |---|---|---|
 | `latency/run-01/` | Raw per-variant output of the latency diagnostic (job 12373822): batch and length grid, per-layer attribution, per-step cost of one INT8 layer call, operator counts, the timing-only validation replicate, GPU inventory and utilization samples | R-P2-A-20261203-01, V-055 |
 | `latency/summary-01/` | Tables computed from run 01 | RES-010, RES-011 |
-| `latency/run-02/`, `latency/summary-02/` | Clean rerun with the profiler last, if present | V-055 |
+| `latency/run-02/`, `latency/summary-02/` | Clean rerun with the profiler last (job 12374805) | V-055, V-060 |
+| `latency/mechanism-01/`, `latency/mechanism-summary-01/` | Follow-up INT8 mechanism checks (job 12379531): detection-only threshold, direct timing of the outlier multiply, fixed-batch-size composition test, outlier counts on validation requests, and the same treatments without the cuBLAS workspace setting | R-P2-A-20261203-04, RES-010, RES-011, RES-015, V-060 |
 | `operating-point/` | Operating-point analysis of the published Test-A predictions | RES-012, V-056 |
 | `development/` | Paired FP32 / FP16 / INT8 scores for eligible validation and training (`development-scores.tgz` with `receipt.json`), the benefit characterization (`headroom/`) and the benefit signal check (`signal-*/`) | R-P2-A-20261203-02, RES-013, V-057 |
 | `cpu-probe/` | Raw record and summary of the CPU INT8 feasibility probe | R-P2-A-20261203-03, RES-014, V-058 |
@@ -21,6 +22,7 @@ output directory.
 
 ```sh
 python scripts/summarize_latency_diagnostic.py --input docs/evidence/part2-20261203/latency/run-01 --output outputs/latency-summary-new
+python scripts/summarize_int8_mechanism.py --input docs/evidence/part2-20261203/latency/mechanism-01 --output outputs/int8-mechanism-new
 python scripts/analyze_operating_point.py --output outputs/operating-point-new
 python scripts/summarize_cpu_probe.py --input docs/evidence/part2-20261203/cpu-probe/probe.json --output outputs/cpu-probe-new
 ```
@@ -43,5 +45,8 @@ python scripts/analyze_benefit_signal.py --input <extracted>/full-01 --output ou
 - In run 01 the profiler ran inside `batch_one_detail`. Forwards are 15 to 17% slower for
   the rest of a process after that. Use the grid, the 64-token detail and the `r2-*`
   replicates; do not use run 01's 512-token detail or `r1-*` validation replicates for
-  latency claims.
+  latency claims. Run 02 profiles last, so all of its phases are clean.
+- Every record in `run-01`, `run-02` and most of `mechanism-01` was taken with
+  `CUBLAS_WORKSPACE_CONFIG=:4096:8`, as in Part 1. The `*-no-cublas-workspace` records
+  show what that setting costs (RES-015).
 - `int8-t0`, `nf4` and `fp16-sdpa` are diagnostic variants. They are not study treatments.

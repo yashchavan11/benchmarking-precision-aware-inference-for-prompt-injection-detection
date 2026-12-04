@@ -330,12 +330,15 @@ with SDPA attention. One fresh process per variant.
 |---|---|---|---|
 | 12368488 | Smoke test of every code path, six variants | `31aa2fa` | Completed, exit 0:0, 2m54s |
 | 12373822 | Run 01: full grid and batch-one detail for six variants, then a second round (INT8, FP16, FP32, batch one and validation replicate only) | `7b89092` | Completed, exit 0:0, 21m58s |
+| 12374805 | Run 02: the same sequence with the operator profiler as the last phase of each process | `8161dd7` | Completed, exit 0:0, 21m25s |
 
 Explorer root: `/scratch/chavan.yas/precision-aware-inference/part2-diag-20261203-02`
 (smoke: `part2-diag-20261203-01`). Retained evidence:
 [raw records](evidence/part2-20261203/latency/run-01/) and
-[summary](evidence/part2-20261203/latency/summary-01/). Results: RES-010, RES-011.
-Checks: V-055.
+[summary](evidence/part2-20261203/latency/summary-01/); run 02 in
+[run-02](evidence/part2-20261203/latency/run-02/) and
+[summary-02](evidence/part2-20261203/latency/summary-02/) (Explorer root
+`part2-diag-20261203-03`). Results: RES-010, RES-011. Checks: V-055, V-060.
 
 **Failure recorded.** Run 01 placed the operator profiler before two timing phases. The
 before/after measurement built into the script showed a 15 to 17% slowdown for the rest
@@ -414,8 +417,22 @@ INT8 with a threshold no activation reaches (detection still runs). INT8 is repe
 without `CUBLAS_WORKSPACE_CONFIG`, and INT8 and FP16 are repeated at the end as a drift
 check. `scripts/diagnose_int8_mechanism.py` at source commit `f4764da`.
 
-**Executions.** Job 12376418 (smoke) and job 12377205 (full, submitted to start only
-after a successful smoke). Explorer root:
-`/scratch/chavan.yas/precision-aware-inference/part2-mech-20261203-01`. See the
-completion note below for state and evidence.
+**Executions.**
+
+| Job | What ran | Source commit | State |
+|---|---|---|---|
+| 12376418 | Smoke test of every code path, five processes | `f4764da` | Completed, exit 0:0, 4m20s |
+| 12377205 | Full run, first submission | `f4764da` | Cancelled while pending and replaced, because the smoke run showed INT8 faster without the cuBLAS workspace setting and the run was extended to test FP16 and FP32 too |
+| 12379531 | Full run, ten processes: FP16, INT8, detection-only INT8, threshold-0 INT8, FP32, each floating-point and INT8 treatment without the cuBLAS workspace setting, and INT8 and FP16 repeats | `b9eabf9` | Completed, exit 0:0, 13m20s |
+
+Explorer roots: `/scratch/chavan.yas/precision-aware-inference/part2-mech-20261203-01`
+(smoke) and `part2-mech-20261203-02` (full). Retained evidence:
+[raw records](evidence/part2-20261203/latency/mechanism-01/) and
+[summary](evidence/part2-20261203/latency/mechanism-summary-01/). Results: follow-up
+paragraphs of RES-010 and RES-011, and RES-015. Checks: V-060.
+
+**December 3 compute used, all runs of this session.** A100 time on node d3233:
+2h13m43s across eight jobs (12368488, 12373822, 12373856, 12374405, 12374728, 12374805,
+12376418, 12379531). CPU-only time on node d3204: 7m42s on 8 CPUs (12374052, 12374161).
+Scheduler accounting: [slurm-accounting.txt](evidence/part2-20261203/slurm-accounting.txt).
 

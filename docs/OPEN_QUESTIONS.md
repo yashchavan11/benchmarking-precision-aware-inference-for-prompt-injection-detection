@@ -185,6 +185,12 @@ requests. The December 3 evidence does not support either on this hardware and l
    cascade's cost can be measured where batching applies, or to scope cost claims to
    batch one plus the equal-length sweep of RES-011.
 4. **Budget.** Set a Part 2 GPU budget. December 3 usage is in the experiment register.
+5. **cuBLAS workspace setting.** All Part 1 timings include
+   `CUBLAS_WORKSPACE_CONFIG=:4096:8`, which adds about 11 ms to each batch-one request
+   and changes no score (RES-015). Decide whether Part 2 cost measurements keep it for
+   comparability with RES-008, drop it, or report both, and whether Part 1's report
+   should carry a note or a sensitivity profile. Published Part 1 values stay as they
+   are either way.
 
 **Recommendation recorded for Yash on December 3 (not adopted).** Option A, with
 always-FP16 added as a baseline, the matched operating point (c) as the primary quality

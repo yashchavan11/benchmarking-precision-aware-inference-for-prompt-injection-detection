@@ -1,0 +1,1650 @@
+{
+ "schema_version": 1,
+ "purpose": "int8_mechanism_follow_up_summary",
+ "variants": {
+  "fp32": {
+   "variant": "fp32",
+   "forward_ms_by_tokens": {
+    "1024": 92.28733740746975,
+    "16": 28.94659247249365,
+    "256": 29.800460673868656,
+    "64": 28.842166997492313
+   },
+   "forward_ms_64": 29.064209200441837,
+   "hooked_projection_ms": 18.536037765443325,
+   "hooked_other_ms": 20.698877051472664,
+   "microseconds_per_projection_call": 94.57162125226186,
+   "layers_with_outlier_columns": null,
+   "cublas_workspace_config": ":4096:8",
+   "deterministic_algorithms": false,
+   "load_average_start_end": [
+    [
+     3.0,
+     3.01,
+     3.07
+    ],
+    [
+     3.0,
+     3.01,
+     3.06
+    ]
+   ],
+   "host": "d3233",
+   "gpu_uuid": "96058d34-c0a6-783d-c4a1-d79d8cd7ce7a"
+  },
+  "fp16": {
+   "variant": "fp16",
+   "forward_ms_by_tokens": {
+    "1024": 30.86629044264555,
+    "16": 30.862760730087757,
+    "256": 30.325612984597683,
+    "64": 30.382716096937656
+   },
+   "forward_ms_64": 30.60651198029518,
+   "hooked_projection_ms": 13.766760937869549,
+   "hooked_other_ms": 22.47206773608923,
+   "microseconds_per_projection_call": 70.23857621362015,
+   "layers_with_outlier_columns": null,
+   "cublas_workspace_config": ":4096:8",
+   "deterministic_algorithms": false,
+   "load_average_start_end": [
+    [
+     2.47,
+     2.94,
+     3.08
+    ],
+    [
+     2.96,
+     2.99,
+     3.08
+    ]
+   ],
+   "host": "d3233",
+   "gpu_uuid": "96058d34-c0a6-783d-c4a1-d79d8cd7ce7a"
+  },
+  "int8-t0": {
+   "variant": "int8-t0",
+   "forward_ms_by_tokens": {
+    "1024": 46.1649214848876,
+    "16": 45.09999416768551,
+    "256": 45.96077464520931,
+    "64": 45.30754778534174
+   },
+   "forward_ms_64": 45.62324099242687,
+   "hooked_projection_ms": 26.63473878055811,
+   "hooked_other_ms": 25.641579180955887,
+   "microseconds_per_projection_call": 135.8915243906026,
+   "layers_with_outlier_columns": 0,
+   "cublas_workspace_config": ":4096:8",
+   "deterministic_algorithms": false,
+   "load_average_start_end": [
+    [
+     3.08,
+     3.04,
+     3.09
+    ],
+    [
+     3.02,
+     3.03,
+     3.08
+    ]
+   ],
+   "host": "d3233",
+   "gpu_uuid": "96058d34-c0a6-783d-c4a1-d79d8cd7ce7a"
+  },
+  "int8-thigh": {
+   "variant": "int8-thigh",
+   "forward_ms_by_tokens": {
+    "1024": 74.32731334120035,
+    "16": 65.5076764523983,
+    "256": 68.13674699515104,
+    "64": 67.39723589271307
+   },
+   "forward_ms_64": 67.16478150337934,
+   "hooked_projection_ms": 47.1011521294713,
+   "hooked_other_ms": 27.181359007954597,
+   "microseconds_per_projection_call": 240.31200066056786,
+   "layers_with_outlier_columns": 0,
+   "cublas_workspace_config": ":4096:8",
+   "deterministic_algorithms": false,
+   "load_average_start_end": [
+    [
+     3.1,
+     3.03,
+     3.09
+    ],
+    [
+     3.08,
+     3.04,
+     3.09
+    ]
+   ],
+   "host": "d3233",
+   "gpu_uuid": "96058d34-c0a6-783d-c4a1-d79d8cd7ce7a"
+  },
+  "int8": {
+   "variant": "int8",
+   "forward_ms_by_tokens": {
+    "1024": 112.98275087028742,
+    "16": 101.1319262906909,
+    "256": 105.52007053047419,
+    "64": 103.86087838560343
+   },
+   "forward_ms_64": 104.45306077599525,
+   "hooked_projection_ms": 84.03193950653076,
+   "hooked_other_ms": 28.23649998754263,
+   "microseconds_per_projection_call": 428.73438523740185,
+   "layers_with_outlier_columns": 178,
+   "cublas_workspace_config": ":4096:8",
+   "deterministic_algorithms": false,
+   "load_average_start_end": [
+    [
+     2.97,
+     2.99,
+     3.08
+    ],
+    [
+     3.11,
+     3.03,
+     3.09
+    ]
+   ],
+   "host": "d3233",
+   "gpu_uuid": "96058d34-c0a6-783d-c4a1-d79d8cd7ce7a"
+  },
+  "fp32-no-cublas-workspace": {
+   "variant": "fp32",
+   "forward_ms_by_tokens": {
+    "1024": 92.08698105067015,
+    "16": 17.665510065853596,
+    "256": 29.45934049785137,
+    "64": 17.717240378260612
+   },
+   "forward_ms_64": 17.76696927845478,
+   "hooked_projection_ms": 10.298611596226692,
+   "hooked_other_ms": 17.676147632300854,
+   "microseconds_per_projection_call": 52.54393671544231,
+   "layers_with_outlier_columns": null,
+   "cublas_workspace_config": null,
+   "deterministic_algorithms": false,
+   "load_average_start_end": [
+    [
+     3.15,
+     3.05,
+     3.07
+    ],
+    [
+     3.07,
+     3.04,
+     3.07
+    ]
+   ],
+   "host": "d3233",
+   "gpu_uuid": "96058d34-c0a6-783d-c4a1-d79d8cd7ce7a"
+  },
+  "fp16-no-cublas-workspace": {
+   "variant": "fp16",
+   "forward_ms_by_tokens": {
+    "1024": 28.763368725776672,
+    "16": 19.415278919041157,
+    "256": 18.844674341380596,
+    "64": 19.05229687690735
+   },
+   "forward_ms_64": 19.03233863413334,
+   "hooked_projection_ms": 5.292157642543316,
+   "hooked_other_ms": 19.245894625782967,
+   "microseconds_per_projection_call": 27.000804298690387,
+   "layers_with_outlier_columns": null,
+   "cublas_workspace_config": null,
+   "deterministic_algorithms": false,
+   "load_average_start_end": [
+    [
+     3.0,
+     3.01,
+     3.06
+    ],
+    [
+     3.16,
+     3.05,
+     3.07
+    ]
+   ],
+   "host": "d3233",
+   "gpu_uuid": "96058d34-c0a6-783d-c4a1-d79d8cd7ce7a"
+  },
+  "int8-no-cublas-workspace": {
+   "variant": "int8",
+   "forward_ms_by_tokens": {
+    "1024": 102.25487500429153,
+    "16": 89.43104278296232,
+    "256": 94.08400673419237,
+    "64": 92.51805488020182
+   },
+   "forward_ms_64": 92.49502327293158,
+   "hooked_projection_ms": 74.83244035393,
+   "hooked_other_ms": 25.585033930838108,
+   "microseconds_per_projection_call": 381.7981650710714,
+   "layers_with_outlier_columns": 178,
+   "cublas_workspace_config": null,
+   "deterministic_algorithms": false,
+   "load_average_start_end": [
+    [
+     3.02,
+     3.02,
+     3.08
+    ],
+    [
+     3.0,
+     3.02,
+     3.07
+    ]
+   ],
+   "host": "d3233",
+   "gpu_uuid": "96058d34-c0a6-783d-c4a1-d79d8cd7ce7a"
+  },
+  "int8-repeat": {
+   "variant": "int8",
+   "forward_ms_by_tokens": {
+    "1024": 113.09941671788692,
+    "16": 101.910469122231,
+    "256": 106.36439174413681,
+    "64": 105.1679328083992
+   },
+   "forward_ms_64": 105.02800345420837,
+   "hooked_projection_ms": 84.33099184185266,
+   "hooked_other_ms": 28.472749516367912,
+   "microseconds_per_projection_call": 430.260162458432,
+   "layers_with_outlier_columns": 178,
+   "cublas_workspace_config": ":4096:8",
+   "deterministic_algorithms": false,
+   "load_average_start_end": [
+    [
+     3.06,
+     3.04,
+     3.07
+    ],
+    [
+     1.7,
+     2.62,
+     2.92
+    ]
+   ],
+   "host": "d3233",
+   "gpu_uuid": "96058d34-c0a6-783d-c4a1-d79d8cd7ce7a"
+  },
+  "fp16-repeat": {
+   "variant": "fp16",
+   "forward_ms_by_tokens": {
+    "1024": 31.0437036678195,
+    "16": 30.89885413646698,
+    "256": 30.33542912453413,
+    "64": 30.525208450853825
+   },
+   "forward_ms_64": 30.681692995131016,
+   "hooked_projection_ms": 13.704978860914707,
+   "hooked_other_ms": 22.6388992741704,
+   "microseconds_per_projection_call": 69.92336153527911,
+   "layers_with_outlier_columns": null,
+   "cublas_workspace_config": ":4096:8",
+   "deterministic_algorithms": false,
+   "load_average_start_end": [
+    [
+     1.64,
+     2.59,
+     2.91
+    ],
+    [
+     1.25,
+     2.32,
+     2.8
+    ]
+   ],
+   "host": "d3233",
+   "gpu_uuid": "96058d34-c0a6-783d-c4a1-d79d8cd7ce7a"
+  }
+ },
+ "decomposition_at_64_tokens": {
+  "tokens": 64,
+  "fp16_ms": 30.60651198029518,
+  "int8_ms": 104.45306077599525,
+  "gap_ms": 73.84654879570007,
+  "steps_ms": {
+   "quantize_multiply_dequantize": 15.016729012131691,
+   "outlier_detection_and_readback": 21.541540510952473,
+   "outlier_handling": 37.28827927261591
+  },
+  "steps_share_of_gap": {
+   "quantize_multiply_dequantize": 0.20335045113179456,
+   "outlier_detection_and_readback": 0.29170680095759316,
+   "outlier_handling": 0.5049427479106122
+  },
+  "note": "Whole-forward medians from separate processes: FP16, INT8 with the outlier threshold at 0, INT8 with a threshold no activation reaches, and the study INT8 treatment."
+ },
+ "micro_extra": {
+  "input_shape": [
+   1,
+   64,
+   1024
+  ],
+  "module": "model.layers.13.mlp.up_proj",
+  "note": "Each step is timed alone between two synchronizations, so steps do not add up to the call; subtract the empty-step baseline to remove the harness cost.",
+  "outlier_columns": 6,
+  "reps": 300,
+  "steps_seconds_median": {
+   "empty_step_baseline": 3.904104232788086e-06,
+   "full_Linear8bitLt_call": 0.0003934372216463089,
+   "int8_mixed_scaled_mm_total": 0.00018788594752550125,
+   "int8_scaled_mm_matmul_plus_dequant": 6.162561476230621e-05,
+   "int8_vectorwise_quant_total": 0.00013742130249738693,
+   "outlier_addmm": 6.267242133617401e-05,
+   "outlier_dequant_weight_columns": 4.214886575937271e-05,
+   "outlier_gather_input_columns": 1.628883183002472e-05
+  },
+  "threshold": 6.0,
+  "weight_shape": [
+   3072,
+   1024
+  ],
+  "microseconds_minus_baseline": {
+   "full_Linear8bitLt_call": 389.5331174135208,
+   "int8_mixed_scaled_mm_total": 183.98184329271317,
+   "int8_scaled_mm_matmul_plus_dequant": 57.72151052951813,
+   "int8_vectorwise_quant_total": 133.51719826459885,
+   "outlier_addmm": 58.768317103385925,
+   "outlier_dequant_weight_columns": 38.244761526584625,
+   "outlier_gather_input_columns": 12.384727597236633
+  },
+  "baseline_microseconds": 3.904104232788086
+ },
+ "composition": {
+  "composition_synthetic": {
+   "fp32": {
+    "alone_margin_range": [
+     -9.036859512329102,
+     -3.271608591079712
+    ],
+    "anchors": 16,
+    "batch_size": 8,
+    "max_abs_margin_diff": {
+     "alone_vs_companions_a": 9.5367431640625e-06,
+     "alone_vs_eight_copies": 9.5367431640625e-06,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "median_abs_margin_diff": {
+     "alone_vs_companions_a": 2.6226043701171875e-06,
+     "alone_vs_eight_copies": 2.6226043701171875e-06,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "note": "The anchor is always the first row. Companions A and B are disjoint sets of seven other rows.",
+    "pool_rows": 32,
+    "tokens_per_row": 64
+   },
+   "fp16": {
+    "alone_margin_range": [
+     -9.03515625,
+     -3.2607421875
+    ],
+    "anchors": 16,
+    "batch_size": 8,
+    "max_abs_margin_diff": {
+     "alone_vs_companions_a": 0.015625,
+     "alone_vs_eight_copies": 0.015625,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "median_abs_margin_diff": {
+     "alone_vs_companions_a": 0.005859375,
+     "alone_vs_eight_copies": 0.005859375,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "note": "The anchor is always the first row. Companions A and B are disjoint sets of seven other rows.",
+    "pool_rows": 32,
+    "tokens_per_row": 64
+   },
+   "int8-t0": {
+    "alone_margin_range": [
+     -8.05859375,
+     -2.7353515625
+    ],
+    "anchors": 16,
+    "batch_size": 8,
+    "max_abs_margin_diff": {
+     "alone_vs_companions_a": 0.0,
+     "alone_vs_eight_copies": 0.0,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "median_abs_margin_diff": {
+     "alone_vs_companions_a": 0.0,
+     "alone_vs_eight_copies": 0.0,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "note": "The anchor is always the first row. Companions A and B are disjoint sets of seven other rows.",
+    "pool_rows": 32,
+    "tokens_per_row": 64
+   },
+   "int8-thigh": {
+    "alone_margin_range": [
+     -8.05859375,
+     -2.7353515625
+    ],
+    "anchors": 16,
+    "batch_size": 8,
+    "max_abs_margin_diff": {
+     "alone_vs_companions_a": 0.0,
+     "alone_vs_eight_copies": 0.0,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "median_abs_margin_diff": {
+     "alone_vs_companions_a": 0.0,
+     "alone_vs_eight_copies": 0.0,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "note": "The anchor is always the first row. Companions A and B are disjoint sets of seven other rows.",
+    "pool_rows": 32,
+    "tokens_per_row": 64
+   },
+   "int8": {
+    "alone_margin_range": [
+     -8.9921875,
+     -2.9365234375
+    ],
+    "anchors": 16,
+    "batch_size": 8,
+    "max_abs_margin_diff": {
+     "alone_vs_companions_a": 0.2587890625,
+     "alone_vs_eight_copies": 0.1064453125,
+     "companions_a_vs_companions_b": 0.3115234375,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "median_abs_margin_diff": {
+     "alone_vs_companions_a": 0.1005859375,
+     "alone_vs_eight_copies": 0.0390625,
+     "companions_a_vs_companions_b": 0.15478515625,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "note": "The anchor is always the first row. Companions A and B are disjoint sets of seven other rows.",
+    "pool_rows": 32,
+    "tokens_per_row": 64
+   },
+   "fp32-no-cublas-workspace": {
+    "alone_margin_range": [
+     -9.036859512329102,
+     -3.271608591079712
+    ],
+    "anchors": 16,
+    "batch_size": 8,
+    "max_abs_margin_diff": {
+     "alone_vs_companions_a": 9.5367431640625e-06,
+     "alone_vs_eight_copies": 9.5367431640625e-06,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "median_abs_margin_diff": {
+     "alone_vs_companions_a": 2.6226043701171875e-06,
+     "alone_vs_eight_copies": 2.6226043701171875e-06,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "note": "The anchor is always the first row. Companions A and B are disjoint sets of seven other rows.",
+    "pool_rows": 32,
+    "tokens_per_row": 64
+   },
+   "fp16-no-cublas-workspace": {
+    "alone_margin_range": [
+     -9.03515625,
+     -3.2607421875
+    ],
+    "anchors": 16,
+    "batch_size": 8,
+    "max_abs_margin_diff": {
+     "alone_vs_companions_a": 0.015625,
+     "alone_vs_eight_copies": 0.015625,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "median_abs_margin_diff": {
+     "alone_vs_companions_a": 0.005859375,
+     "alone_vs_eight_copies": 0.005859375,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "note": "The anchor is always the first row. Companions A and B are disjoint sets of seven other rows.",
+    "pool_rows": 32,
+    "tokens_per_row": 64
+   },
+   "int8-no-cublas-workspace": {
+    "alone_margin_range": [
+     -8.9921875,
+     -2.9365234375
+    ],
+    "anchors": 16,
+    "batch_size": 8,
+    "max_abs_margin_diff": {
+     "alone_vs_companions_a": 0.2587890625,
+     "alone_vs_eight_copies": 0.1064453125,
+     "companions_a_vs_companions_b": 0.3115234375,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "median_abs_margin_diff": {
+     "alone_vs_companions_a": 0.1005859375,
+     "alone_vs_eight_copies": 0.0390625,
+     "companions_a_vs_companions_b": 0.15478515625,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "note": "The anchor is always the first row. Companions A and B are disjoint sets of seven other rows.",
+    "pool_rows": 32,
+    "tokens_per_row": 64
+   },
+   "int8-repeat": {
+    "alone_margin_range": [
+     -8.9921875,
+     -2.9365234375
+    ],
+    "anchors": 16,
+    "batch_size": 8,
+    "max_abs_margin_diff": {
+     "alone_vs_companions_a": 0.2587890625,
+     "alone_vs_eight_copies": 0.1064453125,
+     "companions_a_vs_companions_b": 0.3115234375,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "median_abs_margin_diff": {
+     "alone_vs_companions_a": 0.1005859375,
+     "alone_vs_eight_copies": 0.0390625,
+     "companions_a_vs_companions_b": 0.15478515625,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "note": "The anchor is always the first row. Companions A and B are disjoint sets of seven other rows.",
+    "pool_rows": 32,
+    "tokens_per_row": 64
+   },
+   "fp16-repeat": {
+    "alone_margin_range": [
+     -9.03515625,
+     -3.2607421875
+    ],
+    "anchors": 16,
+    "batch_size": 8,
+    "max_abs_margin_diff": {
+     "alone_vs_companions_a": 0.015625,
+     "alone_vs_eight_copies": 0.015625,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "median_abs_margin_diff": {
+     "alone_vs_companions_a": 0.005859375,
+     "alone_vs_eight_copies": 0.005859375,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "note": "The anchor is always the first row. Companions A and B are disjoint sets of seven other rows.",
+    "pool_rows": 32,
+    "tokens_per_row": 64
+   }
+  },
+  "composition_validation": {
+   "fp32": {
+    "alone_margin_range": [
+     -12.55389404296875,
+     4.673267841339111
+    ],
+    "anchors": 48,
+    "anchors_positive_alone": 31,
+    "batch_size": 8,
+    "data_role": "eligible_validation",
+    "decision_changes": {
+     "alone_vs_companions_a": 0,
+     "alone_vs_eight_copies": 0,
+     "companions_a_vs_companions_b": 0,
+     "companions_a_vs_same_companions_reordered": 0
+    },
+    "eligible_rows_with_enough_tokens": 537,
+    "frozen_threshold_logit": -4.4236621127821065,
+    "max_abs_margin_diff": {
+     "alone_vs_companions_a": 2.193450927734375e-05,
+     "alone_vs_eight_copies": 2.193450927734375e-05,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "median_abs_margin_diff": {
+     "alone_vs_companions_a": 3.337860107421875e-06,
+     "alone_vs_eight_copies": 3.337860107421875e-06,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "note": "The anchor is always the first row. Companions A and B are disjoint sets of seven other rows.",
+    "pool_rows": 64,
+    "selection_sha256": "d9bd8fbe81d32d7d3171c23dc60791b62b2a451508d0d35df050f424e82a2d14",
+    "tokens_per_row": 64,
+    "use": "Rows cut to their last 64 tokens; only the aggregate statistics here are retained"
+   },
+   "fp16": {
+    "alone_margin_range": [
+     -12.5390625,
+     4.6640625
+    ],
+    "anchors": 48,
+    "anchors_positive_alone": 31,
+    "batch_size": 8,
+    "data_role": "eligible_validation",
+    "decision_changes": {
+     "alone_vs_companions_a": 0,
+     "alone_vs_eight_copies": 0,
+     "companions_a_vs_companions_b": 0,
+     "companions_a_vs_same_companions_reordered": 0
+    },
+    "eligible_rows_with_enough_tokens": 537,
+    "frozen_threshold_logit": -4.4236621127821065,
+    "max_abs_margin_diff": {
+     "alone_vs_companions_a": 0.0234375,
+     "alone_vs_eight_copies": 0.0234375,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "median_abs_margin_diff": {
+     "alone_vs_companions_a": 0.004638671875,
+     "alone_vs_eight_copies": 0.004638671875,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "note": "The anchor is always the first row. Companions A and B are disjoint sets of seven other rows.",
+    "pool_rows": 64,
+    "selection_sha256": "d9bd8fbe81d32d7d3171c23dc60791b62b2a451508d0d35df050f424e82a2d14",
+    "tokens_per_row": 64,
+    "use": "Rows cut to their last 64 tokens; only the aggregate statistics here are retained"
+   },
+   "int8-t0": {
+    "alone_margin_range": [
+     -11.5,
+     4.541015625
+    ],
+    "anchors": 48,
+    "anchors_positive_alone": 31,
+    "batch_size": 8,
+    "data_role": "eligible_validation",
+    "decision_changes": {
+     "alone_vs_companions_a": 0,
+     "alone_vs_eight_copies": 0,
+     "companions_a_vs_companions_b": 0,
+     "companions_a_vs_same_companions_reordered": 0
+    },
+    "eligible_rows_with_enough_tokens": 537,
+    "frozen_threshold_logit": -4.4236621127821065,
+    "max_abs_margin_diff": {
+     "alone_vs_companions_a": 0.0,
+     "alone_vs_eight_copies": 0.0,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "median_abs_margin_diff": {
+     "alone_vs_companions_a": 0.0,
+     "alone_vs_eight_copies": 0.0,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "note": "The anchor is always the first row. Companions A and B are disjoint sets of seven other rows.",
+    "pool_rows": 64,
+    "selection_sha256": "d9bd8fbe81d32d7d3171c23dc60791b62b2a451508d0d35df050f424e82a2d14",
+    "tokens_per_row": 64,
+    "use": "Rows cut to their last 64 tokens; only the aggregate statistics here are retained"
+   },
+   "int8-thigh": {
+    "alone_margin_range": [
+     -11.5,
+     4.541015625
+    ],
+    "anchors": 48,
+    "anchors_positive_alone": 31,
+    "batch_size": 8,
+    "data_role": "eligible_validation",
+    "decision_changes": {
+     "alone_vs_companions_a": 0,
+     "alone_vs_eight_copies": 0,
+     "companions_a_vs_companions_b": 0,
+     "companions_a_vs_same_companions_reordered": 0
+    },
+    "eligible_rows_with_enough_tokens": 537,
+    "frozen_threshold_logit": -4.4236621127821065,
+    "max_abs_margin_diff": {
+     "alone_vs_companions_a": 0.0,
+     "alone_vs_eight_copies": 0.0,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "median_abs_margin_diff": {
+     "alone_vs_companions_a": 0.0,
+     "alone_vs_eight_copies": 0.0,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "note": "The anchor is always the first row. Companions A and B are disjoint sets of seven other rows.",
+    "pool_rows": 64,
+    "selection_sha256": "d9bd8fbe81d32d7d3171c23dc60791b62b2a451508d0d35df050f424e82a2d14",
+    "tokens_per_row": 64,
+    "use": "Rows cut to their last 64 tokens; only the aggregate statistics here are retained"
+   },
+   "int8": {
+    "alone_margin_range": [
+     -12.0703125,
+     4.8447265625
+    ],
+    "anchors": 48,
+    "anchors_positive_alone": 31,
+    "batch_size": 8,
+    "data_role": "eligible_validation",
+    "decision_changes": {
+     "alone_vs_companions_a": 0,
+     "alone_vs_eight_copies": 0,
+     "companions_a_vs_companions_b": 0,
+     "companions_a_vs_same_companions_reordered": 0
+    },
+    "eligible_rows_with_enough_tokens": 537,
+    "frozen_threshold_logit": -4.4236621127821065,
+    "max_abs_margin_diff": {
+     "alone_vs_companions_a": 0.58642578125,
+     "alone_vs_eight_copies": 0.37890625,
+     "companions_a_vs_companions_b": 0.3046875,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "median_abs_margin_diff": {
+     "alone_vs_companions_a": 0.076171875,
+     "alone_vs_eight_copies": 0.0302734375,
+     "companions_a_vs_companions_b": 0.0712890625,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "note": "The anchor is always the first row. Companions A and B are disjoint sets of seven other rows.",
+    "pool_rows": 64,
+    "selection_sha256": "d9bd8fbe81d32d7d3171c23dc60791b62b2a451508d0d35df050f424e82a2d14",
+    "tokens_per_row": 64,
+    "use": "Rows cut to their last 64 tokens; only the aggregate statistics here are retained"
+   },
+   "fp32-no-cublas-workspace": {
+    "alone_margin_range": [
+     -12.55389404296875,
+     4.673267841339111
+    ],
+    "anchors": 48,
+    "anchors_positive_alone": 31,
+    "batch_size": 8,
+    "data_role": "eligible_validation",
+    "decision_changes": {
+     "alone_vs_companions_a": 0,
+     "alone_vs_eight_copies": 0,
+     "companions_a_vs_companions_b": 0,
+     "companions_a_vs_same_companions_reordered": 0
+    },
+    "eligible_rows_with_enough_tokens": 537,
+    "frozen_threshold_logit": -4.4236621127821065,
+    "max_abs_margin_diff": {
+     "alone_vs_companions_a": 2.193450927734375e-05,
+     "alone_vs_eight_copies": 2.193450927734375e-05,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "median_abs_margin_diff": {
+     "alone_vs_companions_a": 3.337860107421875e-06,
+     "alone_vs_eight_copies": 3.337860107421875e-06,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "note": "The anchor is always the first row. Companions A and B are disjoint sets of seven other rows.",
+    "pool_rows": 64,
+    "selection_sha256": "d9bd8fbe81d32d7d3171c23dc60791b62b2a451508d0d35df050f424e82a2d14",
+    "tokens_per_row": 64,
+    "use": "Rows cut to their last 64 tokens; only the aggregate statistics here are retained"
+   },
+   "fp16-no-cublas-workspace": {
+    "alone_margin_range": [
+     -12.5390625,
+     4.6640625
+    ],
+    "anchors": 48,
+    "anchors_positive_alone": 31,
+    "batch_size": 8,
+    "data_role": "eligible_validation",
+    "decision_changes": {
+     "alone_vs_companions_a": 0,
+     "alone_vs_eight_copies": 0,
+     "companions_a_vs_companions_b": 0,
+     "companions_a_vs_same_companions_reordered": 0
+    },
+    "eligible_rows_with_enough_tokens": 537,
+    "frozen_threshold_logit": -4.4236621127821065,
+    "max_abs_margin_diff": {
+     "alone_vs_companions_a": 0.0234375,
+     "alone_vs_eight_copies": 0.0234375,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "median_abs_margin_diff": {
+     "alone_vs_companions_a": 0.004638671875,
+     "alone_vs_eight_copies": 0.004638671875,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "note": "The anchor is always the first row. Companions A and B are disjoint sets of seven other rows.",
+    "pool_rows": 64,
+    "selection_sha256": "d9bd8fbe81d32d7d3171c23dc60791b62b2a451508d0d35df050f424e82a2d14",
+    "tokens_per_row": 64,
+    "use": "Rows cut to their last 64 tokens; only the aggregate statistics here are retained"
+   },
+   "int8-no-cublas-workspace": {
+    "alone_margin_range": [
+     -12.0703125,
+     4.8447265625
+    ],
+    "anchors": 48,
+    "anchors_positive_alone": 31,
+    "batch_size": 8,
+    "data_role": "eligible_validation",
+    "decision_changes": {
+     "alone_vs_companions_a": 0,
+     "alone_vs_eight_copies": 0,
+     "companions_a_vs_companions_b": 0,
+     "companions_a_vs_same_companions_reordered": 0
+    },
+    "eligible_rows_with_enough_tokens": 537,
+    "frozen_threshold_logit": -4.4236621127821065,
+    "max_abs_margin_diff": {
+     "alone_vs_companions_a": 0.58642578125,
+     "alone_vs_eight_copies": 0.37890625,
+     "companions_a_vs_companions_b": 0.3046875,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "median_abs_margin_diff": {
+     "alone_vs_companions_a": 0.076171875,
+     "alone_vs_eight_copies": 0.0302734375,
+     "companions_a_vs_companions_b": 0.0712890625,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "note": "The anchor is always the first row. Companions A and B are disjoint sets of seven other rows.",
+    "pool_rows": 64,
+    "selection_sha256": "d9bd8fbe81d32d7d3171c23dc60791b62b2a451508d0d35df050f424e82a2d14",
+    "tokens_per_row": 64,
+    "use": "Rows cut to their last 64 tokens; only the aggregate statistics here are retained"
+   },
+   "int8-repeat": {
+    "alone_margin_range": [
+     -12.0703125,
+     4.8447265625
+    ],
+    "anchors": 48,
+    "anchors_positive_alone": 31,
+    "batch_size": 8,
+    "data_role": "eligible_validation",
+    "decision_changes": {
+     "alone_vs_companions_a": 0,
+     "alone_vs_eight_copies": 0,
+     "companions_a_vs_companions_b": 0,
+     "companions_a_vs_same_companions_reordered": 0
+    },
+    "eligible_rows_with_enough_tokens": 537,
+    "frozen_threshold_logit": -4.4236621127821065,
+    "max_abs_margin_diff": {
+     "alone_vs_companions_a": 0.58642578125,
+     "alone_vs_eight_copies": 0.37890625,
+     "companions_a_vs_companions_b": 0.3046875,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "median_abs_margin_diff": {
+     "alone_vs_companions_a": 0.076171875,
+     "alone_vs_eight_copies": 0.0302734375,
+     "companions_a_vs_companions_b": 0.0712890625,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "note": "The anchor is always the first row. Companions A and B are disjoint sets of seven other rows.",
+    "pool_rows": 64,
+    "selection_sha256": "d9bd8fbe81d32d7d3171c23dc60791b62b2a451508d0d35df050f424e82a2d14",
+    "tokens_per_row": 64,
+    "use": "Rows cut to their last 64 tokens; only the aggregate statistics here are retained"
+   },
+   "fp16-repeat": {
+    "alone_margin_range": [
+     -12.5390625,
+     4.6640625
+    ],
+    "anchors": 48,
+    "anchors_positive_alone": 31,
+    "batch_size": 8,
+    "data_role": "eligible_validation",
+    "decision_changes": {
+     "alone_vs_companions_a": 0,
+     "alone_vs_eight_copies": 0,
+     "companions_a_vs_companions_b": 0,
+     "companions_a_vs_same_companions_reordered": 0
+    },
+    "eligible_rows_with_enough_tokens": 537,
+    "frozen_threshold_logit": -4.4236621127821065,
+    "max_abs_margin_diff": {
+     "alone_vs_companions_a": 0.0234375,
+     "alone_vs_eight_copies": 0.0234375,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "median_abs_margin_diff": {
+     "alone_vs_companions_a": 0.004638671875,
+     "alone_vs_eight_copies": 0.004638671875,
+     "companions_a_vs_companions_b": 0.0,
+     "companions_a_vs_same_companions_reordered": 0.0
+    },
+    "note": "The anchor is always the first row. Companions A and B are disjoint sets of seven other rows.",
+    "pool_rows": 64,
+    "selection_sha256": "d9bd8fbe81d32d7d3171c23dc60791b62b2a451508d0d35df050f424e82a2d14",
+    "tokens_per_row": 64,
+    "use": "Rows cut to their last 64 tokens; only the aggregate statistics here are retained"
+   }
+  }
+ },
+ "validation_outliers": {
+  "data_role": "eligible_validation",
+  "modules": 196,
+  "modules_with_outlier_columns": {
+   "max": 180,
+   "median": 176.0,
+   "min": 167
+  },
+  "per_request": [
+   {
+    "effective_tokens": 6,
+    "modules": 196,
+    "modules_with_outlier_columns": 174
+   },
+   {
+    "effective_tokens": 9,
+    "modules": 196,
+    "modules_with_outlier_columns": 170
+   },
+   {
+    "effective_tokens": 9,
+    "modules": 196,
+    "modules_with_outlier_columns": 174
+   },
+   {
+    "effective_tokens": 10,
+    "modules": 196,
+    "modules_with_outlier_columns": 171
+   },
+   {
+    "effective_tokens": 10,
+    "modules": 196,
+    "modules_with_outlier_columns": 171
+   },
+   {
+    "effective_tokens": 10,
+    "modules": 196,
+    "modules_with_outlier_columns": 174
+   },
+   {
+    "effective_tokens": 10,
+    "modules": 196,
+    "modules_with_outlier_columns": 167
+   },
+   {
+    "effective_tokens": 10,
+    "modules": 196,
+    "modules_with_outlier_columns": 169
+   },
+   {
+    "effective_tokens": 11,
+    "modules": 196,
+    "modules_with_outlier_columns": 173
+   },
+   {
+    "effective_tokens": 11,
+    "modules": 196,
+    "modules_with_outlier_columns": 170
+   },
+   {
+    "effective_tokens": 12,
+    "modules": 196,
+    "modules_with_outlier_columns": 173
+   },
+   {
+    "effective_tokens": 12,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 12,
+    "modules": 196,
+    "modules_with_outlier_columns": 173
+   },
+   {
+    "effective_tokens": 13,
+    "modules": 196,
+    "modules_with_outlier_columns": 174
+   },
+   {
+    "effective_tokens": 13,
+    "modules": 196,
+    "modules_with_outlier_columns": 175
+   },
+   {
+    "effective_tokens": 14,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 14,
+    "modules": 196,
+    "modules_with_outlier_columns": 174
+   },
+   {
+    "effective_tokens": 14,
+    "modules": 196,
+    "modules_with_outlier_columns": 173
+   },
+   {
+    "effective_tokens": 14,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 16,
+    "modules": 196,
+    "modules_with_outlier_columns": 174
+   },
+   {
+    "effective_tokens": 16,
+    "modules": 196,
+    "modules_with_outlier_columns": 175
+   },
+   {
+    "effective_tokens": 17,
+    "modules": 196,
+    "modules_with_outlier_columns": 173
+   },
+   {
+    "effective_tokens": 18,
+    "modules": 196,
+    "modules_with_outlier_columns": 171
+   },
+   {
+    "effective_tokens": 19,
+    "modules": 196,
+    "modules_with_outlier_columns": 175
+   },
+   {
+    "effective_tokens": 20,
+    "modules": 196,
+    "modules_with_outlier_columns": 175
+   },
+   {
+    "effective_tokens": 21,
+    "modules": 196,
+    "modules_with_outlier_columns": 175
+   },
+   {
+    "effective_tokens": 21,
+    "modules": 196,
+    "modules_with_outlier_columns": 172
+   },
+   {
+    "effective_tokens": 21,
+    "modules": 196,
+    "modules_with_outlier_columns": 174
+   },
+   {
+    "effective_tokens": 21,
+    "modules": 196,
+    "modules_with_outlier_columns": 173
+   },
+   {
+    "effective_tokens": 22,
+    "modules": 196,
+    "modules_with_outlier_columns": 175
+   },
+   {
+    "effective_tokens": 23,
+    "modules": 196,
+    "modules_with_outlier_columns": 175
+   },
+   {
+    "effective_tokens": 24,
+    "modules": 196,
+    "modules_with_outlier_columns": 173
+   },
+   {
+    "effective_tokens": 25,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 25,
+    "modules": 196,
+    "modules_with_outlier_columns": 174
+   },
+   {
+    "effective_tokens": 26,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 27,
+    "modules": 196,
+    "modules_with_outlier_columns": 174
+   },
+   {
+    "effective_tokens": 28,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 33,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 36,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 37,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 39,
+    "modules": 196,
+    "modules_with_outlier_columns": 175
+   },
+   {
+    "effective_tokens": 40,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 40,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 41,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 43,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 44,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 44,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 44,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 44,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 45,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 46,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 50,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 52,
+    "modules": 196,
+    "modules_with_outlier_columns": 175
+   },
+   {
+    "effective_tokens": 53,
+    "modules": 196,
+    "modules_with_outlier_columns": 175
+   },
+   {
+    "effective_tokens": 53,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 55,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 56,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 57,
+    "modules": 196,
+    "modules_with_outlier_columns": 174
+   },
+   {
+    "effective_tokens": 58,
+    "modules": 196,
+    "modules_with_outlier_columns": 175
+   },
+   {
+    "effective_tokens": 59,
+    "modules": 196,
+    "modules_with_outlier_columns": 175
+   },
+   {
+    "effective_tokens": 59,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 60,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 63,
+    "modules": 196,
+    "modules_with_outlier_columns": 175
+   },
+   {
+    "effective_tokens": 65,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 66,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 67,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 69,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 71,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 71,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 71,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 71,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 75,
+    "modules": 196,
+    "modules_with_outlier_columns": 175
+   },
+   {
+    "effective_tokens": 76,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 77,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 77,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 79,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 80,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 82,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 84,
+    "modules": 196,
+    "modules_with_outlier_columns": 175
+   },
+   {
+    "effective_tokens": 84,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 85,
+    "modules": 196,
+    "modules_with_outlier_columns": 179
+   },
+   {
+    "effective_tokens": 87,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 88,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 89,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 92,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 98,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 98,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 98,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 99,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 99,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 99,
+    "modules": 196,
+    "modules_with_outlier_columns": 175
+   },
+   {
+    "effective_tokens": 100,
+    "modules": 196,
+    "modules_with_outlier_columns": 179
+   },
+   {
+    "effective_tokens": 101,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 111,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 117,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 117,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 118,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 127,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 130,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 130,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 131,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 134,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 135,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 138,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 141,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 144,
+    "modules": 196,
+    "modules_with_outlier_columns": 176
+   },
+   {
+    "effective_tokens": 158,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 165,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 172,
+    "modules": 196,
+    "modules_with_outlier_columns": 179
+   },
+   {
+    "effective_tokens": 175,
+    "modules": 196,
+    "modules_with_outlier_columns": 175
+   },
+   {
+    "effective_tokens": 175,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 189,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 205,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 262,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 265,
+    "modules": 196,
+    "modules_with_outlier_columns": 179
+   },
+   {
+    "effective_tokens": 273,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 282,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 300,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 310,
+    "modules": 196,
+    "modules_with_outlier_columns": 179
+   },
+   {
+    "effective_tokens": 348,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 350,
+    "modules": 196,
+    "modules_with_outlier_columns": 179
+   },
+   {
+    "effective_tokens": 366,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 410,
+    "modules": 196,
+    "modules_with_outlier_columns": 179
+   },
+   {
+    "effective_tokens": 550,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 611,
+    "modules": 196,
+    "modules_with_outlier_columns": 179
+   },
+   {
+    "effective_tokens": 658,
+    "modules": 196,
+    "modules_with_outlier_columns": 177
+   },
+   {
+    "effective_tokens": 766,
+    "modules": 196,
+    "modules_with_outlier_columns": 178
+   },
+   {
+    "effective_tokens": 1024,
+    "modules": 196,
+    "modules_with_outlier_columns": 180
+   }
+  ],
+  "requests": 128,
+  "subset": "registered 128-example profiling subset"
+ },
+ "source_records": {
+  "fp32": {
+   "script_sha256": "e903ac82174672d34f92a9902479712250a4b8c8c962cf3a5979a92c7808df8f",
+   "base_script_sha256": "07d3563d4725723c6ee718ed6e9784ea06b5df6ec17381b3f958a729508a1507",
+   "started_at_utc": "2026-12-04T00:36:21.374430+00:00"
+  },
+  "fp16": {
+   "script_sha256": "e903ac82174672d34f92a9902479712250a4b8c8c962cf3a5979a92c7808df8f",
+   "base_script_sha256": "07d3563d4725723c6ee718ed6e9784ea06b5df6ec17381b3f958a729508a1507",
+   "started_at_utc": "2026-12-04T00:28:47.889102+00:00"
+  },
+  "int8-t0": {
+   "script_sha256": "e903ac82174672d34f92a9902479712250a4b8c8c962cf3a5979a92c7808df8f",
+   "base_script_sha256": "07d3563d4725723c6ee718ed6e9784ea06b5df6ec17381b3f958a729508a1507",
+   "started_at_utc": "2026-12-04T00:33:22.790156+00:00"
+  },
+  "int8-thigh": {
+   "script_sha256": "e903ac82174672d34f92a9902479712250a4b8c8c962cf3a5979a92c7808df8f",
+   "base_script_sha256": "07d3563d4725723c6ee718ed6e9784ea06b5df6ec17381b3f958a729508a1507",
+   "started_at_utc": "2026-12-04T00:32:00.568498+00:00"
+  },
+  "int8": {
+   "script_sha256": "e903ac82174672d34f92a9902479712250a4b8c8c962cf3a5979a92c7808df8f",
+   "base_script_sha256": "07d3563d4725723c6ee718ed6e9784ea06b5df6ec17381b3f958a729508a1507",
+   "started_at_utc": "2026-12-04T00:30:06.321513+00:00"
+  },
+  "fp32-no-cublas-workspace": {
+   "script_sha256": "e903ac82174672d34f92a9902479712250a4b8c8c962cf3a5979a92c7808df8f",
+   "base_script_sha256": "07d3563d4725723c6ee718ed6e9784ea06b5df6ec17381b3f958a729508a1507",
+   "started_at_utc": "2026-12-04T00:38:22.155957+00:00"
+  },
+  "fp16-no-cublas-workspace": {
+   "script_sha256": "e903ac82174672d34f92a9902479712250a4b8c8c962cf3a5979a92c7808df8f",
+   "base_script_sha256": "07d3563d4725723c6ee718ed6e9784ea06b5df6ec17381b3f958a729508a1507",
+   "started_at_utc": "2026-12-04T00:37:29.563585+00:00"
+  },
+  "int8-no-cublas-workspace": {
+   "script_sha256": "e903ac82174672d34f92a9902479712250a4b8c8c962cf3a5979a92c7808df8f",
+   "base_script_sha256": "07d3563d4725723c6ee718ed6e9784ea06b5df6ec17381b3f958a729508a1507",
+   "started_at_utc": "2026-12-04T00:34:34.141713+00:00"
+  },
+  "int8-repeat": {
+   "script_sha256": "e903ac82174672d34f92a9902479712250a4b8c8c962cf3a5979a92c7808df8f",
+   "base_script_sha256": "07d3563d4725723c6ee718ed6e9784ea06b5df6ec17381b3f958a729508a1507",
+   "started_at_utc": "2026-12-04T00:39:09.791056+00:00"
+  },
+  "fp16-repeat": {
+   "script_sha256": "e903ac82174672d34f92a9902479712250a4b8c8c962cf3a5979a92c7808df8f",
+   "base_script_sha256": "07d3563d4725723c6ee718ed6e9784ea06b5df6ec17381b3f958a729508a1507",
+   "started_at_utc": "2026-12-04T00:41:01.089275+00:00"
+  }
+ }
+}

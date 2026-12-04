@@ -1,0 +1,20 @@
+2026-12-04T00:28:43Z start fp16
+2026-12-04T00:30:03Z end fp16 exit=0
+2026-12-04T00:30:03Z start int8
+2026-12-04T00:31:57Z end int8 exit=0
+2026-12-04T00:31:57Z start int8-thigh
+2026-12-04T00:33:20Z end int8-thigh exit=0
+2026-12-04T00:33:20Z start int8-t0
+2026-12-04T00:34:31Z end int8-t0 exit=0
+2026-12-04T00:34:31Z start int8-no-cublas-workspace
+2026-12-04T00:36:18Z end int8-no-cublas-workspace exit=0
+2026-12-04T00:36:18Z start fp32
+2026-12-04T00:37:26Z end fp32 exit=0
+2026-12-04T00:37:26Z start fp16-no-cublas-workspace
+2026-12-04T00:38:19Z end fp16-no-cublas-workspace exit=0
+2026-12-04T00:38:19Z start fp32-no-cublas-workspace
+2026-12-04T00:39:07Z end fp32-no-cublas-workspace exit=0
+2026-12-04T00:39:07Z start int8-repeat
+2026-12-04T00:40:58Z end int8-repeat exit=0
+2026-12-04T00:40:58Z start fp16-repeat
+2026-12-04T00:41:58Z end fp16-repeat exit=0

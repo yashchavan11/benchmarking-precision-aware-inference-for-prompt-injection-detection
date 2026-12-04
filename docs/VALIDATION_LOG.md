@@ -1,5 +1,40 @@
 # Correctness and validity evidence
 
+### V-060 - INT8 mechanism follow-up and clean rerun: completeness, stability and score invariance
+
+S-20261203-01. R-P2-A-20261203-04: jobs 12376418 (smoke) and 12379531 (full), node d3233,
+source commit `b9eabf9`. Clean rerun of R-P2-A-20261203-01: job 12374805, source commit
+`8161dd7`.
+
+- **Complete records.** All ten follow-up processes and all nine rerun processes ended
+  with status complete and no recorded phase error. Every follow-up record carries the
+  same script hashes, host and GPU (UUID `96058d34...`, the device of runs 01 and 02).
+  No other process held the GPU at job start, and the node's load average was about 3 on
+  96 logical CPUs.
+- **Checked from the raw records, not only the summary.** The decomposition, the
+  composition differences, the per-call costs and the outlier counts in RES-010, RES-011
+  and RES-015 were read back from the per-process JSON files.
+- **Stability.** Repeat processes at the end of the follow-up job gave 105.0 ms against
+  104.5 ms (INT8) and 30.7 against 30.6 ms (FP16) at 64 tokens.
+- **Rerun agrees with run 01.** With the profiler as the last phase, every one of the 39
+  grid cells of each of the six variants is within 3% of run 01 (ratios 0.971 to 1.011).
+  Validation replicates are now clean in both rounds: 28.6 and 28.8 ms (FP32), 30.2 and
+  30.9 ms (FP16), 108.1 and 108.6 ms (INT8). The built-in before/after measurement again
+  shows the slowdown that follows the profiler (INT8 104.6 to 121.7 ms), now after every
+  timing phase.
+- **The composition test is known-answer tested.** Four unit tests cover independence,
+  dependence on the set of companions, dependence on order, and input guards.
+- **The cuBLAS setting does not change scores.** For FP32, FP16 and INT8 the recorded
+  margin ranges are identical with and without `CUBLAS_WORKSPACE_CONFIG`, on the passage
+  and on the validation rows.
+- **Control variants behave as designed.** With the outlier threshold at 0, or at a value
+  no activation reaches, no layer reports an outlier column, the two variants return
+  identical margins, and every composition difference is exactly 0.
+
+Limits: one node and GPU; each configuration in one process apart from the two repeats;
+the validation composition test uses rows cut to their last 64 tokens, none of them near
+the threshold, so it measures score movement and not decision changes.
+
 ### V-059 - Independent recomputation and adversarial review of RES-010 to RES-014
 
 S-20261203-01. Three independent automated reviewers (Claude Code subagents, not human
@@ -152,8 +187,8 @@ S-20261203-01. Diagnostic R-P2-A-20261203-01, job 12373822 (smoke 12368488), nod
   after the operator profiler had run in the same process (FP16 30.7 to 35.3 ms, INT8
   104.3 to 122.3 ms). Reported timings use only phases before the profiler or processes
   that never started it. Round one's validation replicate and 512-token detail came
-  after the profiler and are excluded. The script now profiles last; the rerun record
-  below uses that order.
+  after the profiler and are excluded. The script now profiles last. The clean rerun
+  (job 12374805) confirmed every cell of run 01 within 3% (V-060).
 - **Software.** 209 unit tests pass locally, including five for the development score
   collector and six for the analysis helpers.
 
