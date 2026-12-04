@@ -1,12 +1,19 @@
 """Integrated cost of the batched cascade on development rows (Part 2, D-016 and D-017).
 
 Cascade mode holds both models in one process: the low model (INT8, with the chosen
-outlier threshold) scores every row in batches; rows whose low-model margin lies within a
-band of the low model's operating threshold are scored again by strict FP32 in their own
-batches and take the FP32 decision. Every part is timed in the same process, for several
-trials, next to always-FP32 and always-low on the same rows:
+outlier threshold) scores every row in batches; a gate selects rows, which are scored
+again by FP32 in their own batches and take the FP32 decision. The gate is either the
+learned gate exported by scripts/study_gate.py (gate.json, with its out-of-fold score
+thresholds) or, as the confidence baseline, a band around the low model's operating
+threshold. Every part is timed in the same process, for several trials, next to
+always-FP32 and always-low on the same rows:
 
-    cascade time = low pass over all rows + selection + FP32 pass over the escalated rows
+    cascade time = low pass over all rows + gate (features, scoring, selection)
+                   + FP32 pass over the escalated rows
+
+The high model is strict FP32 (TF32 disabled) unless --high-tf32 is given, in which case
+TF32 is enabled only while the FP32 model runs, and "FP32" in that record means FP32 with
+TF32 enabled, both for the escalations and for the always-high reference.
 
 Single mode times one model alone (FP16, FP32, FP32 with TF32 enabled, or INT8) on the
 same rows and batches, for the other rows of the results table.
@@ -38,7 +45,36 @@ SINGLE = ("fp32", "fp16", "int8", "fp32-tf32")
 CHECK_BANDS = (0.0, 1.0e9)  # no escalation must equal always-low; full escalation must equal always-FP32
 
 
-def timed_pass(model, tokens, ids, order_rows, token_budget, max_rows):
+class TF32:
+    """Runs a model's forward with TF32 matrix multiplication enabled and restores the strict setting afterwards."""
+    def __init__(self, model):
+        self.model, self.torch = model, model.torch
+
+    def sync(self):
+        self.model.sync()
+
+    def forward(self, rows):
+        backends = self.torch.backends
+        backends.cuda.matmul.allow_tf32 = backends.cudnn.allow_tf32 = True
+        try:
+            return self.model.forward(rows)
+        finally:
+            backends.cuda.matmul.allow_tf32 = backends.cudnn.allow_tf32 = False
+
+
+def gate_scores(gate, margins, tokens, truncated, center_logit, hidden=None):
+    """Scores of the learned gate exported by scripts/study_gate.py; a row is escalated when its score reaches the threshold."""
+    import numpy as np
+    from scripts.study_gate import base_features
+    x = base_features(margins, tokens, truncated, center_logit)
+    if gate["hidden_pca"] is not None:
+        pca = gate["hidden_pca"]
+        x = np.column_stack([x, ((np.asarray(hidden, dtype=float) - np.asarray(pca["mean"])) / np.asarray(pca["scale"]))
+                             @ np.asarray(pca["components"]).T])
+    return gate["intercept"] + ((x - np.asarray(gate["mean"])) / np.asarray(gate["scale"])) @ np.asarray(gate["weights"])
+
+
+def timed_pass(model, tokens, ids, order_rows, token_budget, max_rows, hidden_out=None):
     """Score the given rows in planned batches. Returns margins, scores, forward seconds, wall seconds, batches."""
     start = time.perf_counter()
     if not order_rows:
@@ -52,6 +88,9 @@ def timed_pass(model, tokens, ids, order_rows, token_budget, max_rows):
         forward += seconds
         for i, pair, score in zip(rows, logits, probabilities):
             margins[i], scores[i] = pair[1] - pair[0], score
+        if hidden_out is not None:
+            for position, i in enumerate(rows):
+                hidden_out[i] = model.last_hidden[position].numpy()
     model.sync()
     return margins, scores, forward, time.perf_counter() - start, len(batches)
 
@@ -98,7 +137,7 @@ def run(args):
         if args.limit:
             prepared, examples = prepared[:args.limit], examples[:args.limit]
         data[role] = dict(ids=[key for key, _, _ in prepared], tokens=[list(row) for _, row, _ in prepared],
-                          labels=[e["label"] for e in examples])
+                          labels=[e["label"] for e in examples], truncated=[e["truncated"] for e in examples])
     import torch
     device = torch.device(args.device)
 
@@ -138,18 +177,33 @@ def run(args):
         low.set_int8_threshold(args.int8_threshold)
         after_low = memory(torch, device)
         high, high_runner = load("fp32")
+        if args.high_tf32:
+            high = TF32(high)
         center = headroom.logit(args.low_threshold)
+        gate, gate_thresholds = None, {}
+        if args.gate:
+            gate_file = json.loads(Path(args.gate).read_bytes())
+            if gate_file["low_operating_threshold"] != args.low_threshold:
+                raise ValueError("The gate was fitted for another low-model operating threshold")
+            gate = gate_file["gates"][args.gate_name]
+            gate_thresholds = {"gate<=%d" % r: gate["thresholds_from_out_of_fold_scores"][str(r)]["score_threshold"]
+                               for r in args.gate_residuals}
+            low.keep_hidden = gate["hidden_pca"] is not None
         record.update(low=dict(precision="int8", int8_outlier_threshold=args.int8_threshold, operating_threshold=args.low_threshold,
-                               operating_logit=center), high=dict(precision="fp32", tf32_matmul=torch.backends.cuda.matmul.allow_tf32),
+                               operating_logit=center), high=dict(precision="fp32", tf32_matmul=bool(args.high_tf32)),
                       bands_logits=list(args.bands), environment=high_runner.environment()[0],
+                      gate=None if gate is None else dict(file_sha256=file_hash(args.gate), name=args.gate_name, features=gate["features"],
+                                                          score_thresholds=gate_thresholds),
                       memory_after_loading_low=after_low, memory_after_loading_both=memory(torch, device))
         for role, block in data.items():
-            ids, tokens, labels = block["ids"], block["tokens"], block["labels"]
+            ids, tokens, labels, truncated = block["ids"], block["tokens"], block["labels"], block["truncated"]
+            lengths = [len(row) for row in tokens]
             everything = list(range(len(ids)))
             warm = everything[:min(len(everything), 256)]
             timed_pass(low, tokens, ids, warm, args.token_budget, args.max_rows)
             timed_pass(high, tokens, ids, warm, args.token_budget, args.max_rows)
             bands = sorted(set(args.bands) | (set(CHECK_BANDS) if role == "eligible_validation" else set()))
+            policies = [repr(band) for band in bands] + list(gate_thresholds)
             trials = []
             for trial in range(args.trials):
                 entry = dict(trial=trial, order="low first" if trial % 2 == 0 else "high first", bands={})
@@ -162,18 +216,24 @@ def run(args):
 
                 high_scores = high_pass() if trial % 2 else None
                 torch.cuda.reset_peak_memory_stats(device)
-                low_margins, low_scores, forward, wall, batches = timed_pass(low, tokens, ids, everything, args.token_budget, args.max_rows)
+                hidden = {} if low.keep_hidden else None
+                low_margins, low_scores, forward, wall, batches = timed_pass(low, tokens, ids, everything, args.token_budget, args.max_rows, hidden)
                 entry.update(low_forward_seconds=forward, low_wall_seconds=wall, low_batches=batches, low_memory=memory(torch, device))
                 low_pred = [int(low_scores[i] >= args.low_threshold) for i in everything]
                 escalated = {}
-                for band in bands:
+                for policy in policies:
                     torch.cuda.reset_peak_memory_stats(device)
                     start = time.perf_counter()
-                    routed = [i for i in everything if abs(low_margins[i] - center) <= band]
+                    if policy in gate_thresholds:  # learned gate: features, score and selection are all inside the timed region
+                        values = gate_scores(gate, [low_margins[i] for i in everything], lengths, truncated, center,
+                                             None if hidden is None else [hidden[i] for i in everything])
+                        routed = [i for i in everything if values[i] >= gate_thresholds[policy]]
+                    else:
+                        routed = [i for i in everything if abs(low_margins[i] - center) <= float(policy)]
                     selection = time.perf_counter() - start
                     _, scores, forward, wall, batches = timed_pass(high, tokens, ids, routed, args.token_budget, args.max_rows)
-                    escalated[band] = (routed, scores)
-                    entry["bands"][repr(band)] = dict(
+                    escalated[policy] = (routed, scores)
+                    entry["bands"][policy] = dict(
                         routed=len(routed), route_rate=len(routed) / len(everything), selection_seconds=selection,
                         escalation_forward_seconds=forward, escalation_wall_seconds=wall, escalation_batches=batches,
                         cascade_forward_seconds=entry["low_forward_seconds"] + selection + forward,
@@ -183,11 +243,11 @@ def run(args):
                 high_pred = [int(high_scores[i] >= frozen) for i in everything]
                 entry["always_low"] = decisions_quality(labels, low_pred, high_pred)
                 entry["always_fp32"] = decisions_quality(labels, high_pred, high_pred)
-                for band, (routed, scores) in escalated.items():
+                for policy, (routed, scores) in escalated.items():
                     final = list(low_pred)
                     for i in routed:
                         final[i] = int(scores[i] >= frozen)
-                    item = entry["bands"][repr(band)]
+                    item = entry["bands"][policy]
                     item.update(decisions_quality(labels, final, high_pred))
                     item["time_relative_to_always_fp32"] = item["cascade_forward_seconds"] / entry["high_forward_seconds"]
                     item["wall_time_relative_to_always_fp32"] = item["cascade_wall_seconds"] / entry["high_wall_seconds"]
@@ -212,9 +272,9 @@ def run(args):
             summary = dict(always_fp32_forward_seconds=median_of(trials, "high_forward_seconds"),
                            always_low_forward_seconds=median_of(trials, "low_forward_seconds"),
                            always_low_time_relative_to_always_fp32=median_of(trials, "always_low_time_relative_to_always_fp32"), bands={})
-            for band in bands:
-                items = [t["bands"][repr(band)] for t in trials]
-                summary["bands"][repr(band)] = dict(
+            for policy in policies:
+                items = [t["bands"][policy] for t in trials]
+                summary["bands"][policy] = dict(
                     route_rate=statistics.median(i["route_rate"] for i in items),
                     cascade_forward_seconds=statistics.median(i["cascade_forward_seconds"] for i in items),
                     time_relative_to_always_fp32=statistics.median(i["time_relative_to_always_fp32"] for i in items),
@@ -237,7 +297,13 @@ def main(argv=None):
     parser.add_argument("--precision", choices=SINGLE, help="single mode: the model to time")
     parser.add_argument("--int8-threshold", type=float, default=0.0, help="LLM.int8 outlier threshold of the INT8 model")
     parser.add_argument("--low-threshold", type=float, required=True, help="operating threshold of the low model (development-selected)")
-    parser.add_argument("--bands", type=float, nargs="+", default=[1.0, 1.5, 2.0], help="escalation band widths in logits")
+    parser.add_argument("--bands", type=float, nargs="*", default=[1.0, 1.5, 2.0],
+                        help="confidence-baseline band widths in logits around the low model's operating threshold")
+    parser.add_argument("--gate", type=Path, help="gate.json written by scripts/study_gate.py")
+    parser.add_argument("--gate-name", default="learned_agreement")
+    parser.add_argument("--gate-residuals", type=int, nargs="+", default=[0, 3, 10],
+                        help="which out-of-fold score thresholds of the gate to measure (at most this many differing decisions)")
+    parser.add_argument("--high-tf32", action="store_true", help="run the FP32 model with TF32 enabled (escalations and always-high)")
     parser.add_argument("--roles", nargs="+", default=list(score_batched.ROLES))
     parser.add_argument("--token-budget", type=int, default=16384)
     parser.add_argument("--max-rows", type=int, default=1024)

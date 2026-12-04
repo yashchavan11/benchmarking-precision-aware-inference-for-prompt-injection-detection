@@ -41,6 +41,26 @@ class TimedPassTests(unittest.TestCase):
         self.assertEqual(result["accuracy"], 0.5)
 
 
+class ExportedGateTests(unittest.TestCase):
+    def test_the_cost_script_scores_rows_exactly_as_the_gate_study_does(self):
+        from scripts.analyze_benefit_signal import fit_softmax
+        rng = np.random.default_rng(7)
+        margins, tokens = rng.normal(-4.0, 2.0, 400), rng.integers(5, 900, 400)
+        truncated = (tokens > 800).astype(float)
+        hidden = rng.normal(0.0, 1.0, (400, 12))
+        base = study_gate.base_features(margins, tokens, truncated, -3.5)
+        target = (np.abs(margins + 3.5) < 0.7).astype(int)
+        for with_hidden in (False, True):
+            pca = study_gate.pca_fit(hidden, components=3) if with_hidden else None
+            x = np.column_stack([base, study_gate.pca_apply(pca, hidden)]) if with_hidden else base
+            model = fit_softmax(x, target, classes=2)
+            gate = study_gate.export_gate(model, pca, {})
+            expected = study_gate.linear_score(model, x)
+            observed = cost.gate_scores(gate, list(margins), list(tokens), list(truncated), -3.5, hidden if with_hidden else None)
+            np.testing.assert_allclose(observed, expected, rtol=1e-9, atol=1e-9)
+            self.assertEqual(len(gate["features"]), 6 + (3 if with_hidden else 0))
+
+
 class GateEvaluationTests(unittest.TestCase):
     def test_residual_differences_accuracy_and_needed_route_rate(self):
         block = dict(n=6, disagree=np.array([True, False, True, False, False, False]),
