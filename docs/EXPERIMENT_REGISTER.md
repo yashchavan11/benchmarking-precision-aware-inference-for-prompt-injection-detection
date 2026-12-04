@@ -510,3 +510,27 @@ Explorer root: `/scratch/chavan.yas/precision-aware-inference/part2-batched-2026
 Analysis: `scripts/analyze_batched_scores.py`. Retained evidence:
 [score archive, receipt and analysis](evidence/part2-20261203/batched/). Result: RES-018.
 Check: V-063.
+
+
+## R-P2-A-20261204-01 - Hidden states of the outlier-off INT8 pass for the gate study
+
+**Phase and purpose.** P2-C, under D-016 and D-017. Collect the low model's final hidden
+state at the last position for every development row, as representation features for
+the second learned-gate iteration (EXTENSION section 5). Verification of a declared
+hypothesis: the hidden state says something about how far the INT8 margin is from
+FP32's.
+
+**Data role.** All eligible validation and training rows, guarded development loader
+(EXP-012). No held-out data.
+
+**Conditions and execution.** `scripts/score_batched.py --save-hidden`, INT8 with
+outlier threshold 0, the primary batching (length-sorted, padded, seed 0), source commit
+`af6bb63`. Job 12390336, completed, exit 0:0, 2m16s. Explorer root:
+`/scratch/chavan.yas/precision-aware-inference/part2-hidden-20261204-01`. The pass
+reproduces the margins of the archived pass exactly. The hidden-state files are 38.7 MB
+and 2.0 MB and are not stored in the repository; their SHA-256 values are
+`36dbbcdf18796b49ee8f687a6aa1e6dba25c93028a82b8ccdfe1703377ec6362` (training) and
+`25aca798daaef6a9dac5ff7fcc7de7ace721b3fb372235ee12ce19b486d484ef` (validation). The
+fitted gate, including its 16 components, is in
+[gate.json](evidence/part2-20261203/batched/gate-study-t0-representation/gate.json).
+Result: RES-019, iteration 2.

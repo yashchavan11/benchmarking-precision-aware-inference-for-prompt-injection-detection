@@ -24,7 +24,7 @@ and the gate's separate quality/cost claims belong to [EXTENSION.md](EXTENSION.m
 | RES-011 | Part 2 / P2-A | How latency and throughput depend on batch size and length, and what that means for a cascade | Measured system profile: fixed benign passage, equal-length unpadded batches, A100 | R-P2-A-20261203-01 and -04 / V-055, V-060 | Observed; replicated in a clean second job; development diagnostic, not a registered Part 1 profile |
 | RES-012 | Part 1 interpretation | INT8's Test-A macro-F1 edge is a shifted operating point, not better detection | Descriptive post hoc analysis of the seen Test-A predictions | RES-009 evidence / V-056 | Observed; selects nothing |
 | RES-013 | Part 2 / P2-A | On development data a precision gate has little to recover and cannot tell when escalation helps | Development observation: 1,000 validation and 18,909 training examples | R-P2-A-20261203-02 / V-057 | Observed; independently recomputed; automated review only |
-| RES-019 | Part 2 / P2-B, P2-C | Gate study, iteration 1: no detectable difference between a learned gate on score and length features and the confidence band | Development observation: 18,909 training rows out of fold and 1,000 validation rows, batched scores | R-P2-A-20261203-05 scores / V-064 | Observed; fixed settings, one model family; no held-out data |
+| RES-019 | Part 2 / P2-B, P2-C | Gate study, two iterations: a learned gate matches the confidence band; adding the low model's hidden state did not meet the declared adoption rule | Development observation: 18,909 training rows out of fold and 1,000 validation rows, batched scores | R-P2-A-20261203-05 scores / V-064 | Observed; fixed settings, one model family; no held-out data |
 | RES-018 | Part 2 / P2-A, P2-B | In padded batches a confidence-band cascade reproduces FP32's decisions at about half of strict FP32's time; INT8 alone is worse; FP16 alone is cheaper still | Development observation: 1,000 validation and 18,909 training examples, batched, A100 | R-P2-A-20261203-05 / V-063 | Observed on development data; escalation cost estimated, not yet measured in one process; no held-out data |
 | RES-017 | Part 2 / P2-A | One-layer projection: LLM.int8 would overtake FP16 from a model dimension of about 4,096, in large batches only | Measured layer benchmark on synthetic tensors, A100; a projection aid, not a result for any larger model | R-P2-A-20261203-07 / V-062 | Observed for one layer; end-to-end behavior of larger models not measured |
 | RES-016 | Part 2 / P2-A | FP32 with TF32 enabled is about three times faster than strict FP32, and faster than the Part 1 INT8 in every measured cell | Measured system profile: fixed benign passage, equal-length batches, A100 | R-P2-A-20261203-06 / V-061 | Observed in one job; TF32-off remains the study baseline (D-016); must be disclosed beside any cost claim |
@@ -1007,6 +1007,34 @@ model's own hidden state (declared in `scripts/study_gate.py` before it was run)
 learned gate is the cascade's routing rule (Yash, December 4); the confidence band stays
 in the results as the baseline README names.
 
-**Limits.** One model family and fixed settings; score and length features only, no
-representation features from the low pass; development data; batch composition of one
-seed.
+**Iteration 2: representation features** (December 4; hidden states from job 12390336,
+[report](evidence/part2-20261203/batched/gate-study-t0-representation/gate_study.md)).
+The agreement gate was refitted with 16 principal components of the low model's final
+hidden state at the last position added to the six features. The hidden-state pass
+reproduced the low pass's margins exactly. The adoption rule was written into
+`scripts/study_gate.py` before the run: adopt only if the out-of-fold ROC-AUC is higher
+than the band's with an interval excluding zero, and the route rate needed for at most 3
+and at most 10 differing decisions is lower.
+
+| Route rate needed, training out of fold / validation | Confidence band | Learned gate, iteration 1 | Learned gate with representation |
+|---|---:|---:|---:|
+| For no differing decision | 13.1% / 7.1% | 12.3% / 6.5% | 12.2% / 5.2% |
+| For at most 3 | 10.0% / 4.4% | 11.0% / 4.5% | 8.0% / 2.8% |
+| For at most 10 | 7.3% / 0.3% | 7.7% / 0.5% | 6.3% / 0.7% |
+| For at most 30 | 4.4% | 4.6% | 4.8% |
+| ROC-AUC for "FP32 decides differently", out of fold | 0.9833 | 0.9824 | 0.9803 |
+
+- **The rule was not met.** The representation gate's ROC-AUC is lower than the band's
+  (-0.0030, interval [-0.0053, -0.0007]): it ranks worse at low route rates, where it
+  leaves 50 differing decisions at 4% against the band's 35.
+- **It does better where the cascade operates.** For at most 3 and at most 10 differing
+  decisions it needs fewer escalations than the band on training and on validation. The
+  bootstrap intervals of those differences include zero (-1.91 points [-5.28, +0.81] and
+  -0.91 [-2.49, +0.67]), so this is a lead, not a finding.
+- **Decision under the declared rule:** the iteration-1 learned gate stays the cascade's
+  gate. The representation gate is retained as evidence and as the candidate for a
+  further iteration, which would need its own criterion declared first.
+
+**Limits.** One model family and fixed settings; one number of components; development
+data; batch composition of one seed. The declared rule used overall ROC-AUC, which
+weights the low-route-rate region the cascade does not use.

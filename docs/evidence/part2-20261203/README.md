@@ -15,6 +15,7 @@ All files are text-free: no prompt text is included.
 | `operating-point/` | Operating-point analysis of the published Test-A predictions | RES-012, V-056 |
 | `development/` | Paired FP32 / FP16 / INT8 scores for eligible validation and training (`development-scores.tgz` with `receipt.json`), the benefit characterization (`headroom/`) and the benefit signal check (`signal-*/`) | R-P2-A-20261203-02, RES-013, V-057 |
 | `batched/` | Batched FP32 / FP16 / INT8 development scores under padded and exact-length batching, INT8 outlier thresholds and batch compositions (`batched-scores-full-01.tgz` with `receipt.json`), and the analysis (`analysis/`) | R-P2-A-20261203-05, RES-018, V-063 |
+| `batched/gate-study-t0/`, `batched/gate-study-t0-representation/` | Gate study for the outlier-off INT8 model: confidence band, learned gates and oracles, with the fitted gates (`gate.json`). The second folder adds representation features; the hidden states it was fitted on are not stored here (hashes in R-P2-A-20261204-01) | RES-019, V-064, V-065 |
 | `cpu-probe/` | Raw record and summary of the CPU INT8 feasibility probe | R-P2-A-20261203-03, RES-014, V-058 |
 | `slurm-accounting.txt` | Scheduler accounting for the jobs | EXPERIMENT_REGISTER |
 
