@@ -72,6 +72,37 @@ class PairAnalysisTests(unittest.TestCase):
         self.assertEqual(result["by_token_band"]["513-1024"]["recoverable"], 1)
         self.assertEqual(result["by_label"]["0"]["harmful"], 1)
 
+    def test_decision_changes_by_distance_from_the_threshold(self):
+        bands = self.analyse()["by_low_margin_distance"]
+        self.assertEqual([b["rows"] for b in bands], [1, 3, 0, 0, 0, 4])
+        # Row 7 (distance 0.05): low right, high wrong.
+        self.assertEqual((bands[0]["low_accuracy"], bands[0]["high_accuracy"], bands[0]["harmful"]), (1.0, 0.0, 1))
+        # Rows 0, 1, 2 (distances 0.2, 0.1, 0.1): one both right, two low wrong and high right.
+        self.assertAlmostEqual(bands[1]["low_accuracy"], 1 / 3)
+        self.assertEqual((bands[1]["high_accuracy"], bands[1]["disagreements"], bands[1]["recoverable"]), (1.0, 2, 2))
+        self.assertIsNone(bands[2]["low_accuracy"])
+        # Rows 3 to 6 (distance 2 or more): two both right, two both wrong, no decision changes.
+        self.assertEqual((bands[5]["low_accuracy"], bands[5]["high_accuracy"], bands[5]["disagreements"]), (0.5, 0.5, 0))
+        self.assertIsNone(bands[5]["to_logits"])
+        self.assertEqual(sum(b["rows"] for b in bands), 8)
+
+    def test_direction_of_changed_decisions(self):
+        direction = self.analyse()["by_decision_change"]
+        # Row 2 (low positive, high negative, benign): high right. Row 1 (low negative, high positive, injection): high right.
+        # Row 7 (low negative, high positive, benign): low right.
+        self.assertEqual(direction["low_positive_high_negative"], dict(rows=1, recoverable=1, harmful=0))
+        self.assertEqual(direction["low_negative_high_positive"], dict(rows=2, recoverable=1, harmful=1))
+
+    def test_threshold_matching_a_positive_count(self):
+        scores = [0.9, 0.8, 0.8, 0.5, 0.2, 0.1]
+        # Two positives is unreachable (tie at 0.8): one and three are equally near and the lower count wins.
+        self.assertEqual(headroom.threshold_matching_positive_count(scores, 2), (0.9, 1))
+        self.assertEqual(headroom.threshold_matching_positive_count(scores, 3), (0.8, 3))
+        self.assertEqual(headroom.threshold_matching_positive_count(scores, 4), (0.5, 4))
+        self.assertEqual(headroom.threshold_matching_positive_count(scores, 99), (0.2, 5))
+        with self.assertRaises(ValueError):
+            headroom.threshold_matching_positive_count([0.5, 0.5, 0.5], 1)
+
     def test_confidence_routing_takes_the_closest_margins_first(self):
         result = self.analyse()
         half = next(step for step in result["confidence_routing"] if step["routed"] == 4)

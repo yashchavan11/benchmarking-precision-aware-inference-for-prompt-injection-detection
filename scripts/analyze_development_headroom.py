@@ -8,11 +8,13 @@ the RES-008 batch-one medians and the cost measured from the forward times saved
 these runs. Development data only. Standard library only.
 
 Thresholds: the frozen Part 1 threshold (selected on FP32 validation scores) is the
-primary operating point. Per-treatment thresholds are also selected with the same
-predeclared rule on each treatment's own VALIDATION scores, as a sensitivity analysis.
-Nothing is selected on training rows, and no held-out data is read. Every threshold was
-selected on eligible validation rows, so validation figures are in-sample for the
-thresholds and training figures are out of sample for them.
+primary operating point. Two sensitivity analyses give each treatment its own threshold,
+chosen on VALIDATION scores only: (a) the same predeclared macro-F1 rule applied to that
+treatment's validation scores, and (b) a label-free matched operating point, the
+threshold at which the treatment predicts as many validation positives as FP32 does at
+the frozen threshold. Nothing is selected on training rows, and no held-out data is read.
+Every threshold was selected on eligible validation rows, so validation figures are
+in-sample for the thresholds and training figures are out of sample for them.
 
 A run folder is accepted only if its manifest and rows carry the role and precision the
 folder name says, and paired runs must share examples, order, token schedule, package
@@ -44,6 +46,8 @@ ROUTE_RATES = (0.01, 0.02, 0.05, 0.10, 0.20, 0.30, 0.50)
 # RES-008 batch-one forward medians on the A100 (ms); docs/evidence/part1-20261130/profile-independent.json
 RES_008_FORWARD_MS = {"fp32": 29.21, "fp16": 31.10, "int8": 107.75}
 BANDS = (("1-128", 1, 128), ("129-512", 129, 512), ("513-1024", 513, 1024))
+# Upper edges (logits) of bands of the low-precision margin's distance from the threshold.
+DISTANCE_EDGES = (0.1, 0.25, 0.5, 1.0, 2.0, math.inf)
 
 
 def rows(path):
@@ -102,6 +106,22 @@ def logit(threshold):
     if not 0 < threshold < 1:
         raise ValueError(f"Threshold {threshold} has no finite logit; a selection at 0 or 1 is degenerate")
     return math.log(threshold / (1 - threshold))
+
+
+def threshold_matching_positive_count(scores, target):
+    """Label-free: the threshold that predicts `target` positives, or the nearest count a threshold can produce.
+
+    A count is reachable when the score at that rank is not tied with the next one. Returns (threshold, count).
+    """
+    ordered = sorted(scores, reverse=True)
+    reachable = [k for k in range(1, len(ordered)) if ordered[k - 1] != ordered[k]]
+    if not reachable:
+        raise ValueError("No threshold separates these scores")
+    count = min(reachable, key=lambda k: (abs(k - target), k))
+    threshold = ordered[count - 1]  # the lowest score still predicted positive
+    if sum(score >= threshold for score in scores) != count:
+        raise ValueError("The matched threshold does not produce the intended positive count")
+    return threshold, count
 
 
 def frozen_threshold():
@@ -202,6 +222,21 @@ def pair_analysis(labels, tokens, low, high, low_pred, high_pred, logit_threshol
                                  recoverable=sum(1 for b, y in zip(benefit, labels) if b == 1 and y == label),
                                  harmful=sum(1 for b, y in zip(benefit, labels) if b == -1 and y == label))
                 for label in (0, 1)}
+    by_direction = {}
+    for name, low_value in (("low_positive_high_negative", 1), ("low_negative_high_positive", 0)):
+        index = [i for i in range(n) if disagree[i] and low_pred[i] == low_value]
+        by_direction[name] = dict(rows=len(index), recoverable=sum(benefit[i] == 1 for i in index),
+                                  harmful=sum(benefit[i] == -1 for i in index))
+    by_distance, lower = [], 0.0
+    for upper in DISTANCE_EDGES:
+        index = [i for i, d in enumerate(distance) if lower <= d < upper]
+        by_distance.append(dict(
+            from_logits=lower, to_logits=None if math.isinf(upper) else upper, rows=len(index),
+            low_accuracy=sum(low_ok[i] for i in index) / len(index) if index else None,
+            high_accuracy=sum(high_ok[i] for i in index) / len(index) if index else None,
+            disagreements=sum(disagree[i] for i in index),
+            recoverable=sum(benefit[i] == 1 for i in index), harmful=sum(benefit[i] == -1 for i in index)))
+        lower = upper
     # Confidence routing: escalate the examples whose low-precision margin is closest to the threshold.
     order = sorted(range(n), key=lambda i: (distance[i], i))
     measured = measured_cascade(low["seconds"], high["seconds"], order, ROUTE_RATES) if "seconds" in low and "seconds" in high else None
@@ -243,7 +278,8 @@ def pair_analysis(labels, tokens, low, high, low_pred, high_pred, logit_threshol
             maximum=flip_distances[-1] if flip_distances else None,
             median=statistics.median(flip_distances) if flip_distances else None,
             rows_within_maximum=sum(d <= flip_distances[-1] for d in distance) if flip_distances else None),
-        by_token_band=by_band, by_label=by_label, confidence_routing=routing,
+        by_token_band=by_band, by_label=by_label, by_decision_change=by_direction,
+        by_low_margin_distance=by_distance, confidence_routing=routing,
         cost_break_even=dict(
             uniform_cost_bound=dict(
                 source="RES-008 batch-one forward medians on the A100 (ms)", low_ms=cost_low, high_ms=cost_high,
@@ -294,23 +330,37 @@ def analyze(directory):
         selections[p] = dict(threshold=chosen["threshold"], logit=logit(chosen["threshold"]),
                              selected=chosen["selected"], candidates=len(chosen["candidates"]))
     checks["fp32_validation_selection_matches_frozen"] = selections["fp32"]["threshold"] == frozen
+    target = sum(s >= frozen for s in validation["fp32"]["scores"])
+    matched = {"fp32": dict(threshold=frozen, logit=logit_frozen, validation_predicted_positive=target)}
+    for p in ("fp16", "int8"):
+        value, count = threshold_matching_positive_count(validation[p]["scores"], target)
+        matched[p] = dict(threshold=value, logit=logit(value), validation_predicted_positive=count)
     result = dict(schema_version=1, purpose="p2a_development_benefit_characterization",
                   scope="Eligible validation and eligible training only. No held-out data. Descriptive development analysis.",
                   frozen_threshold=frozen, frozen_logit_threshold=logit_frozen,
-                  per_treatment_validation_thresholds=selections, checks=checks, roles={})
+                  per_treatment_validation_thresholds=selections,
+                  matched_validation_positive_count_thresholds=dict(
+                      rule="Label-free. FP32 keeps the frozen threshold; each other treatment gets the threshold at which it "
+                           "predicts as many eligible validation positives as FP32 does (nearest reachable count).",
+                      target_validation_predicted_positive=target, thresholds=matched),
+                  checks=checks, roles={})
     for role in ROLES:
         labels, tokens = data[role]["fp32"]["labels"], data[role]["fp32"]["tokens"]
         block = dict(in_sample_for_threshold=role == "eligible_validation",
                      threshold_note="The frozen threshold and every per-treatment threshold were selected on eligible "
                                     "validation rows: validation figures are in-sample for the thresholds, training "
                                     "figures are out of sample for them.",
-                     quality_at_frozen_threshold={}, quality_at_own_validation_threshold={}, pairs_at_frozen_threshold=[],
-                     pairs_at_own_validation_thresholds=[], single_pass_forward_ms={})
+                     quality_at_frozen_threshold={}, quality_at_own_validation_threshold={},
+                     quality_at_matched_validation_positive_count={}, pairs_at_frozen_threshold=[],
+                     pairs_at_own_validation_thresholds=[], pairs_at_matched_validation_positive_count=[],
+                     single_pass_forward_ms={})
         shared_pred = {p: [int(s >= frozen) for s in data[role][p]["scores"]] for p in PRECISIONS}
         own_pred = {p: [int(s >= selections[p]["threshold"]) for s in data[role][p]["scores"]] for p in PRECISIONS}
+        matched_pred = {p: [int(s >= matched[p]["threshold"]) for s in data[role][p]["scores"]] for p in PRECISIONS}
         for p in PRECISIONS:
             block["quality_at_frozen_threshold"][p] = quality(labels, shared_pred[p], data[role][p]["scores"])
             block["quality_at_own_validation_threshold"][p] = quality(labels, own_pred[p], data[role][p]["scores"])
+            block["quality_at_matched_validation_positive_count"][p] = quality(labels, matched_pred[p], data[role][p]["scores"])
             times = [1000 * s for s in data[role][p]["seconds"]]
             in_band = {name: [t for t, k in zip(times, tokens) if lo <= k <= hi] for name, lo, hi in BANDS}
             block["single_pass_forward_ms"][p] = dict(
@@ -322,6 +372,9 @@ def analyze(directory):
             block["pairs_at_own_validation_thresholds"].append(
                 pair_analysis(labels, tokens, data[role][low], data[role][high], own_pred[low], own_pred[high],
                               selections[low]["logit"]))
+            block["pairs_at_matched_validation_positive_count"].append(
+                pair_analysis(labels, tokens, data[role][low], data[role][high], matched_pred[low], matched_pred[high],
+                              matched[low]["logit"]))
         block["token_lengths"] = dict(median=statistics.median(tokens), mean=statistics.fmean(tokens), maximum=max(tokens))
         result["roles"][role] = block
     return result
@@ -368,6 +421,30 @@ def routing_table(pair):
     return out
 
 
+def direction_lines(pair):
+    d = pair["by_decision_change"]
+    return ["Direction of the %d changed decisions, %s -> %s: low positive and high negative on %d rows (high right on %d, "
+            "low right on %d); low negative and high positive on %d rows (high right on %d, low right on %d)." % (
+                pair["disagreements"], pair["low"].upper(), pair["high"].upper(),
+                d["low_positive_high_negative"]["rows"], d["low_positive_high_negative"]["recoverable"],
+                d["low_positive_high_negative"]["harmful"], d["low_negative_high_positive"]["rows"],
+                d["low_negative_high_positive"]["recoverable"], d["low_negative_high_positive"]["harmful"])]
+
+
+def distance_table(pair):
+    out = ["Where decisions change, %s -> %s, by the distance of the low-precision margin from the threshold:" % (
+               pair["low"].upper(), pair["high"].upper()), "",
+           "| Distance (logits) | Rows | Low accuracy | High accuracy | Decisions that differ | Low wrong, high right | Low right, high wrong |",
+           "|---|---:|---:|---:|---:|---:|---:|"]
+    for band in pair["by_low_margin_distance"]:
+        name = "%g or more" % band["from_logits"] if band["to_logits"] is None else "%g to %g" % (band["from_logits"], band["to_logits"])
+        accuracy = lambda v: "n/a" if v is None else "%.3f" % v
+        out.append("| %s | %d | %s | %s | %d | %d | %d |" % (
+            name, band["rows"], accuracy(band["low_accuracy"]), accuracy(band["high_accuracy"]),
+            band["disagreements"], band["recoverable"], band["harmful"]))
+    return out
+
+
 def markdown(result):
     checks = result["checks"]
     reproduced = checks["fp32_validation_reproduces_part1"]
@@ -390,13 +467,25 @@ def markdown(result):
             "Frozen Part 1 threshold: %.6f (logit %.4f)." % (result["frozen_threshold"], result["frozen_logit_threshold"]), ""]
     out += ["Per-treatment thresholds from the same rule on each treatment's own validation scores: " +
             ", ".join("%s %.6f" % (p.upper(), v["threshold"]) for p, v in result["per_treatment_validation_thresholds"].items()) + ".", ""]
+    matched = result["matched_validation_positive_count_thresholds"]
+    out += ["Matched operating point: thresholds at which each treatment predicts %d validation positives, as FP32 does at "
+            "the frozen threshold (no labels used): " % matched["target_validation_predicted_positive"] +
+            ", ".join("%s %.6f (logit %.4f, %d positives)" % (p.upper(), v["threshold"], v["logit"], v["validation_predicted_positive"])
+                      for p, v in matched["thresholds"].items()) + ".", ""]
     for role, block in result["roles"].items():
         sample = "in-sample: every threshold was selected on these rows" if block["in_sample_for_threshold"] \
             else "out of sample for the thresholds, which were selected on validation rows"
         out += ["## %s (%d rows; %s)" % (role, checks[role]["rows"], sample), "",
                 "### At the frozen Part 1 threshold", ""]
         out += quality_table(block["quality_at_frozen_threshold"]) + [""] + pair_table(block["pairs_at_frozen_threshold"]) + [""]
-        out += routing_table(block["pairs_at_frozen_threshold"][0]) + ["", "### At per-treatment validation thresholds", ""]
+        out += routing_table(block["pairs_at_frozen_threshold"][0]) + [""] + direction_lines(block["pairs_at_frozen_threshold"][0])
+        out += [""] + distance_table(block["pairs_at_frozen_threshold"][0])
+        out += ["", "### At the matched operating point (label-free, from validation)", ""]
+        out += quality_table(block["quality_at_matched_validation_positive_count"]) + [""]
+        out += pair_table(block["pairs_at_matched_validation_positive_count"]) + [""]
+        out += routing_table(block["pairs_at_matched_validation_positive_count"][0]) + [""]
+        out += direction_lines(block["pairs_at_matched_validation_positive_count"][0])
+        out += ["", "### At per-treatment validation thresholds", ""]
         out += quality_table(block["quality_at_own_validation_threshold"]) + [""]
         out += pair_table(block["pairs_at_own_validation_thresholds"]) + [""]
         out += routing_table(block["pairs_at_own_validation_thresholds"][0]) + [""]

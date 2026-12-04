@@ -62,8 +62,12 @@ for variant in fp16 int8 int8-thigh int8-t0; do
 done
 # Same INT8 treatment without the cuBLAS workspace setting, as an environment sensitivity check.
 run_variant int8-no-cublas-workspace int8 env -u CUBLAS_WORKSPACE_CONFIG
-# Second INT8 and FP16 processes at the end as a drift check.
 if [ "$mode" = full ]; then
+  # The smoke run showed INT8 faster without that setting, so the floating-point treatments are checked too.
+  run_variant fp32 fp32 env
+  run_variant fp16-no-cublas-workspace fp16 env -u CUBLAS_WORKSPACE_CONFIG
+  run_variant fp32-no-cublas-workspace fp32 env -u CUBLAS_WORKSPACE_CONFIG
+  # Second INT8 and FP16 processes at the end as a drift check.
   run_variant int8-repeat int8 env
   run_variant fp16-repeat fp16 env
 fi

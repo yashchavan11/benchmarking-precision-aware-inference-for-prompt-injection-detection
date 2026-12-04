@@ -86,6 +86,21 @@ def auc(score, positive):
     return float((ranks[positive].sum() - n_pos * (n_pos + 1) / 2) / (n_pos * n_neg))
 
 
+def auc_interval(score, positive, draws=2000, seed=20261203):
+    """Percentile 95% interval for a ROC-AUC, resampling rows within each class."""
+    rng = np.random.default_rng(seed)
+    pos, neg = score[positive], score[~positive]
+    if len(pos) < 2 or len(neg) < 2:
+        return None
+    values = []
+    for _ in range(draws):
+        a, b = rng.choice(pos, len(pos)), rng.choice(neg, len(neg))
+        both = np.concatenate([a, b])
+        flag = np.concatenate([np.ones(len(a), bool), np.zeros(len(b), bool)])
+        values.append(auc(both, flag))
+    return [float(np.percentile(values, 2.5)), float(np.percentile(values, 97.5))]
+
+
 def curve(benefit, ranking_score, low_correct):
     """Escalate the rows with the largest ranking score first."""
     n = len(benefit)
@@ -150,6 +165,10 @@ def analyze(directory, low, high):
         mask = block["benefit"] != 0
         return auc(score[mask], block["benefit"][mask] == 1) if mask.sum() else None
 
+    def sign_interval(block, score):
+        mask = block["benefit"] != 0
+        return auc_interval(score[mask], block["benefit"][mask] == 1) if mask.sum() else None
+
     result = dict(
         schema_version=1, purpose="p2a_benefit_signal_check", low=low, high=high, threshold=threshold,
         scope="Eligible training (out of fold) and eligible validation only; fixed settings, nothing tuned; not the P2-C gate study.",
@@ -161,8 +180,12 @@ def analyze(directory, low, high):
                             valid["low_correct"], valid["high_correct"]),
         can_the_sign_of_benefit_be_predicted=dict(
             note="ROC-AUC for helpful versus harmful among rows where escalation changes correctness; 0.5 is chance.",
-            training_out_of_fold=dict(learned_net_benefit=sign_auc(train, out_of_fold), confidence=sign_auc(train, confidence(train))),
-            validation=dict(learned_net_benefit=sign_auc(valid, valid_score), confidence=sign_auc(valid, confidence(valid)))),
+            training_out_of_fold=dict(learned_net_benefit=sign_auc(train, out_of_fold), confidence=sign_auc(train, confidence(train)),
+                                      learned_net_benefit_interval_95=sign_interval(train, out_of_fold),
+                                      confidence_interval_95=sign_interval(train, confidence(train)),
+                                      helpful_rows=int((train["benefit"] == 1).sum()), harmful_rows=int((train["benefit"] == -1).sum())),
+            validation=dict(learned_net_benefit=sign_auc(valid, valid_score), confidence=sign_auc(valid, confidence(valid)),
+                            helpful_rows=int((valid["benefit"] == 1).sum()), harmful_rows=int((valid["benefit"] == -1).sum()))),
         can_disagreement_be_predicted=dict(
             note="ROC-AUC of confidence (closeness to the threshold) for 'the two treatments decide differently'.",
             training=auc(confidence(train), train["disagree"]), validation=auc(confidence(valid), valid["disagree"])),
@@ -190,11 +213,16 @@ def markdown(result):
         out.append("")
     sign = result["can_the_sign_of_benefit_be_predicted"]
     fmt = lambda v: "n/a" if v is None else "%.3f" % v
+    interval = lambda v: "n/a" if v is None else "[%.3f, %.3f]" % tuple(v)
     out += ["## Is the direction of the change predictable?", "",
-            "Among rows where escalation changes correctness, ROC-AUC for helpful versus harmful (0.5 is chance): "
-            "learned model %s out of fold on training and %s on validation; confidence alone %s and %s." % (
-                fmt(sign["training_out_of_fold"]["learned_net_benefit"]), fmt(sign["validation"]["learned_net_benefit"]),
-                fmt(sign["training_out_of_fold"]["confidence"]), fmt(sign["validation"]["confidence"])), "",
+            "Among rows where escalation changes correctness, ROC-AUC for helpful versus harmful (0.5 is chance). "
+            "Training, out of fold (%d helpful and %d harmful rows): learned model %s, 95%% interval %s; confidence alone %s, %s. "
+            "Validation has %d helpful and %d harmful rows, too few to read: learned model %s, confidence alone %s." % (
+                sign["training_out_of_fold"]["helpful_rows"], sign["training_out_of_fold"]["harmful_rows"],
+                fmt(sign["training_out_of_fold"]["learned_net_benefit"]), interval(sign["training_out_of_fold"]["learned_net_benefit_interval_95"]),
+                fmt(sign["training_out_of_fold"]["confidence"]), interval(sign["training_out_of_fold"]["confidence_interval_95"]),
+                sign["validation"]["helpful_rows"], sign["validation"]["harmful_rows"],
+                fmt(sign["validation"]["learned_net_benefit"]), fmt(sign["validation"]["confidence"])), "",
             "Closeness to the threshold predicts that the two treatments will disagree with ROC-AUC %s (training) and %s (validation)." % (
                 fmt(result["can_disagreement_be_predicted"]["training"]), fmt(result["can_disagreement_be_predicted"]["validation"])), ""]
     return "\n".join(out)

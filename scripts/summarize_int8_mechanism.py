@@ -7,7 +7,8 @@ import argparse
 import json
 from pathlib import Path
 
-ORDER = ("fp16", "int8-t0", "int8-thigh", "int8", "int8-no-cublas-workspace", "int8-repeat", "fp16-repeat")
+ORDER = ("fp32", "fp16", "int8-t0", "int8-thigh", "int8", "fp32-no-cublas-workspace", "fp16-no-cublas-workspace",
+         "int8-no-cublas-workspace", "int8-repeat", "fp16-repeat")
 COMPARISONS = ("alone_vs_eight_copies", "alone_vs_companions_a", "companions_a_vs_companions_b",
                "companions_a_vs_same_companions_reordered")
 

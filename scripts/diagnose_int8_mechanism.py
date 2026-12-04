@@ -32,7 +32,7 @@ sys.path.insert(0, str(ROOT))
 
 from scripts import diagnose_latency as base  # noqa: E402
 
-VARIANTS = ("fp16", "int8", "int8-t0", "int8-thigh")
+VARIANTS = ("fp32", "fp16", "int8", "int8-t0", "int8-thigh")
 HIGH_THRESHOLD = 6.0e4  # below the largest finite float16 (65504), far above any activation seen
 MICRO_TARGET = "model.layers.13.mlp.up_proj"
 ROW_TOKENS = 64
