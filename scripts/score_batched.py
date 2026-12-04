@@ -91,6 +91,9 @@ class BatchedModel:
         # Rotary position embeddings depend on relative position only, so a model that does not take explicit
         # positions is still mathematically invariant to left padding; explicit positions remove rounding differences.
         self.accepts_positions = "position_ids" in inspect.signature(self.model.model.forward).parameters
+        # When set, each forward also keeps the final hidden state at the last position (the vector the score
+        # head reads) as float32 on the host, inside the timed region, for gates that use representation features.
+        self.keep_hidden, self.last_hidden = False, None
 
     def sync(self):
         self.torch.cuda.synchronize(self.device)
@@ -117,6 +120,8 @@ class BatchedModel:
         with torch.inference_mode(), torch.autocast(device_type="cuda", enabled=False):
             hidden = self.model.model(use_cache=False, return_dict=True, **inputs).last_hidden_state
             logits = self.model.score(hidden)[:, -1, :].to(torch.float32)
+            if self.keep_hidden:
+                self.last_hidden = hidden[:, -1, :].to(torch.float32).cpu()
         self.sync()
         seconds = time.perf_counter() - start
         require(tuple(logits.shape) == (len(rows), 2) and bool(torch.isfinite(logits).all().item()),
@@ -133,7 +138,7 @@ def outlier_layers(batched, rows):
                                        "modules_with_outlier_columns": stats["modules_with_outlier_columns"]}
 
 
-def score_pass(batched, prepared, spec, output, run_id, token_budget, max_rows):
+def score_pass(batched, prepared, spec, output, run_id, token_budget, max_rows, save_hidden=False):
     ids = [key for key, _, _ in prepared]
     tokens = [list(row) for _, row, _ in prepared]
     lengths = [len(row) for row in tokens]
@@ -144,9 +149,13 @@ def score_pass(batched, prepared, spec, output, run_id, token_budget, max_rows):
         batched.forward([tokens[i] for i in batches[batch]])
     middle = [tokens[i] for i in batches[len(batches) // 2]]
     outliers = outlier_layers(batched, middle) if spec["threshold"] is not None else None
-    results, batch_rows = [None] * len(ids), []
+    results, batch_rows, hidden_rows = [None] * len(ids), [], [None] * len(ids)
+    batched.keep_hidden = save_hidden
     for number, batch in enumerate(batches):
         logits, scores, seconds = batched.forward([tokens[i] for i in batch])
+        if save_hidden:
+            for position, i in enumerate(batch):
+                hidden_rows[i] = batched.last_hidden[position]
         sizes = [lengths[i] for i in batch]
         batch_rows.append(dict(batch=number, rows=len(batch), min_tokens=min(sizes), max_tokens=max(sizes),
                                real_tokens=sum(sizes), padded_tokens=max(sizes) * len(batch), forward_seconds=seconds))
@@ -156,6 +165,10 @@ def score_pass(batched, prepared, spec, output, run_id, token_budget, max_rows):
     dump = lambda rows: "".join(json.dumps(row, sort_keys=True, allow_nan=False) + "\n" for row in rows)
     (output / "predictions.jsonl").write_text(dump(results), encoding="utf-8", newline="\n")
     (output / "batches.jsonl").write_text(dump(batch_rows), encoding="utf-8", newline="\n")
+    batched.keep_hidden = False
+    if save_hidden:  # one float16 row per example, in the order of predictions.jsonl
+        import numpy
+        numpy.save(output / "hidden.npy", batched.torch.stack(hidden_rows).numpy().astype(numpy.float16))
     total = sum(b["forward_seconds"] for b in batch_rows)
     return dict(batches=len(batches), batch_plan_sha256=plan_hash, total_forward_seconds=total,
                 rows_per_second=len(ids) / total, median_rows_per_batch=statistics.median(b["rows"] for b in batch_rows),
@@ -216,7 +229,7 @@ def run(args):
                 folder = output / role / spec["label"]
                 job["current"] = run_id
                 write_json(output / "execution.json", job)
-                summary = score_pass(batched, prepared, spec, folder, run_id, args.token_budget, args.max_rows)
+                summary = score_pass(batched, prepared, spec, folder, run_id, args.token_budget, args.max_rows, args.save_hidden)
                 manifest = dict(
                     schema_version=1, purpose=PURPOSE, status="complete", run_id=run_id, precision=args.precision,
                     data_role=role, int8_outlier_threshold=spec["threshold"], int8_modules_set=changed,
@@ -238,6 +251,9 @@ def run(args):
                     examples={"path": "../examples.jsonl", "sha256": file_hash(output / role / "examples.jsonl")},
                     predictions={"path": "predictions.jsonl", "sha256": file_hash(folder / "predictions.jsonl")},
                     batch_records={"path": "batches.jsonl", "sha256": file_hash(folder / "batches.jsonl")},
+                    hidden_states={"path": "hidden.npy", "sha256": file_hash(folder / "hidden.npy"),
+                                   "content": "final hidden state at the last position, float16, one row per example"}
+                    if args.save_hidden else None,
                     limitations=["Development data only; not a held-out result.",
                                  "Batched scoring: not the Part 1 unpadded batch-one treatment.",
                                  "Single-pass descriptive timings after a three-batch warm-up."], **summary)
@@ -271,6 +287,8 @@ def main(argv=None):
     parser.add_argument("--max-rows", type=int, default=1024)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--limit", type=int, default=0, help="score only the first N rows of each role (smoke test)")
+    parser.add_argument("--save-hidden", action="store_true",
+                        help="also save the final hidden state at the last position of every row (hidden.npy)")
     args = parser.parse_args(argv)
     try:
         result = run(args)
