@@ -597,3 +597,38 @@ eligible_validation`, and no held-out file is in the directories given to the jo
 
 Explorer root: `/scratch/chavan.yas/precision-aware-inference/part2-frozen-20261204-02`
 (code export `code/`, output `rehearsal-01/`).
+
+## R-P2-E-20261204-04 - Frozen Part 2 evaluation on Test-B (planned; not submitted)
+
+**Phase and purpose.** P2-E, under D-019 with Amendment A1. The single confirmatory
+evaluation. One test: the gated policy is non-inferior to always-FP32 on macro-F1 if
+the lower end of the two-sided 95% interval of their difference is above -0.10 points.
+Everything else is descriptive, including cost.
+
+**Data role.** Test-B, 11,758 rows, through `scripts/heldout.py` only. Never read
+before this run.
+
+**Conditions.** Freeze record `freeze-02.json` (SHA-256 `7e2d1ae3…63b5`); the same
+code export, Python environment, checkpoint and assets as the rehearsal
+R-P2-D-20261204-03; node d3233, one A100 80GB; launcher part `release`, 60-minute limit.
+
+**State.** Planned. Waiting for the rehearsal to complete cleanly and for Yash's
+go-ahead under Amendment A1. Nothing held-out is staged on the cluster.
+
+**Checklist before submission** (from the reviews recorded in V-067).
+
+1. The rehearsal completed all six measurements, the frozen analysis accepted them,
+   and its recorded `PYTHONPATH` is empty.
+2. Stage copies (not links) of `summary.json`, `test-a.jsonl`, `test-b.jsonl` in a new
+   `inputs/partitions` directory and `test.json` in `inputs/raw`; log the access in
+   DATA_REGISTRY first. Confirm the directory is writable and holds no
+   `test-b-release-started.txt`.
+3. Confirm the output's parent directory exists and the output directory does not.
+4. Submit once, from the same shell environment as the rehearsal, with ten arguments.
+5. If the job ends before the strict cascade has scores, the marker still exists: the
+   first release is then the measurement list naming all six, registered as such.
+6. Recovery uses the measurement list for measurements without a complete record
+   only. A measurement with a complete record is never listed.
+7. A record counts only inside the launcher's output directory, beside
+   `sequence.txt`, `frozen-part.txt` and the accounting file, with a matching marker line.
+8. If the analysis prints a failed-check warning, repeat it beside the cost table.
