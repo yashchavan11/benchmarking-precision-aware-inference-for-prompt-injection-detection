@@ -10,7 +10,7 @@ All files are text-free: no prompt text is included.
 | `latency/summary-01/` | Tables computed from run 01 | RES-010, RES-011 |
 | `latency/run-02/`, `latency/summary-02/` | Clean rerun with the profiler last, if present | V-055 |
 | `operating-point/` | Operating-point analysis of the published Test-A predictions | RES-012, V-056 |
-| `development/` | Paired FP32 / FP16 / INT8 scores for eligible validation and training, and the benefit characterization | R-P2-A-20261203-02, RES-013, V-057 |
+| `development/` | Paired FP32 / FP16 / INT8 scores for eligible validation and training (`development-scores.tgz` with `receipt.json`), the benefit characterization (`headroom/`) and the benefit signal check (`signal-*/`) | R-P2-A-20261203-02, RES-013, V-057 |
 | `cpu-probe/` | Raw record and summary of the CPU INT8 feasibility probe | R-P2-A-20261203-03, RES-014, V-058 |
 | `slurm-accounting.txt` | Scheduler accounting for the jobs | EXPERIMENT_REGISTER |
 
@@ -25,10 +25,13 @@ python scripts/analyze_operating_point.py --output outputs/operating-point-new
 python scripts/summarize_cpu_probe.py --input docs/evidence/part2-20261203/cpu-probe/probe.json --output outputs/cpu-probe-new
 ```
 
-The development benefit characterization reads the extracted score archive:
+The development analyses read the extracted score archive
+(`development/development-scores.tgz`; extract it into a new empty directory). The signal
+check needs NumPy:
 
 ```sh
 python scripts/analyze_development_headroom.py --input <extracted>/full-01 --output outputs/development-headroom-new
+python scripts/analyze_benefit_signal.py --input <extracted>/full-01 --output outputs/benefit-signal-new --low int8 --high fp32
 ```
 
 ## Reading the latency records

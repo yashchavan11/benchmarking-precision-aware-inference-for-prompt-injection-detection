@@ -150,15 +150,18 @@ requests. The December 3 evidence does not support either on this hardware and l
   and stays slower at every measured batch size. It passes FP32 only in large batches,
   where FP16 alone is faster still.
 - Quality (RES-009, RES-012, RES-013): the treatments make nearly the same decisions.
-  Where they differ, the rows sit next to the threshold and the changes split roughly
-  evenly between helpful and harmful. INT8's small macro-F1 edge on Test-A is a shifted
-  operating point.
+  FP16 and FP32 differ on 4 of 18,909 training decisions; INT8 and FP32 on about 1%.
+  Those rows sit next to the threshold, where both treatments are near chance. FP32 is
+  right on about three of five of them, so INT8 is slightly worse (0.2 to 0.3 accuracy
+  points), and which way a given change goes is not predictable from features available
+  before the high pass (ROC-AUC 0.52). An oracle gate would gain at most 0.3 to 0.4 points
+  over always-FP32. INT8's small macro-F1 edge on Test-A is a shifted operating point.
 
 **Options.**
 
 | Option | What Part 2 would claim | Main cost or risk |
 |---|---|---|
-| A. Test the original design and report it straight | Whether INT8-first escalation recovers quality or saves time, with always-FP16 added as a baseline and comparisons at matched operating points | Expected result is negative on both counts. The contribution is the mechanism, the measured break-even condition and a clear recommendation. Fits the current scope and schedule. |
+| A. Test the original design and report it straight | Whether INT8-first escalation recovers quality or saves time, with always-FP16 added as a baseline and comparisons at matched operating points | Expected result is negative on both counts: on development data routing reaches FP32's quality at a 5 to 10% route rate but does not pass it, at 3.4 times FP32's time (RES-013). The contribution is the mechanism, the measured break-even condition and a clear recommendation. Fits the current scope and schedule. |
 | B. Fidelity framing | How cheaply a cascade can reproduce the FP32 reference decisions (INT8 or FP16 first, FP32 on escalation), measured in a batched setting | Needs a validated padded-batching path. FP32 agreement has no value in itself, because FP32 is not more correct than FP16 (RES-009). |
 | C. CPU scenario | INT8 with integer kernels first, FP32 on escalation, on CPU (RES-014) | Scope change: new quantization backend and hardware, new development and held-out scoring. The probe shows a real speedup. On 512 rows it finds no quality gap for a gate to close in the per-channel variant, with a resolution of about 1.2 ROC-AUC points. |
 | D. Look for a low-precision variant with a real quality gap | A gate that recovers measurable quality | No such variant is also cheaper in time on the GPU (RES-011). Risks an open-ended quantization search, which README places out of scope. |
@@ -168,16 +171,32 @@ requests. The December 3 evidence does not support either on this hardware and l
 1. **Baselines and pair.** Add always-FP16 to every Part 2 comparison. Decide whether
    the high-precision reference is FP32 (as first planned) or FP16 (the checkpoint's
    stored precision).
-2. **Thresholds.** Keep one shared FP32-selected threshold for all returned predictions
-   (current protocol), or give each treatment a threshold selected with the same rule on
-   its own validation scores. RES-012 and RES-014 show how a shared threshold turns a
-   score shift into an apparent quality difference. Any per-treatment threshold must be
-   selected on eligible validation only.
+2. **Thresholds.** Three candidates, all selected on eligible validation only:
+   (a) one shared FP32-selected threshold for all returned predictions (current
+   protocol); (b) the same macro-F1 rule applied to each treatment's own validation
+   scores; (c) a label-free matched operating point, where each treatment's threshold is
+   set so that it predicts as many validation positives as FP32 does at the frozen
+   threshold. RES-012 and RES-014 show how (a) turns a score shift into an apparent
+   quality difference. On development data (b) did not equalize operating points,
+   because the rule's choice on 1,000 rows is noisy and moved INT8's threshold the other
+   way; (c) did (RES-013). Test-A cannot confirm whichever is chosen, because the
+   question was prompted by seen Test-A behavior.
 3. **Batched cost.** Decide whether to build and validate a padded batched path so the
    cascade's cost can be measured where batching applies, or to scope cost claims to
    batch one plus the equal-length sweep of RES-011.
 4. **Budget.** Set a Part 2 GPU budget. December 3 usage is in the experiment register.
 
-**Next investigative action if no option is chosen yet.** Continue P2-A and P2-B on
-development data, which every option needs: routing baselines and the benefit signal
-check on the paired development scores (RES-013).
+**Recommendation recorded for Yash on December 3 (not adopted).** Option A, with
+always-FP16 added as a baseline, the matched operating point (c) as the primary quality
+comparison and the shared frozen threshold (a) reported beside it for continuity with
+Part 1, cost claims scoped to batch one plus the RES-011 sweep, and one Test-B release
+after the gate and every threshold are frozen. Reasons: it keeps the committed
+learned-gate study, needs no new treatment or hardware, and the development evidence
+already explains the expected outcome. Option C is the only setting found where the cost
+premise holds, and could be added as a second, clearly separate scenario if the team
+wants one and the budget allows.
+
+**Next investigative action if no option is chosen yet.** P2-B and P2-C on development
+data, which every option needs: the declared routing baselines and the gate study on the
+paired development scores, including representation features from the low pass, which
+RES-013 did not try.

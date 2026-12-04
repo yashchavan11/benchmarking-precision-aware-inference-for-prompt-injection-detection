@@ -26,8 +26,8 @@ here; raw prompt collections and credentials do not.
 
 | Partition | Membership record / artifact | Parent revision | Effective row / class / group counts | Freeze and verification | Exposure state |
 |---|---|---|---|---|---|
-| Eligible training | SPLIT-001; `eligible-training.jsonl` in current partition directory | ASSET-001 | 18,909 rows/groups; 9,457 benign / 9,452 injection | D-008/V-021; D-009 development-access amendment | Native tokenization EXP-005/006; selected 128-row model pilot and score/error inspection EXP-008; earlier training snippets EXP-002 |
-| Eligible validation | SPLIT-002; `eligible-validation.jsonl` | ASSET-001 | 1,000 rows/groups; 497 benign / 503 injection | D-008/V-021; D-009 development-access amendment | Development tokenization (EXP-005/006) and FP32 validation scores/selected threshold (EXP-010) |
+| Eligible training | SPLIT-001; `eligible-training.jsonl` in current partition directory | ASSET-001 | 18,909 rows/groups; 9,457 benign / 9,452 injection | D-008/V-021; D-009 development-access amendment | Native tokenization EXP-005/006; selected 128-row model pilot and score/error inspection EXP-008; earlier training snippets EXP-002; FP32/FP16/INT8 scores for all rows EXP-012; 512-row CPU probe EXP-013 |
+| Eligible validation | SPLIT-002; `eligible-validation.jsonl` | ASSET-001 | 1,000 rows/groups; 497 benign / 503 injection | D-008/V-021; D-009 development-access amendment | Development tokenization (EXP-005/006), FP32 validation scores/selected threshold (EXP-010), and FP32/FP16/INT8 scores plus timing and mechanism checks (EXP-012) |
 | Test-A | SPLIT-003; `test-a.jsonl` | ASSET-001 official test | 11,758 rows; 8,515 benign / 3,243 injection; 11,657 groups | D-008 membership, D-014 review and verified P1-C freeze | Released for R-P1-D-20261201-01; EXP-011. Prior external exposure remains unknown |
 | Test-B | SPLIT-004; `test-b.jsonl` | ASSET-001 official test | 11,758 rows; 8,515 benign / 3,243 injection; 11,702 groups | D-008; performance release pending P2-D/P2-E | Administrative only; no claim of cryptographic or universal historical sealing |
 
@@ -333,3 +333,33 @@ and [text-free inspection receipt](evidence/part1-20261201/reviews/qualitative-e
 are retained. No official-test prompt text is published. Test-B was never tokenized,
 scored, or displayed. The previous administrative handling of the shared source container
 and uncertainty about external exposure remain documented.
+
+
+### EXP-012 - Development scoring and timing for the Part 2 benefit characterization
+
+December 3, 2026, session S-20261203-01, under D-015. All access went through the
+guarded development loader; no Test-A or Test-B membership file was staged for these
+jobs.
+
+- **Eligible validation (SPLIT-002).** FP32, FP16 and INT8 scores for all 1,000 rows
+  (R-P2-A-20261203-02). The 128-row profiling subset was also used for timing-only
+  replicates (R-P2-A-20261203-01), and for outlier-activity counts and a batch
+  composition test on rows cut to their last 64 tokens, with aggregates only
+  (R-P2-A-20261203-04).
+- **Eligible training (SPLIT-001).** FP32, FP16 and INT8 scores for all 18,909 rows
+  (R-P2-A-20261203-02).
+
+Retained outputs are text-free: example identities, labels, token lengths, scores, logits
+and forward times. Automation inspected them for the benefit characterization (RES-013).
+No prompt text was displayed or published. Validation has now been used for the Part 1
+threshold selection and for this description; later gate choices that rely on it must
+keep that reuse visible (EXTENSION section 5).
+
+
+### EXP-013 - Training rows in the CPU INT8 probe
+
+December 3, 2026, R-P2-A-20261203-03. 512 eligible training rows (SPLIT-001), chosen by
+the hash seed `cpu-probe:20261203` and not by any model output, were scored on a CPU node
+with FP32 and two dynamic INT8 variants. Text-free scores, labels, lengths and timings
+are retained in the probe record. No validation or held-out row was read.
+

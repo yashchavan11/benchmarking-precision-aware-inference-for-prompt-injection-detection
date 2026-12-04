@@ -70,9 +70,40 @@ all-row statistics as such. All 256 values of the earlier summary are unchanged 
 new key paths, `probe.json` is byte-identical, and the reviewer's independent figures
 agree (17 differing decisions, 9 recoverable, 8 harmful, accuracy 0.8806 against 0.8843).
 
-### V-057 - Development score collection: validity and reproduction
+### V-057 - Development score collection: validity, reproduction and recomputation
 
-See the entry dated with the completed runs below this block (R-P2-A-20261203-02).
+S-20261203-01. R-P2-A-20261203-02, jobs 12374405 (FP32, FP16) and 12374728 (INT8), node
+d3233, source commit `9edc16e`.
+
+- **Guarded input.** All rows came through the development loader: 1,000 eligible
+  validation rows (497 benign, 503 injection) and 18,909 eligible training rows (9,457
+  and 9,452). No held-out membership file was staged.
+- **The pipeline reproduces Part 1 exactly.** The new FP32 validation scores equal the
+  published Part 1 FP32 validation scores on 1,000 of 1,000 rows (largest difference 0),
+  and the Part 1 selection rule applied to them returns the frozen threshold.
+- **Pairing is enforced.** The analysis stops unless each run folder's manifest and rows
+  carry the folder's role and precision, and unless the three treatments share examples,
+  order, token schedule, package sources and execution characteristics. All held. The
+  INT8 run came from a second job on the same node.
+- **Accounting identities are enforced** in every pair analysis: the four correctness
+  combinations cover every row, helpful minus harmful equals the net accuracy-count
+  change, and oracle accuracy equals always-low plus recoverable errors.
+- **Independent recomputation.** A separate NumPy script that uses no project code
+  reproduced every RES-013 figure from the raw prediction files: treatment quality,
+  changed decisions (183, 111, 72, 2,521), the matched threshold and its counts (152,
+  101, 51), McNemar p-values, the distance bands, the routing counts and the cost ratios.
+- **Archive.** `development-scores.tgz`, 5,922,796 bytes, SHA-256
+  `9f87d10bf0e752c702d50c74320fca53475f9420fb5e70cbbcc979e37ca122c1`, identical on the
+  cluster and locally; text-free.
+- **Failure recorded.** A first download fired early after a dropped connection made the
+  job-status query return nothing. It produced a partial archive without the INT8
+  training scores. That archive was deleted on both sides before any analysis. The
+  waiter now needs two successful scheduler queries and packages only when all six run
+  manifests are complete.
+- **Software.** 227 unit tests pass, including 20 for the analysis helpers.
+
+Limits: development data only; automated review only; the signal check uses one simple
+model family and is not the P2-C gate study.
 
 ### V-056 - Operating-point analysis reproduces the published Part 1 intervals
 

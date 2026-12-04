@@ -1,0 +1,101 @@
+{
+ "schema_version": 1,
+ "purpose": "part2_development_scores_archive",
+ "archive": {
+  "path": "development-scores.tgz",
+  "bytes": 5922796,
+  "sha256": "9f87d10bf0e752c702d50c74320fca53475f9420fb5e70cbbcc979e37ca122c1",
+  "members": 70
+ },
+ "jobs": {
+  "smoke": 12373856,
+  "fp32_and_fp16": 12374405,
+  "int8": 12374728
+ },
+ "node": "d3233",
+ "content": "Text-free: example identities, labels, token lengths, raw-text hashes, scores, logits, forward times, run manifests, environment and launch records. No prompt text.",
+ "data_roles": [
+  "eligible_validation",
+  "eligible_training"
+ ],
+ "held_out_data_read": false,
+ "runs": {
+  "eligible_training-fp16": {
+   "run_id": "p2a-dev-eligible_training-fp16-12374405",
+   "data_role": "eligible_training",
+   "precision": "fp16",
+   "observed_rows": 18909,
+   "source_commit": "9edc16e04e465eb52a180b89797d3d42a09ecbc7",
+   "token_schedule_sha256": "21df458422f0782a3f078bb8b516b405b89cec8d2ba20194b7c8bbc2e3891e2c",
+   "examples_sha256": "61f2adc9f4259d06dad51a9a6c87de95080c1de0fda61a3d3a1669a73885bf73",
+   "predictions_sha256": "8dfddaa50b38e3a899b0f680812be9a5e5c0c806c99301946d8c2794aa46e4cb",
+   "run_json_sha256": "62bc4a3b1fa7a1a5324bf3d08e18237d0be44598b6bbf2bae69fa069435d6141"
+  },
+  "eligible_training-fp32": {
+   "run_id": "p2a-dev-eligible_training-fp32-12374405",
+   "data_role": "eligible_training",
+   "precision": "fp32",
+   "observed_rows": 18909,
+   "source_commit": "9edc16e04e465eb52a180b89797d3d42a09ecbc7",
+   "token_schedule_sha256": "21df458422f0782a3f078bb8b516b405b89cec8d2ba20194b7c8bbc2e3891e2c",
+   "examples_sha256": "61f2adc9f4259d06dad51a9a6c87de95080c1de0fda61a3d3a1669a73885bf73",
+   "predictions_sha256": "3fb0e88ce16707b482ae8ddd3964d11bef0d889c5735e4242519d40cc65186b1",
+   "run_json_sha256": "f01578b04898b6e3adebc91276fbef05f40afba32ae531489ada37a1b9fbac74"
+  },
+  "eligible_training-int8": {
+   "run_id": "p2a-dev-eligible_training-int8-12374728",
+   "data_role": "eligible_training",
+   "precision": "int8",
+   "observed_rows": 18909,
+   "source_commit": "9edc16e04e465eb52a180b89797d3d42a09ecbc7",
+   "token_schedule_sha256": "21df458422f0782a3f078bb8b516b405b89cec8d2ba20194b7c8bbc2e3891e2c",
+   "examples_sha256": "61f2adc9f4259d06dad51a9a6c87de95080c1de0fda61a3d3a1669a73885bf73",
+   "predictions_sha256": "517003da6807dd8f92144fcb6283cfbb52fb097cf561c681644be2e80feb1950",
+   "run_json_sha256": "9dd8a338d3d792f8e8fb3c63cf3b5bdc8b8f9b4d08ce5e202758add885c3e3e8"
+  },
+  "eligible_validation-fp16": {
+   "run_id": "p2a-dev-eligible_validation-fp16-12374405",
+   "data_role": "eligible_validation",
+   "precision": "fp16",
+   "observed_rows": 1000,
+   "source_commit": "9edc16e04e465eb52a180b89797d3d42a09ecbc7",
+   "token_schedule_sha256": "428143a7192ccebfeb398165133336e5bd59e6deeb177081f7334c644be51019",
+   "examples_sha256": "9c9778d7194ca4960842fd32ac2f88e6dd80612be38d82fd4ce9bd49308d0988",
+   "predictions_sha256": "eed8b28b2d66372054797914eb00473e78c7df669d1696834fc0f8038bbd254a",
+   "run_json_sha256": "8edd912793c02500639dab6ce3c0114c8b07d5bc39b8c3de9bbdd64185eca43e"
+  },
+  "eligible_validation-fp32": {
+   "run_id": "p2a-dev-eligible_validation-fp32-12374405",
+   "data_role": "eligible_validation",
+   "precision": "fp32",
+   "observed_rows": 1000,
+   "source_commit": "9edc16e04e465eb52a180b89797d3d42a09ecbc7",
+   "token_schedule_sha256": "428143a7192ccebfeb398165133336e5bd59e6deeb177081f7334c644be51019",
+   "examples_sha256": "9c9778d7194ca4960842fd32ac2f88e6dd80612be38d82fd4ce9bd49308d0988",
+   "predictions_sha256": "ff09c25445599a4082ad721508be6b5c878ead119bcf549ddb682ad84711f407",
+   "run_json_sha256": "3af179b4505def6e179402c660b8f60a0b615e373bad2fda84348b972c17eea0"
+  },
+  "eligible_validation-int8": {
+   "run_id": "p2a-dev-eligible_validation-int8-12374728",
+   "data_role": "eligible_validation",
+   "precision": "int8",
+   "observed_rows": 1000,
+   "source_commit": "9edc16e04e465eb52a180b89797d3d42a09ecbc7",
+   "token_schedule_sha256": "428143a7192ccebfeb398165133336e5bd59e6deeb177081f7334c644be51019",
+   "examples_sha256": "9c9778d7194ca4960842fd32ac2f88e6dd80612be38d82fd4ce9bd49308d0988",
+   "predictions_sha256": "a835259dfbfce9e40241e9c9c6784c47e4ff39658314448b4f64afdf4bb59d7c",
+   "run_json_sha256": "25246b4323af60565abb730b1ee78bf5736fe26e2dd1e0229aa473ba93a4d581"
+  }
+ },
+ "analysis": {
+  "headroom": "headroom/development_headroom.json",
+  "signal": [
+   "signal-int8-fp32/benefit_signal.json",
+   "signal-int8-fp16/benefit_signal.json"
+  ],
+  "commands": [
+   "python scripts/analyze_development_headroom.py --input <extracted>/full-01 --output <new directory>",
+   "python scripts/analyze_benefit_signal.py --input <extracted>/full-01 --output <new directory> --low int8 --high fp32"
+  ]
+ }
+}

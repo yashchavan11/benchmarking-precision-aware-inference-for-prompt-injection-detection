@@ -343,6 +343,38 @@ of each process. The affected phases are excluded and the script was changed to 
 last (`8161dd7`). No expected value or tolerance was altered.
 
 
+## R-P2-A-20261203-02 - Paired development scores for the benefit characterization
+
+**Phase and purpose.** P2-A, under D-015. Collect FP32, FP16 and INT8 scores for the same
+development examples, so that recoverable errors, harmful reruns and oracle headroom can
+be counted for each candidate pair (EXTENSION section 3). Verification and description;
+no hypothesis test and no threshold applied during collection.
+
+**Data role.** All 1,000 eligible validation rows and all 18,909 eligible training rows,
+through the guarded development loader (EXP-012). No held-out data.
+
+**Conditions.** Node d3233, one NVIDIA A100 80GB PCIe, 4 CPUs, 32 GiB; the unchanged
+Part 1 runner, preprocessing and environment; unpadded batch one; one fresh process per
+role and treatment. `scripts/collect_development_scores.py` at source commit `9edc16e`.
+
+**Executions.**
+
+| Job | What ran | State |
+|---|---|---|
+| 12373856 | Smoke test: first rows of each role and treatment | Completed, exit 0:0, 5m10s |
+| 12374405 | FP32 and FP16: validation, then training | Completed, exit 0:0, 26m08s |
+| 12374728 | INT8: validation, then training | Completed, exit 0:0, 38m28s |
+
+Explorer root: `/scratch/chavan.yas/precision-aware-inference/part2-dev-20261203-01`
+(`full-01` holds one folder per role and treatment). Retained evidence:
+[score archive, receipt and analyses](evidence/part2-20261203/development/). Results:
+RES-013. Checks: V-057.
+
+**Failure recorded.** The first automatic download ran before the INT8 job had finished,
+because a dropped connection was read as an empty queue. The partial archive was deleted
+before any analysis (V-057).
+
+
 ## R-P2-A-20261203-03 - CPU INT8 feasibility probe
 
 **Phase and purpose.** P2-A, under D-015. Exploratory: is there a setting where an INT8
@@ -362,3 +394,28 @@ variants (per-tensor and per-channel weights) of the same 196 projections.
 `/scratch/chavan.yas/precision-aware-inference/part2-cpu-20261203-01`. Retained evidence:
 [probe record and summary](evidence/part2-20261203/cpu-probe/). Result: RES-014.
 Check: V-058.
+
+
+## R-P2-A-20261203-04 - Follow-up checks on the INT8 mechanism
+
+**Phase and purpose.** P2-A, under D-015. Settle the points the independent review
+(V-059) left open in RES-010 and RES-011: separate outlier detection from outlier
+handling, time the outlier multiply directly, test batch dependence of INT8 scores at a
+fixed batch size, count outlier activity on real requests, and check sensitivity to the
+cuBLAS workspace setting and to node load. Verification purpose.
+
+**Data role.** Fixed benign passage for timing. Eligible validation rows for two checks
+(EXP-012): requests cut to their last 64 tokens for the composition test, and the 128
+profiling requests for outlier counts. Only aggregate statistics are retained.
+
+**Conditions.** Same allocation shape and thread settings as R-P2-A-20261203-01.
+Variants, one fresh process each: FP16, INT8, INT8 with the outlier threshold at 0, and
+INT8 with a threshold no activation reaches (detection still runs). INT8 is repeated
+without `CUBLAS_WORKSPACE_CONFIG`, and INT8 and FP16 are repeated at the end as a drift
+check. `scripts/diagnose_int8_mechanism.py` at source commit `f4764da`.
+
+**Executions.** Job 12376418 (smoke) and job 12377205 (full, submitted to start only
+after a successful smoke). Explorer root:
+`/scratch/chavan.yas/precision-aware-inference/part2-mech-20261203-01`. See the
+completion note below for state and evidence.
+

@@ -23,7 +23,7 @@ and the gate's separate quality/cost claims belong to [EXTENSION.md](EXTENSION.m
 | RES-010 | Part 2 / P2-A | Why the INT8 forward pass is slow | Measured system profile: fixed benign passage and the 128-example validation profile (timing only), A100 | R-P2-A-20261203-01 / V-055 | Observed; replicated in a second run; automated review only |
 | RES-011 | Part 2 / P2-A | How latency and throughput depend on batch size and length, and what that means for a cascade | Measured system profile: fixed benign passage, equal-length unpadded batches, A100 | R-P2-A-20261203-01 / V-055 | Observed; development diagnostic, not a registered Part 1 profile |
 | RES-012 | Part 1 interpretation | INT8's Test-A macro-F1 edge is a shifted operating point, not better detection | Descriptive post hoc analysis of the seen Test-A predictions | RES-009 evidence / V-056 | Observed; selects nothing |
-| RES-013 | Part 2 / P2-A | Recoverable benefit between precision pairs on development data | Development observation: 1,000 validation and 18,909 training examples | R-P2-A-20261203-02 / V-057 | See entry |
+| RES-013 | Part 2 / P2-A | On development data a precision gate has little to recover and cannot tell when escalation helps | Development observation: 1,000 validation and 18,909 training examples | R-P2-A-20261203-02 / V-057 | Observed; independently recomputed; automated review only |
 | RES-014 | Part 2 / P2-A | A CPU INT8 backend with integer kernels is faster than FP32, with no detectable ranking loss at n = 512 | Exploratory probe: 512 training examples, one CPU node | R-P2-A-20261203-03 / V-058 | Exploratory; not a study treatment |
 
 ### RES-001 — Source audit establishes exact-group constraints, not model performance
@@ -520,6 +520,96 @@ protocol.
 
 **Limits.** Seen data; pointwise intervals; the matched FP32 threshold is fixed from the
 full sample and its selection is not resampled.
+
+
+### RES-013 - Development headroom: little to recover, and no way to tell when escalation helps
+
+December 3, 2026; R-P2-A-20261203-02. FP32, FP16 and INT8 scores for the same 1,000
+eligible validation rows and 18,909 eligible training rows, batch one, A100. Evidence:
+[report](evidence/part2-20261203/development/headroom/development_headroom.md),
+[signal check](evidence/part2-20261203/development/signal-int8-fp32/benefit_signal.md),
+[score archive and receipt](evidence/part2-20261203/development/). Checks: V-057.
+Training figures are out of sample for every threshold. Validation figures are in-sample
+for the thresholds and rest on few changed decisions.
+
+**Each treatment on the training rows, frozen threshold.**
+
+| Treatment | Accuracy | Macro-F1 | Injection recall | FPR | ROC-AUC |
+|---|---:|---:|---:|---:|---:|
+| FP32 | 0.8629 | 0.8623 | 0.8005 | 0.0748 | 0.9333 |
+| FP16 | 0.8628 | 0.8622 | 0.8005 | 0.0750 | 0.9332 |
+| INT8 | 0.8608 | 0.8604 | 0.8060 | 0.0844 | 0.9298 |
+
+- **FP16 and FP32 decide the same.** 4 of 18,909 training decisions differ, and 1 of
+  1,000 on validation.
+- **INT8 is slightly worse than FP32, not better.** FP32 is ahead by 0.21 accuracy points
+  at the frozen threshold (exact McNemar p = 0.005), by 0.25 points with a threshold
+  chosen per treatment by the Part 1 rule on validation (p = 0.002), and by 0.26 points
+  at a label-free matched operating point (p = 0.00006). ROC-AUC is 0.35 points lower.
+  This agrees with RES-012 and is the opposite of the first impression from RES-009.
+- **The score shift appears here too.** INT8 margins sit 0.19 logits above FP32's on
+  average (standard deviation 0.23). At the frozen threshold, 163 of the 183 changed
+  decisions are INT8 "injection" against FP32 "benign". At the matched operating point
+  the INT8 threshold is raised by 0.30 logits, so that INT8 predicts as many validation
+  positives as FP32. The changed decisions then fall to 152 and go both ways (47 and 105).
+
+**Headroom for INT8 first, FP32 on escalation, training rows.**
+
+| Operating point | Decisions that differ | Escalation helps | Escalation hurts | Both wrong | INT8 accuracy | FP32 accuracy | Oracle accuracy |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Frozen threshold | 183 (0.97%) | 111 | 72 | 2,521 | 0.8608 | 0.8629 | 0.8667 |
+| Matched, label-free | 152 (0.80%) | 101 | 51 | 2,542 | 0.8602 | 0.8629 | 0.8656 |
+| Per-treatment Part 1 rule | 215 (1.14%) | 131 | 84 | 2,509 | 0.8604 | 0.8629 | 0.8673 |
+
+- **Errors are shared, not complementary.** At the frozen threshold FP32 would correct
+  111 of INT8's 2,632 errors (4%). Both treatments are wrong on 2,521 rows.
+- **The ceiling is small.** An oracle that knows the labels reaches 0.8667, which is 0.38
+  points above always-FP32 (0.27 at the matched operating point).
+- **Where decisions change, both treatments are close to guessing.** All 183 changed
+  decisions lie within 0.86 logits of the threshold. In that region accuracy is 0.48 to
+  0.58 for INT8 and 0.52 to 0.60 for FP32. Beyond 2 logits, which covers 82% of the rows,
+  both score 0.918 and no decision changes.
+- **Finding the changed decisions is easy. Knowing which way is right is not.** Distance
+  of the INT8 margin from the threshold predicts that FP32 will decide differently with
+  ROC-AUC 0.986. Escalating the 5% of rows nearest the threshold captures 175 of the 183
+  changes, and 10% captures all of them, which reproduces always-FP32 exactly. Among the
+  changed decisions, a learned net-benefit model separates helpful from harmful
+  escalations with ROC-AUC 0.516 out of fold (95% interval 0.43 to 0.60), and confidence
+  alone with 0.478. Both are chance. The model is a regularized multinomial logistic
+  regression on the INT8 margin, its distance from the threshold, length and truncation,
+  with five folds and nothing tuned. At the matched operating point each direction of
+  change is right about two times in three (FP32 is right on 30 of 47 and on 71 of 105),
+  so there is no asymmetry to exploit.
+- **Routing reaches FP32's accuracy and stops there.** Confidence routing rises from
+  INT8's accuracy to FP32's as the route rate grows. The learned model does no better at
+  any route rate: net corrected decisions at 1 / 2 / 5 / 10% are 8 / 25 / 35 / 37, against
+  12 / 19 / 35 / 39 for confidence routing.
+
+**Cost on the same runs.** Single-pass forward medians on the training rows are 28.6 ms
+(FP32), 30.3 ms (FP16) and 107.4 ms (INT8). The INT8 pass alone costs 3.41 times
+always-FP32 and 3.52 times always-FP16 in total time, before any escalation, so no route
+rate saves time. FP16 costs 0.97 of FP32 in total, because FP32 slows on long inputs
+(65 ms median above 512 tokens).
+
+**Validation, 1,000 rows.** The same picture with more noise: 11 changed decisions at the
+frozen threshold (9 helpful, 2 harmful), FP32 ahead by 0.70 points (p = 0.07), oracle
+0.8720 against FP32's 0.8700.
+
+**Interpretation.** On development data the three treatments behave as one classifier
+with slightly different noise. INT8 adds a small upward shift and about 0.23 logits of
+scatter to the margin. Decisions change only where the margin is already next to the
+threshold and the classifier is near chance. A gate can learn where FP32 would disagree,
+which makes it a way to reproduce FP32 decisions, not to improve on them. The expectation
+that a gate would beat both single-precision policies is not supported: the measured
+ceiling is 0.3 to 0.4 accuracy points, and the direction of benefit is not predictable
+from features available before the high pass.
+
+**Limits.** Development data only. One simple model family with score and length
+features; representation features from the low pass were not tried. Benefit is defined on
+accuracy; macro-F1 moves the same way in the evidence tables. The matched operating point
+and the per-treatment thresholds are sensitivity analyses selected on validation only,
+not adopted protocol (Q-017). Whether these training rows were part of the classifier's
+own training data is unknown; its accuracy on them (0.863) is close to validation (0.870).
 
 
 ### RES-014 - CPU probe: dynamic INT8 is faster than FP32, with no detectable ranking loss at n = 512
