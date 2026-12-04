@@ -471,3 +471,39 @@ completed, 47s) and job 12387478 (full, completed, exit 0:0, 3m28s). Explorer ro
 evidence: [raw records](evidence/part2-20261203/latency/scaling-01/) and
 [summaries](evidence/part2-20261203/latency/scaling-summary-01/). Result: RES-017.
 Check: V-062.
+
+
+## R-P2-A-20261203-05 - Batched development scores, padding gate and INT8 outlier-threshold sweep
+
+**Phase and purpose.** P2-A and P2-B input, under D-016. (1) Gate: does FP32 scored in
+length-sorted, left-padded batches reproduce its archived batch-one scores? (2) Collect
+batched FP32, FP16 and INT8 development scores, because INT8 scores depend on the batch
+(RES-011). (3) Explore LLM.int8 outlier thresholds for speed and quality (D-016 item 8).
+(4) Measure how INT8 and cascade decisions change with batch composition.
+
+**Data role.** All 1,000 eligible validation rows and all 18,909 eligible training rows,
+through the guarded development loader (EXP-012). No held-out data. No threshold is
+applied during scoring.
+
+**Conditions.** Node d3233, one NVIDIA A100 80GB PCIe, 4 CPUs, 32 GiB, the Part 1
+environment including `CUBLAS_WORKSPACE_CONFIG=:4096:8`, TF32 disabled.
+`scripts/score_batched.py` at source commit `5d33f0e`: token budget 16,384 per batch,
+rows ordered by length then by a hash of the example id, left padding with explicit
+position ids, score head at the final position. One process per precision.
+
+**Passes** (threshold : padding allowed per row : composition seed).
+
+- FP32 and FP16: padded seed 0, exact-length seed 0, padded seed 1.
+- INT8: threshold 6.0 (the Part 1 treatment) padded with seeds 0 to 4 and exact-length;
+  threshold 0 (outlier path off) padded with seeds 0 and 1; thresholds 8, 10, 12, 16, 24
+  and 48 padded with seed 0.
+
+**Executions.**
+
+| Job | What ran | State |
+|---|---|---|
+| 12388061 | Smoke: first 96 rows of each role, a few passes per precision | Completed, exit 0:0, 3m42s. All passes finite. Padded FP32 against batch one on those rows: largest margin difference 0.000027 logits, no decision change. Padded FP16: 0.024, no decision change. |
+| 12388267 | Full run | See the completion note below |
+
+Explorer root: `/scratch/chavan.yas/precision-aware-inference/part2-batched-20261203-01`.
+Analysis: `scripts/analyze_batched_scores.py`.

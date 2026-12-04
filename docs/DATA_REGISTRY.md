@@ -349,6 +349,10 @@ jobs.
 - **Eligible training (SPLIT-001).** FP32, FP16 and INT8 scores for all 18,909 rows
   (R-P2-A-20261203-02).
 
+- **Both roles again, in batches.** FP32, FP16 and INT8 scores for all rows of both roles
+  under length-sorted padded and exact-length batching, and INT8 scores under several
+  outlier thresholds and batch compositions (R-P2-A-20261203-05, D-016).
+
 Retained outputs are text-free: example identities, labels, token lengths, scores, logits
 and forward times. Automation inspected them for the benefit characterization (RES-013).
 No prompt text was displayed or published. Validation has now been used for the Part 1
