@@ -24,6 +24,7 @@ and the gate's separate quality/cost claims belong to [EXTENSION.md](EXTENSION.m
 | RES-011 | Part 2 / P2-A | How latency and throughput depend on batch size and length, and what that means for a cascade | Measured system profile: fixed benign passage, equal-length unpadded batches, A100 | R-P2-A-20261203-01 and -04 / V-055, V-060 | Observed; replicated in a clean second job; development diagnostic, not a registered Part 1 profile |
 | RES-012 | Part 1 interpretation | INT8's Test-A macro-F1 edge is a shifted operating point, not better detection | Descriptive post hoc analysis of the seen Test-A predictions | RES-009 evidence / V-056 | Observed; selects nothing |
 | RES-013 | Part 2 / P2-A | On development data a precision gate has little to recover and cannot tell when escalation helps | Development observation: 1,000 validation and 18,909 training examples | R-P2-A-20261203-02 / V-057 | Observed; independently recomputed; automated review only |
+| RES-019 | Part 2 / P2-B, P2-C | A learned gate does no better than the confidence band for the outlier-off INT8 model | Development observation: 18,909 training rows out of fold and 1,000 validation rows, batched scores | R-P2-A-20261203-05 scores / V-064 | Observed; fixed settings, one model family; no held-out data |
 | RES-018 | Part 2 / P2-A, P2-B | In padded batches a confidence-band cascade reproduces FP32's decisions at about half of strict FP32's time; INT8 alone is worse; FP16 alone is cheaper still | Development observation: 1,000 validation and 18,909 training examples, batched, A100 | R-P2-A-20261203-05 / V-063 | Observed on development data; escalation cost estimated, not yet measured in one process; no held-out data |
 | RES-017 | Part 2 / P2-A | One-layer projection: LLM.int8 would overtake FP16 from a model dimension of about 4,096, in large batches only | Measured layer benchmark on synthetic tensors, A100; a projection aid, not a result for any larger model | R-P2-A-20261203-07 / V-062 | Observed for one layer; end-to-end behavior of larger models not measured |
 | RES-016 | Part 2 / P2-A | FP32 with TF32 enabled is about three times faster than strict FP32, and faster than INT8 in every measured cell | Measured system profile: fixed benign passage, equal-length batches, A100 | R-P2-A-20261203-06 / V-061 | Observed in one job; TF32-off remains the study baseline (D-016); must be disclosed beside any cost claim |
@@ -935,3 +936,46 @@ estimated from full-batch FP32 timings, not measured on the escalated rows in a 
 holding both models. Timings are single passes. One batching policy and token budget.
 The band cascade is a confidence rule, not yet a learned gate. Outlier thresholds other
 than 6.0 are different INT8 treatments from Part 1's.
+
+
+### RES-019 - Gate study: a learned gate does no better than the confidence band
+
+December 4, 2026. Batched development scores of R-P2-A-20261203-05; low model INT8 with
+the outlier path off (D-017) at its label-free matched operating threshold, high model
+batched FP32. Evidence:
+[report](evidence/part2-20261203/batched/gate-study-t0/gate_study.md), produced by
+`scripts/study_gate.py`. Check: V-064. Training figures are out of fold.
+
+Without escalation 232 of 18,909 training decisions differ from FP32 (FP32 right on 152,
+INT8 on 80). Decisions still differing from FP32 after escalating a share of the rows:
+
+| Route rate | Random (expected) | Confidence band | Learned gate, agreement target | Learned gate, benefit target | Oracle on agreement |
+|---:|---:|---:|---:|---:|---:|
+| 2% | 227 | 94 | 104 | 112 | 0 |
+| 4% | 223 | 35 | 36 | 42 | 0 |
+| 6% | 218 | 14 | 14 | 17 | 0 |
+| 10% | 209 | 4 | 5 | 7 | 0 |
+| 13% | 202 | 1 | 0 | 2 | 0 |
+| 15% | 197 | 0 | 0 | 1 | 0 |
+
+- **Learning adds nothing over the band.** To leave no decision different from FP32 the
+  confidence band escalates 13.1% of the rows and the learned agreement gate 12.3%. For
+  at most 3 differing decisions they need 10.0% and 11.0%; for at most 10, 7.3% and 7.7%.
+  Their ROC-AUC for predicting that FP32 decides differently is 0.983 and 0.982.
+- **Both are far better than random routing** and far from the oracle, which needs 1.2%.
+- **The benefit-target gate of EXTENSION is no better** than the agreement-target gate.
+- **Validation agrees:** all three leave no differing decision from a route rate of 7 to
+  8% (12 differing decisions without escalation).
+
+The learned gates are regularized logistic regressions on the low-model margin, its
+distance from the threshold, their product with length, length and truncation, with
+fixed settings and five folds.
+
+**Interpretation.** For this pair the deployable gate is the confidence band. The
+project's learned gate was trained and evaluated as committed; the finding is that it
+has nothing to add, for the reason RES-013 gave: which way a changed decision goes is
+not predictable from what the low pass provides.
+
+**Limits.** One model family and fixed settings; score and length features only, no
+representation features from the low pass; development data; batch composition of one
+seed.

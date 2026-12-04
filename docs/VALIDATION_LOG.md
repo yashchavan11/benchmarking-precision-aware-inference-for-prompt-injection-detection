@@ -1,5 +1,18 @@
 # Correctness and validity evidence
 
+### V-064 - Gate study: evaluation logic and consistency with the band cascade
+
+S-20261203-01, December 4. `scripts/study_gate.py` on the batched scores of
+R-P2-A-20261203-05. The evaluation function has a known-answer unit test (residual
+differences, helpful and harmful counts, accuracy, and the route rate needed for a given
+residual). The study loads passes through the same guarded loader as the batched
+analysis. Its starting counts equal RES-018's for the same pass (232 differing decisions,
+152 against 80, matched threshold 0.021348), and its confidence-band column agrees with
+RES-018's band table at matching route rates (14 differing decisions at 6%, 1 at 13%).
+Folds are assigned by a hash of the example id, scaling is fitted inside each fold, and
+no setting was tuned. 248 unit tests pass. Limits: one feature set and model family;
+development data only.
+
 ### V-063 - Batched scoring: padding gate, completeness and consistency with batch one
 
 S-20261203-01, continued on December 4. R-P2-A-20261203-05, jobs 12388061 (smoke) and

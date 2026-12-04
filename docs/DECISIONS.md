@@ -25,6 +25,7 @@ experimental validation.
 | D-014 | User-approved Part 1 execution | Validation, profiling and the 3.5 GPU-hour Part 1 ceiling. | Detailed record below; RES-007 through RES-009. |
 | D-015 | User-directed Part 2 working rules and diagnostic authorization | Part 2 work happens on a separate branch; diagnostics and development scoring may run; the Part 2 pair and scenario are **not yet decided**. | Detailed record below; R-P2-A-20261203-01 through -03. |
 | D-016 | Part 2 scenario, pair and baselines: batched INT8-first cascade against strict FP32 | Yash's decision on December 3, with team agreement as he reported it: bulk batched scoring, INT8 first and FP32 on escalation, always-FP32 as the cost and quality reference, always-INT8 and always-FP16 reported beside it; the Part 1 cuBLAS and TF32 settings are kept. | Detailed record below; Q-017. The endpoint, margin, gate and freeze are still to be recorded before Test-B. |
+| D-017 | Part 2 low model: INT8 with the LLM.int8 outlier path off | Yash's decision on December 4: the cascade's first stage is the Part 1 INT8 quantization with the outlier threshold set to 0. It is a different INT8 treatment from Part 1's and is labeled as such. | Detailed record below; RES-010, RES-018, RES-019. |
 
 At adoption, D-006 proposed the sequential holdout design without a selected allocation.
 D-008 now records Yash's concrete choice and SPLIT-001 through SPLIT-004 retain checked review-ready
@@ -274,3 +275,44 @@ predictions; the INT8 outlier threshold, if it is changed; the batching policy a
 Test-B manifest; the gate family and the escalation rule; the cost statistic and trial
 count; and who reviews the freeze. The conditions listed in Q-017 are the checklist.
 
+
+### D-017 — Part 2 low model: INT8 with the outlier path off, December 4
+
+**Authority.** Yash, December 4, 2026, session S-20261203-01, after reading RES-018.
+
+**Decided.** The first stage of the Part 2 cascade is INT8 with the LLM.int8 outlier
+threshold set to 0 after loading, so no layer takes the mixed-precision outlier path.
+Everything else about the treatment is as in Part 1: the same checkpoint, the same
+bitsandbytes 8-bit quantization of the same 196 projection layers, the same preprocessing.
+The second stage stays strict FP32 (D-016).
+
+**Yash's reasons.** The Part 1 to Part 2 transition in the report is the December 3
+study: it found that the outlier path is the main reason for INT8's low throughput
+(RES-010), which is why it is turned off. Results are to show that FP32 alone takes more
+time, that INT8 alone has worse quality, and that the gated version is faster than FP32
+alone and better than INT8 alone. FP16 is explained with the LLM.int8 paper and the
+layer scaling study (RES-017).
+
+**Qualifications recorded with the decision** (from the evidence; they constrain the
+wording, not the choice):
+
+1. "Turning the outlier path off degrades INT8's quality" is not established against
+   the Part 1 INT8. On 18,909 training rows the two are not distinguishable in accuracy
+   (0.8591 against 0.8603, paired p = 0.15) and the outlier-off model's ROC-AUC is
+   slightly higher. What is established: both are below FP32, and the outlier-off model
+   differs from FP32 on more decisions (232 against 151), so the gate has more to
+   correct and escalates more rows (RES-018).
+2. Always-FP16 and always-FP32 with TF32 enabled are both faster than the gated version
+   and are shown in the results (D-016, RES-016). Outlier-off INT8 alone is faster than
+   TF32-enabled FP32 in large batches; the gated version is not.
+3. "INT8 has an advantage for larger models" is supported for one layer's multiply
+   (RES-017 and the paper's Table 5) and not end to end (SOURCES, December 3).
+4. Part 1's INT8 results (RES-008, RES-009) describe the threshold-6.0 treatment. The
+   outlier-off treatment has development results only. Test-A is not used to select or
+   tune anything about it.
+
+**Unchanged.** D-001 through D-016 and every Part 1 result.
+
+**Still to be decided before Test-B.** The escalation rule and band, the primary endpoint
+and non-inferiority margin, the cost statistic and trial count, the batching manifest,
+and the review of the freeze (D-016, Q-017).
