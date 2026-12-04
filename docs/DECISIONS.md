@@ -532,6 +532,13 @@ covered the settings; the code described here has had automated review only.
   staged in a separate release directory, and that access is logged in DATA_REGISTRY
   before the release job is submitted.
 
+**Freeze record.** `docs/evidence/part2-freeze-20261204/freeze.json`, written from
+commit `57c3c47` on December 4, SHA-256
+`e7c4f35edb75115be36a262a81807bd2e04d0861ce879616b20e7b7e302a0900`, pinned in
+`scripts/release_pin.json`. It is first used for the rehearsal on validation rows. If
+the rehearsal or a review requires a change to a frozen file before Test-B is read, a
+new freeze record is written, this one is kept, and the supersession is recorded here.
+
 **Unchanged.** D-001 through D-018, every Part 1 result and its evidence, and the
 frozen Part 1 threshold.
 

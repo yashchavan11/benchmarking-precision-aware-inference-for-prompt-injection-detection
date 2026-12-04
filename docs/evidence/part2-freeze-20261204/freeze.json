@@ -1,0 +1,116 @@
+{
+ "dataset": "hendzh/PromptShield",
+ "dataset_revision": "a5234cb1f5cdb256600cab64b8c961195b5e8404",
+ "decision": "D-019",
+ "frozen_at_utc": "2026-12-04T19:25:21.403810+00:00",
+ "gate_file_sha256": "3d87eecb9e899b0ed6d9403c2963afc5b3c7afedc16c73f959ff1a4005cab808",
+ "launcher_sha256": "8f78e8b124e00e9f3a4d759c41ce5c7a6d92c04443c417f7fe341818d6f7e8a3",
+ "package_source_scheme": "sha256-python-source-crlf-to-lf-v1",
+ "package_source_sha256": {
+  "__init__.py": "cd87c8f86458a3d39d5fcc3e8106c2a6b44687e51d31c64c95424b205b61e6c6",
+  "__main__.py": "ac9ccd12543ca8f15a861c2170145c69f9073ba1f931c86130a354b9a82849de",
+  "artifacts.py": "9bfad3151cb39290f2cca2c31079b3f405814e457089486886cec7b7ad493be6",
+  "benchmark.py": "6863e9f3f89afa61d22dc5194c81d7da76bc9458ccb4f5ac2264e4d031c82188",
+  "contract_audit.py": "ee2d292de4ccb7be6f5a4fce7799b9b7804b9afa3998ded74430be0ad21a1b39",
+  "data_audit.py": "78abd494a4e4c913e82c68a4a3a7b58a500c467317e044fbb68369a779d4b5c6",
+  "evaluation.py": "f077d9e9475f75257eff55c9c364dcb9d36d8b74d0294d82bb3ed5a845a14bbf",
+  "holdout_lengths.py": "fc8bcbf68372253899d5a6822da33d69f082f2396fe81edcc8000a4a7aea27d5",
+  "input_data.py": "1f3a6c1274cd3a2e9709cc6151c5da1084654dbdae41c0f8a78be555291f6116",
+  "model_audit.py": "2768f75ae7ccf1b5e486f74ab655fd39f2cb472e4dac4a398a73495819588a87",
+  "native_evidence.py": "4ea327c7decd5aa53768f40765d80be0c29e3fb3e234685df1a09cf5aaca7a94",
+  "partition_data.py": "46a66ef3a3fa93502a99be589195bd037eabe41ed50c139c15ca871ca3f995a1",
+  "pilot_compare.py": "6fd7c7d1f748c4748a177a2459acf25e672ae773c143603c2b2bebaec4cd6d8d",
+  "pilot_data.py": "dc9480a89f5e082d7bb1a6ebb280b04a5f6f6669588015e72d222938ce8d1684",
+  "pilot_inference.py": "71a3f2234d023de090102ba40387a8434151f198da8f5ceeb3e27c1ee49bcc72",
+  "preprocessing.py": "84ce100e50152b98592474fd0fda053ca05ab4ff9d52eb4bab3d5c9db0621dfa",
+  "profiling.py": "d8f1da50993b7d18bd27df2eb9692b5858773c00f1d2833f242fd438fb1b9e4c",
+  "report.py": "bd2207c46b6894ba71333ee1519af3b46d64301a5ba2a2b5a77d5a95c19fc447",
+  "resource_summary.py": "efe86a0882ba592c63f3cffd34192484bcc97da16549f74ff34d71d66324e94a",
+  "study.py": "6856eddaba45f95e508638c6efabfe80301000e79661d34e6489f59d20046ecb",
+  "study_source.py": "f41dfe22d84b460fb3b5f93fbee23ace7020750e68c8ab7e631f8e6386631408",
+  "study_workflow.py": "c6af103f12ba73f60111dfbc61c909f18c48d7fc6e6eff1ba2866a0c3ac8b5b8",
+  "threshold.py": "01471423d572674c0e841b273cd9f191522e50d5853f1aa53a738d37fd6ba432",
+  "tokenizer_audit.py": "05312568f3cb7bf0b7f6a041401a58f71a7facdd9018cb50db9d358ed9fe9a0d",
+  "uncertainty.py": "2d1a2c35ea30a85ca3c9708fdab045133849b2343f59570d3f5de6a3e7c88dd4"
+ },
+ "population_summary_sha256": "04dc68392ee32bf2066228f88fefada797e37132ba96406449e9dd130c9918bb",
+ "purpose": "part2_test_b_freeze",
+ "released_role": "test_b",
+ "review": {
+  "basis": "Settings of D-019 items 1 to 10 reviewed and accepted by Shreyas Shukla, as reported by Yash Chavan on December 4, 2026; no separate statement from Shreyas is in the repository. The release, loader, launcher and analysis code changed after that review (D-019 Amendment A1) and has had automated review only (V-067).",
+  "reviewer": "Shreyas Shukla"
+ },
+ "schema_version": 1,
+ "script_sha256": {
+  "analyze_batched_scores.py": "0c9e58cea01773a0af64b5998beec1833b9980593ed420ebee329c248c4b42e0",
+  "analyze_benefit_signal.py": "a0b55acca892eb24c24b6d86cd9c47d5ff4733dfd5a3415fe5aadfc0e255d681",
+  "analyze_development_headroom.py": "1e7fb68ea46b0359b9d704714a6012f484a07cb58e2d2a02ec4e43955a2bd901",
+  "analyze_test_b.py": "93efa7949a46b8cfddc7a681d58c15b308bb7dcfad444401f4b7f6e640129a24",
+  "heldout.py": "56a45a92d044a2bec65ac7f581e8d6637510c225087d5ed51daaa07cdf36b2f6",
+  "measure_cascade_cost.py": "c974494364641b07b85f239e5e80cc5f6d8b78d2eb7f58281aa3f62b051080fc",
+  "score_batched.py": "8906572d0b13f92db7505f4845a40a3d2fc3f24a5fe0a907e4c31f5ad521df75",
+  "study_gate.py": "8292514d5ff771129147f919ccf2a043e3ed06147efd29185eea268776508f54",
+  "summarize_cascade_cost.py": "6c4fdf03668f92fd16db52b825f9a893d15ecea46779ef281c298bb25b796342"
+ },
+ "selection_data": "eligible training and eligible validation only; Test-A selected nothing",
+ "settings": {
+  "analysis": {
+   "bootstrap": {
+    "confidence": 0.95,
+    "method": "class_stratified_paired_exact_text_cluster_percentile",
+    "replicates": 2000,
+    "seed": 20261205
+   },
+   "non_inferiority_margin_points": 0.1,
+   "primary_endpoint": "macro_f1",
+   "rule": "the lower end of the two-sided 95% interval of (gated minus always-FP32) is above minus the margin",
+   "secondary_endpoint": "accuracy"
+  },
+  "baselines": {
+   "confidence_at_matched_coverage": true,
+   "confidence_band_logits": 1.5,
+   "oracle_on_agreement": "nondeployable reference",
+   "random_at_matched_coverage_seeds": 100
+  },
+  "batching": {
+   "max_pad_per_row": 1024,
+   "max_rows": 1024,
+   "order_seed": "0",
+   "pad_id": 0,
+   "padding_side": "left",
+   "token_budget": 16384
+  },
+  "cascade_runs": [
+   "strict_fp32",
+   "fp32_tf32"
+  ],
+  "cost": {
+   "statistic": "median over trials of the summed synchronized forward time, gate included, divided by the median for always-FP32 in the same process",
+   "trials": 4
+  },
+  "gate": {
+   "file": "docs/evidence/part2-20261203/batched/gate-study-t0/gate.json",
+   "name": "learned_agreement",
+   "residual_setting": 0,
+   "score_threshold": -3.3468152847846575
+  },
+  "high_model": {
+   "precision": "fp32",
+   "tf32": false,
+   "threshold": 0.011848179623484612
+  },
+  "low_model": {
+   "int8_outlier_threshold": 0.0,
+   "operating_threshold": 0.02134847454726696,
+   "precision": "int8"
+  },
+  "release": "one release, enforced by procedure and the run register; a job that fails before producing scores is rerun unchanged; later changes are exploratory",
+  "scenario": "bulk batched scoring on one NVIDIA A100 80GB, both models resident, Part 1 environment, TF32 disabled, CUBLAS_WORKSPACE_CONFIG=:4096:8, explicit position ids",
+  "single_model_policies": [
+   "fp32",
+   "int8",
+   "fp16",
+   "fp32-tf32"
+  ]
+ }
+}
