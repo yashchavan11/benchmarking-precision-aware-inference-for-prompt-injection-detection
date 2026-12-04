@@ -1,12 +1,12 @@
 # Current project state and handoff
 
-## Current state - Part 2 design chosen and measured on development data, December 4
+## Current state - Part 2 frozen, rehearsal submitted, Test-B unread, December 4
 
-**Snapshot.** Prepared December 4, 2026, about 02:00 US Eastern, session S-20261203-01,
+**Snapshot.** Prepared December 4, 2026, about 14:45 US Eastern, session S-20261203-01,
 Yash directing with Claude Code assistance. All of this work is on branch
 `yash/part2-gate-study`; `main` is unchanged at the Part 1 state, and no Part 1 result,
 threshold or evidence file was modified. Read D-015 (working rules), D-016 (scenario),
-D-017 (low model) and D-018 (gate) first.
+D-017 (low model), D-018 (gate) and D-019 with its Amendment A1 (the freeze) first.
 
 **The Part 2 design.** Bulk batched scoring on one A100. INT8 with the LLM.int8 outlier
 path off scores every row; a learned gate (logistic regression on six score and length
@@ -31,31 +31,46 @@ already-seen data):
 | A learned gate matches the confidence band; adding the low model's hidden state did not meet the declared rule | RES-019 |
 | Measured in one process: the learned-gate cascade takes 0.36 to 0.39 of strict FP32's time and matches its decisions, ties FP32 with TF32 enabled, and is slower than FP16 | RES-020 |
 
-Checks are V-055 through V-066. Evidence and regeneration commands:
-[Part 2 development evidence](evidence/part2-20261203/README.md). 252 unit tests pass.
+Checks are V-055 through V-067. Evidence and regeneration commands:
+[Part 2 development evidence](evidence/part2-20261203/README.md). 303 unit tests pass.
 RES-014 (CPU probe) is exploratory and outside the chosen design.
 
-**Freeze draft.** D-019 lists every setting for the single Test-B evaluation. Decided:
-the gate threshold (the zero-differences setting) and that confidence routing stays as a
-baseline row. Open: the primary endpoint and non-inferiority margin (proposed: macro-F1,
-0.10 points), and the teammate who reviews the freeze. A Test-B loader for the new
-scripts still has to be built and reviewed. Test-B is unread.
+**Freeze.** D-019 is accepted (Yash reported Shreyas's review on December 4) and
+amended by A1 after three automated reviews of the release code (V-067). The freeze
+record is `docs/evidence/part2-freeze-20261204/freeze-02.json`, SHA-256
+`7e2d1ae387be385d1bef382b2017a1016967f93cc8576bc95e44d080fbdb63b5`, written from commit
+`649eb97` and pinned in `scripts/release_pin.json`. It fixes every setting and the
+hashes of the release scripts, the benchmark package, the gate file and the launcher.
+`freeze.json` in the same folder is superseded and was never used. **Do not edit any
+file the freeze hashes** (`heldout.FROZEN_SCRIPTS`, `precision_benchmark/`, the gate
+file, `scripts/measure_cascade_cost.sbatch`): a change needs a new freeze record, a new
+pin, a new rehearsal and an entry in D-019.
 
-**Jobs.** None running or queued. Compute used by this session: 4h39m53s of A100 time
-across 20 jobs and 7m42s of 8-CPU time
+**Test-B is unread.** It has not been read, tokenized or scored, and its identity file
+is not on the cluster. This workstation holds the git-ignored official test source and
+Test-B identities, so a frozen release command must never be run here; the run also
+refuses any GPU that is not an A100 80GB and any launch outside the frozen launcher.
+
+**Jobs.** Rehearsal of the frozen configuration on the 1,000 validation rows
+(R-P2-D-20261204-03): Slurm job 12403866 on Explorer, submitted December 4 about 14:25,
+pending when this snapshot was written. Code export and output:
+`/scratch/chavan.yas/precision-aware-inference/part2-frozen-20261204-02` (`code/`,
+`rehearsal-01/`). Monitor with `squeue -j 12403866`; when it has left the queue, read
+`rehearsal-01/sequence.txt` and each measurement's `cost.json`. Compute used before
+this job: 4h39m53s of A100 time across 20 jobs and 7m42s of 8-CPU time
 ([accounting](evidence/part2-20261203/slurm-accounting.txt)).
 
 **Reusable artifacts.** Batch-one and batched development scores, the fitted gates and
 the cost records, each with a receipt, under `docs/evidence/part2-20261203/`; scoring,
-gate, cost and diagnostic scripts in `scripts/` (new code stays out of
+gate, cost, loader and analysis scripts in `scripts/` (new code stays out of
 `precision_benchmark/`, which is hash-locked to the Part 1 plan); the Explorer
 environment, checkpoint and partitions listed under "Reusable Explorer references" below.
 
 | Order | Next bounded task | Recognizable completion condition |
 |---|---|---|
-| 1 | Yash confirms the two open items of D-019 (endpoint and margin; reviewer). | D-019 no longer has an OPEN item. |
-| 2 | Build the Test-B loader for the Part 2 scripts, with tests on synthetic fixtures. | Tests pass; an independent review of the loader is recorded; Test-B still unread. |
-| 3 | Teammate review of D-019, then one Test-B release (P2-E): score once per treatment under the frozen batch plan, compute every policy, run the paired intervals and the non-inferiority test, measure cost. | A registered run, a RESULTS entry and a verification entry. |
+| 1 | Finish the rehearsal: download `rehearsal-01`, run `scripts/analyze_test_b.py --role eligible_validation` and `scripts/summarize_cascade_cost.py` on it. | All six records complete; the analysis accepts them; 127 rows escalated and 0 decisions differing from FP32, as in RES-020; a V entry records it. Any failure returns to the code and a new freeze. |
+| 2 | Report the review findings and the rehearsal to Yash, and get his go-ahead for the release under Amendment A1. | Yash's answer is recorded. |
+| 3 | Release (P2-E), once: stage the Test-B and Test-A identities, the summary and the official test source in a separate cluster directory, log that access in DATA_REGISTRY, submit launcher part `release`, then analyze and summarize. | A registered run, a RESULTS entry, a verification entry and the evidence archive. |
 | 4 | Report and slides (F). | Tables and wording follow REPORTING and D-019 item 9. |
 
 Not merged and not reviewed by a teammate: the branch needs a human review before any of

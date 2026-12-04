@@ -1,5 +1,58 @@
 # Correctness and validity evidence
 
+### V-067 - Automated reviews of the Test-B release path and the frozen analysis
+
+S-20261203-01, December 4. No GPU and no held-out file: the reviewers were told not to
+open any official test file, and worked from the code, synthetic fixtures and text-free
+development records. Reviewed commits `2a05dbe`, `f681075` and `9e4c4d8`; fixes in
+`f681075`, `9e4c4d8` and `57c3c47`. All of this happened before the freeze record was
+written (D-019, Amendment A1).
+
+- **First review, release path.** One blocking defect: an empty `--rehearsal-role`
+  value would have run the real Test-B release. Fixed with an explicit
+  `--release-test-b` flag that excludes the rehearsal flag. Other findings, all fixed:
+  the freeze attested itself, the benchmark package and the launcher were not frozen,
+  the TF32 cascade was not a frozen choice, the analysis was not bound to the freeze
+  and replayed decisions instead of using the executed ones.
+- **Second review, analysis and record format.** No blocking or major finding. The
+  reviewer drove the real `run()` with fake models for all six measurements and
+  compared every key the analysis reads with what the run writes. It reproduced the
+  Part 1 bootstrap exactly (largest absolute difference 0 on 3,000 rows in 1,669
+  groups). On real development records its local recomputation selects exactly the
+  rows the cluster escalated: 127 and 2,338 for the gate, 132 and 2,449 for the band.
+  Four minor findings, fixed: escalation-pass disagreements are now recounted and
+  shown; a zero-difference result is reported with what the sample size supports; the
+  cost table says which ratios compare two processes; a secondary record that cannot
+  be produced no longer blocks the confirmatory result.
+- **Third review, access, freeze integrity and operation.** Four major findings, all
+  fixed before the freeze. (1) The escalation check would have stopped a Test-B run
+  after scoring and before the per-row scores were saved, and an unchanged rerun would
+  have stopped the same way. Scores are now saved before any check, and a frozen run
+  records a failed check and continues. (2) An empty recovery list would have run the
+  whole release again. A malformed list is refused, and a full release leaves a marker
+  that refuses a second one. (3) The time limit left two to three minutes of slack,
+  because official-test rows average 161.7 tokens against about 125 in development. It
+  is now the partition's maximum of 60 minutes against about 43 expected. (4) The
+  tests of the release flag passed with the guard deleted, because another check
+  refused first. Eight minor findings, fixed: TF32 environment overrides, software
+  versions and launcher identity are checked before data is opened; bytecode is read
+  only from a new directory; the pin is data, not an importable module; the launcher
+  checks that it runs under Slurm.
+- **Tests after the fixes.** Every refusal is tested with all other checks passing and
+  its message asserted. A whole frozen run is driven with fake models, as a release
+  and as a rehearsal. The launcher runs under a stub interpreter. A mutation check
+  deleted 37 guards one at a time from the release script and the loader; the tests
+  fail for every one. 303 unit tests pass.
+- **Own checks.** The frozen analysis run on real validation records from RES-020
+  reproduces the recorded counts (127 rows escalated, 0 decisions differing from FP32,
+  no boundary difference between cluster and local arithmetic). The rewritten cost
+  summary reproduces the committed development table.
+
+Limits: automated reviewers, not human review; each round found defects the previous
+one missed, so absence of findings is not proof. The Test-B loader can be exercised only
+on synthetic fixtures before the release. Real GPU execution of the new code is first
+tested by the rehearsal (R-P2-D-20261204-03).
+
 ### V-066 - Integrated cost measurement: replay, row-level checks and stability
 
 S-20261203-01, December 4. R-P2-A-20261204-02, node d3233, one A100.

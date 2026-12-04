@@ -570,3 +570,29 @@ Check: V-066.
 **Compute used by this session through December 4, 01:53.** A100 time on node d3233:
 4h39m53s across 20 completed jobs. CPU-only time on node d3204: 7m42s on 8 CPUs.
 Scheduler accounting: [slurm-accounting.txt](evidence/part2-20261203/slurm-accounting.txt).
+
+## R-P2-D-20261204-03 - Rehearsal of the frozen Part 2 configuration on validation rows
+
+**Phase and purpose.** P2-D, under D-019 and its Amendment A1. Verification, not a
+result: run the frozen configuration end to end on development rows before Test-B is
+read. It is the first real execution of the release path (freeze and pin checks,
+launcher identity, per-row executed scores, six measurements) and of the frozen
+analysis on real records. Completion: all six measurements complete, the frozen
+analysis accepts them, and the counts agree with the development measurement of
+RES-020 (127 of 1,000 rows escalated, 0 decisions differing from FP32).
+
+**Data role.** Eligible validation, 1,000 rows, guarded development loader. Test-B is
+not opened: the launcher's `rehearsal` part passes `--rehearsal-role
+eligible_validation`, and no held-out file is in the directories given to the job.
+
+**Conditions.** Freeze record `freeze-02.json` (SHA-256 `7e2d1ae3…63b5`), source commit
+`5f29e52`, node d3233 requested, one A100. Every setting comes from the freeze.
+
+**Executions.**
+
+| Job | What ran | Source commit | State |
+|---|---|---|---|
+| 12403866 | Launcher part `rehearsal`: cascade to strict FP32, cascade to FP32 with TF32, FP16, FP32 with TF32, INT8 and FP32 alone | `5f29e52` | Submitted December 4; pending when this entry was written |
+
+Explorer root: `/scratch/chavan.yas/precision-aware-inference/part2-frozen-20261204-02`
+(code export `code/`, output `rehearsal-01/`).
