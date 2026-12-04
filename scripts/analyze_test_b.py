@@ -24,6 +24,7 @@ configuration); the output says which it is.
 """
 import argparse
 import json
+import math
 from pathlib import Path
 import random
 import sys
@@ -161,13 +162,15 @@ def check_execution(name, final, routed, high, labels, recorded):
     """The analysed decisions must be the ones whose counts and metrics the run recorded."""
     q = headroom.quality(labels, final)
     differing = sum(a != b for a, b in zip(final, high))
+    mismatched = sum(1 for i in routed if final[i] != high[i])  # escalation pass and full pass decide differently
     if "routed" in recorded and recorded["routed"] != len(routed):
         raise ValueError(f"Recorded and analysed escalation counts differ for {name}")
     if recorded["decisions_differing_from_fp32"] != differing or abs(recorded["accuracy"] - q["accuracy"]) > 1e-12 \
-            or abs(recorded["macro_f1"] - q["macro_f1"]) > 1e-12:
+            or abs(recorded["macro_f1"] - q["macro_f1"]) > 1e-12 \
+            or recorded.get("escalated_decisions_differing_from_the_full_high_pass", 0) != mismatched:
         raise ValueError(f"Recorded and analysed decisions differ for {name}")
     return dict(rows_escalated=len(routed), decisions_differing_from_the_high_model=differing,
-                escalated_decisions_differing_from_the_full_high_pass=recorded.get("escalated_decisions_differing_from_the_full_high_pass", 0))
+                escalated_decisions_differing_from_the_full_high_pass=mismatched)
 
 
 def cascade_policies(folder, record, role, examples, s, gate):
@@ -207,7 +210,8 @@ def cascade_policies(folder, record, role, examples, s, gate):
                 checks=checks, center=center)
 
 
-def describe(labels, final, high, low=None, routed=None):
+def describe(labels, final, high, low=None, routed=None, own_high=None):
+    """One table row. `own_high` is the full high pass of the process that executed the escalations, for executed policies."""
     q = headroom.quality(labels, final)
     row = dict(accuracy=q["accuracy"], macro_f1=q["macro_f1"], injection_recall=q["injection_recall"], fpr=q["fpr"],
                predicted_positive=q["predicted_positive"], rows_escalated=None if routed is None else len(routed),
@@ -218,7 +222,27 @@ def describe(labels, final, high, low=None, routed=None):
         row.update(decisions_differing_from_int8=sum(a != b for a, b in zip(final, low)),
                    helpful_escalations=sum(1 for i in routed if low[i] != labels[i] and final[i] == labels[i]),
                    harmful_escalations=sum(1 for i in routed if low[i] == labels[i] and final[i] != labels[i]))
+    if own_high is not None:  # an escalated row whose escalation pass decided differently from the same process's full pass
+        row["escalated_rows_deciding_differently_from_the_full_pass"] = sum(1 for i in routed if final[i] != own_high[i])
     return row
+
+
+def zero_difference_supplement(labels, high, groups, level, margin, endpoint):
+    """What the sample size supports when no decision differs. Not part of the frozen rule.
+
+    With no differing decision the bootstrap interval is [0, 0] whatever the number of rows. The exact one-sided upper
+    bound on the share of exact-text groups whose decision differs is 1 - level**(1/groups). The worst case turns that
+    many of the high model's correct decisions into errors, split between the classes in the most harmful way.
+    """
+    q = headroom.quality(labels, high)
+    tn, fp, fn, tp = q["tn"], q["fp"], q["fn"], q["tp"]
+    bound = 1 - level ** (1 / groups)
+    decisions = math.ceil(bound * len(labels))
+    worst = min(metrics((tn - (decisions - missed), fp + decisions - missed, fn + missed, tp - missed))[endpoint]
+                for missed in range(decisions + 1) if missed <= tp and decisions - missed <= tn)
+    change = 100 * (worst - metrics((tn, fp, fn, tp))[endpoint])
+    return dict(exact_text_groups=groups, one_sided_level=level, upper_bound_on_the_share_of_groups_differing=bound,
+                decisions_at_that_share=decisions, worst_case_change_pp=change, worst_case_inside_the_margin=change > -margin)
 
 
 def analyze(args):
@@ -240,8 +264,8 @@ def analyze(args):
     policies = {"always_fp32": high, "always_int8": low, "gated_learned": main["gated"], "gated_confidence_band": main["banded"],
                 "gated_confidence_matched": combine(matched), "oracle_agreement": combine(oracle)}
     table = {"always_fp32": describe(labels, high, high), "always_int8": describe(labels, low, high),
-             "gated_learned": describe(labels, main["gated"], high, low, main["routed"]),
-             "gated_confidence_band": describe(labels, main["banded"], high, low, main["band_routed"]),
+             "gated_learned": describe(labels, main["gated"], high, low, main["routed"], high),
+             "gated_confidence_band": describe(labels, main["banded"], high, low, main["band_routed"], high),
              "gated_confidence_matched": describe(labels, policies["gated_confidence_matched"], high, low, matched),
              "oracle_agreement": describe(labels, policies["oracle_agreement"], high, low, oracle)}
     table["always_fp32"]["roc_auc"] = roc_auc(labels, [p["fp32_score"] for p in main["scored"]])
@@ -274,12 +298,16 @@ def analyze(args):
         execution["fp32_tf32"] = tf["checks"]
         policies["always_fp32_tf32_in_cascade"], policies["gated_learned_tf32"] = tf["high"], tf["gated"]
         secondary = {"always_fp32_tf32_in_cascade": describe(labels, tf["high"], high),
-                     "gated_learned_tf32": describe(labels, tf["gated"], high, tf["low"], tf["routed"])}
+                     "gated_learned_tf32": describe(labels, tf["gated"], high, tf["low"], tf["routed"], tf["high"])}
         secondary["gated_learned_tf32"]["decisions_differing_from_fp32_with_tf32"] = sum(a != b for a, b in zip(tf["gated"], tf["high"]))
         comparisons += [("gated_learned_tf32", "always_fp32_tf32_in_cascade"), ("gated_learned_tf32", "always_fp32"),
                         ("always_fp32_tf32_in_cascade", "always_fp32")]
-    if held_out and (set(singles) != {"always_fp16", "always_fp32_tf32"} or secondary is None):
-        raise ValueError("The held-out analysis needs the FP16 and FP32-with-TF32 single records and the TF32 cascade record")
+    missing = [name for name, present in (("the FP16 single record", "always_fp16" in singles),
+                                          ("the FP32-with-TF32 single record", "always_fp32_tf32" in singles),
+                                          ("the TF32 cascade record", secondary is not None)) if not present]
+    if held_out and missing and not getattr(args, "allow_missing_secondary", False):
+        raise ValueError("The held-out analysis needs the FP16 and FP32-with-TF32 single records and the TF32 cascade record; "
+                         "--allow-missing-secondary reports without them and stamps the output incomplete")
     boot = s["analysis"]["bootstrap"]
     intervals = paired_intervals(examples, policies, comparisons, boot["replicates"], boot["seed"], boot["confidence"])
     randoms = []
@@ -302,7 +330,9 @@ def analyze(args):
         else "non-inferiority at %.2f points not shown" % margin,
         decisions_differing_from_fp32=table["gated_learned"]["decisions_differing_from_fp32"],
         near_the_boundary=abs(confirmatory["lower_pp"] + margin) < 0.005,
-        rule_of_three_upper_bound_on_the_disagreement_rate=3 / n if table["gated_learned"]["decisions_differing_from_fp32"] == 0 else None)
+        zero_difference_supplement=zero_difference_supplement(labels, high, sum(intervals["groups_per_class"]),
+                                                              (1 - boot["confidence"]) / 2, margin, primary)
+        if table["gated_learned"]["decisions_differing_from_fp32"] == 0 else None)
     return dict(
         schema_version=1, purpose="part2_frozen_evaluation_analysis", role=role, held_out=held_out, freeze_sha256=freeze_sha,
         decision=freeze["decision"], frozen_script_sha256=freeze["script_sha256"], gate_file_sha256=freeze["gate_file_sha256"],
@@ -314,7 +344,7 @@ def analyze(args):
             executed=["always_fp32", "always_int8", "gated_learned", "gated_confidence_band", "always_fp16", "always_fp32_tf32",
                       "gated_learned_tf32", "always_fp32_tf32_in_cascade"],
             rebuilt_from_saved_scores=["gated_confidence_matched", "oracle_agreement", "random routing"]),
-        policies=table, secondary_tf32_cascade=secondary,
+        policies=table, secondary_tf32_cascade=secondary, missing_secondary_records=missing,
         random_routing_at_matched_coverage=dict(seeds=len(randoms), rows_escalated=len(main["routed"]), macro_f1=spread("macro_f1"),
                                                 accuracy=spread("accuracy"), decisions_differing_from_fp32=spread("differing")),
         intervals=intervals, primary_endpoint=primary, secondary_endpoint=s["analysis"]["secondary_endpoint"],
@@ -327,6 +357,7 @@ def analyze(args):
                  "The TF32 cascade rows are secondary: their reference is FP32 with TF32 enabled, not the frozen high model."])
 
 
+ENDPOINTS = {"macro_f1": "macro-F1", "accuracy": "accuracy"}
 LABELS = {"always_fp32": "Always-FP32 (strict)", "always_int8": "Always-INT8, outlier path off", "always_fp16": "Always-FP16",
           "always_fp32_tf32": "Always-FP32 with TF32", "gated_learned": "Gated, learned gate",
           "gated_confidence_matched": "Gated, confidence routing at the same coverage (baseline)",
@@ -345,15 +376,19 @@ def markdown(result):
                result["gate"]["rows_escalated"], 100 * result["gate"]["route_rate"],
                gate["escalated_decisions_differing_from_the_full_high_pass"]), "",
            "| Policy | Rows escalated | Accuracy | Macro-F1 | Injection recall | FPR | ROC-AUC | Decisions differing from FP32 "
-           "| FP32 right / policy right | Helpful / harmful escalations |",
-           "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+           "| Of those: FP32 right / policy right | Helpful / harmful escalations | Escalated rows deciding differently from the full FP32 pass |",
+           "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    if result["missing_secondary_records"]:
+        out[2:2] = ["**INCOMPLETE: not supplied: %s. The confirmatory test does not use them; the rows and comparisons that depend "
+                    "on them are absent.**" % ", ".join(result["missing_secondary_records"]), ""]
 
     def line(name, row):
-        return "| %s | %s | %.4f | %.4f | %.4f | %.4f | %s | %d | %d / %d | %s |" % (
+        return "| %s | %s | %.4f | %.4f | %.4f | %.4f | %s | %d | %d / %d | %s | %s |" % (
             LABELS.get(name, name), "" if row["rows_escalated"] is None else "%d" % row["rows_escalated"], row["accuracy"], row["macro_f1"],
             row["injection_recall"], row["fpr"], "%.4f" % row["roc_auc"] if "roc_auc" in row else "", row["decisions_differing_from_fp32"],
             row["fp32_right_policy_wrong"], row["policy_right_fp32_wrong"],
-            "%d / %d" % (row["helpful_escalations"], row["harmful_escalations"]) if "helpful_escalations" in row else "")
+            "%d / %d" % (row["helpful_escalations"], row["harmful_escalations"]) if "helpful_escalations" in row else "",
+            row.get("escalated_rows_deciding_differently_from_the_full_pass", ""))
 
     out += [line(name, row) for name, row in result["policies"].items()]
     out += ["", "ROC-AUC is given for single-model policies only; a gated policy has no single score. Confidence routing at the same "
@@ -366,18 +401,24 @@ def markdown(result):
     c = result["confirmatory_test"]
     out += ["", "## Confirmatory test", "",
             "Primary endpoint: %s. Rule: the lower end of the two-sided %d%% interval of (gated minus always-FP32) is above -%.2f points." % (
-                result["primary_endpoint"].replace("_", "-"), round(100 * result["intervals"]["confidence"]), result["non_inferiority_margin_points"]), "",
+                ENDPOINTS[result["primary_endpoint"]], round(100 * result["intervals"]["confidence"]), result["non_inferiority_margin_points"]), "",
             "Gated minus always-FP32: %+.4f points, interval [%+.4f, %+.4f]; %d decisions differ (gated right on %d, FP32 right on %d). "
             "**Result: %s.**" % (c["estimate_pp"], c["lower_pp"], c["upper_pp"], c["decisions_differing"],
                                  c["candidate_right_reference_wrong"], c["reference_right_candidate_wrong"], c["verdict"])]
     if c["near_the_boundary"]:
         out.append("The lower end is within 0.005 points of the margin: the verdict sits at the boundary.")
-    if c["rule_of_three_upper_bound_on_the_disagreement_rate"] is not None:
-        out.append("No decision differs, so the interval is degenerate. With %d rows, the true rate of differing decisions is below "
-                   "%.4f%% at 95%% confidence (rule of three)." % (result["rows"], 100 * c["rule_of_three_upper_bound_on_the_disagreement_rate"]))
+    z = c["zero_difference_supplement"]
+    if z is not None:
+        out += ["", "No decision differs, so the bootstrap interval is [0, 0] and the frozen rule gives this verdict at any sample size. "
+                "Supplement, not part of the frozen rule: with %d exact-text groups and none differing, the share of groups whose decision "
+                "differs is below %.4f%% at one-sided %.1f%% confidence. If that many decisions (%d) all differed in the most harmful way, "
+                "%s would fall by %.4f points, which is %s the %.2f-point margin." % (
+                    z["exact_text_groups"], 100 * z["upper_bound_on_the_share_of_groups_differing"], 100 * (1 - z["one_sided_level"]),
+                    z["decisions_at_that_share"], ENDPOINTS[result["primary_endpoint"]], -z["worst_case_change_pp"],
+                    "inside" if z["worst_case_inside_the_margin"] else "OUTSIDE", result["non_inferiority_margin_points"])]
     out += ["", "## The same rule applied descriptively (not confirmatory)", "",
-            "| Policy | Difference from always-FP32, %s | Lower end above -%.2f |" % (result["primary_endpoint"].replace("_", "-"),
-                                                                                 result["non_inferiority_margin_points"]), "|---|---:|---|"]
+            "| Policy | Difference from always-FP32, %s (points) | Lower end above -%.2f |" % (ENDPOINTS[result["primary_endpoint"]],
+                                                                                          result["non_inferiority_margin_points"]), "|---|---:|---|"]
     for name, item in result["same_rule_applied_descriptively"].items():
         out.append("| %s | %+.4f [%+.4f, %+.4f] | %s |" % (LABELS.get(name, name), item["estimate_pp"], item["lower_pp"], item["upper_pp"],
                                                          "yes" if item["lower_end_above_minus_margin"] else "no"))
@@ -397,12 +438,17 @@ def markdown(result):
                 "includes" if versus["macro_f1"]["includes_zero"] else "excludes")]
     if result["secondary_tf32_cascade"]:
         out += ["", "## Secondary: escalating to FP32 with TF32 enabled", "",
-                "| Policy | Rows escalated | Accuracy | Macro-F1 | Decisions differing from strict FP32 | Decisions differing from FP32 with TF32 |",
-                "|---|---:|---:|---:|---:|---:|"]
+                "| Policy | Rows escalated | Accuracy | Macro-F1 | Decisions differing from strict FP32 | Decisions differing from FP32 with TF32 "
+                "| Of those: escalated rows deciding differently from the full pass |",
+                "|---|---:|---:|---:|---:|---:|---:|"]
         for name, row in result["secondary_tf32_cascade"].items():
-            out.append("| %s | %s | %.4f | %.4f | %d | %s |" % (
+            out.append("| %s | %s | %.4f | %.4f | %d | %s | %s |" % (
                 LABELS.get(name, name), "" if row["rows_escalated"] is None else "%d" % row["rows_escalated"], row["accuracy"], row["macro_f1"],
-                row["decisions_differing_from_fp32"], row.get("decisions_differing_from_fp32_with_tf32", 0)))
+                row["decisions_differing_from_fp32"], row.get("decisions_differing_from_fp32_with_tf32", 0),
+                row.get("escalated_rows_deciding_differently_from_the_full_pass", "")))
+        out += ["", "With TF32 enabled a row's score depends on the batch it is scored in. An escalated row can therefore decide differently "
+                "in its escalation pass and in the full pass of the same process. Such rows are counted in the last column; they are rows "
+                "the gate did escalate, not rows it missed."]
     out += ["", "## How to read this", ""] + ["- " + text for text in result["reading"] + result["intervals"]["limitations"]]
     return "\n".join(out) + "\n"
 
@@ -414,6 +460,8 @@ def main(argv=None):
     parser.add_argument("--cascade-tf32", type=Path, help="frozen cascade record escalating to FP32 with TF32")
     parser.add_argument("--single", type=Path, nargs="*", default=[], help="frozen single-model records")
     parser.add_argument("--role", default=heldout.ROLE, help="test_b, or the development role of a rehearsal")
+    parser.add_argument("--allow-missing-secondary", action="store_true",
+                        help="held-out analysis only: report without a secondary record that could not be produced; the output is stamped incomplete")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     result = analyze(args)

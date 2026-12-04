@@ -275,9 +275,9 @@ class FrozenAnalysisTests(unittest.TestCase):
                     fp16=write_single(root / "fp16", role, self.data, self.freeze, self.freeze_sha, "fp16", shift=0.02),
                     with_tf32=write_single(root / "with-tf32", role, self.data, self.freeze, self.freeze_sha, "fp32-tf32", shift=-0.01))
 
-    def analyze(self, role, cascade, tf32=None, single=()):
+    def analyze(self, role, cascade, tf32=None, single=(), **options):
         return analyze_test_b.analyze(argparse.Namespace(freeze=self.freeze_path, cascade=cascade, cascade_tf32=tf32, single=list(single),
-                                                         role=role, output=None))
+                                                         role=role, output=None, **options))
 
     def test_a_rehearsal_is_analysed_from_the_executed_decisions(self):
         r = self.records("eligible_validation")
@@ -301,6 +301,9 @@ class FrozenAnalysisTests(unittest.TestCase):
         self.assertEqual(test["verdict"].endswith("not shown"), not test["lower_end_above_minus_margin"])
         self.assertEqual(result["intervals"]["replicates"], S["analysis"]["bootstrap"]["replicates"])
         self.assertFalse(result["held_out"])
+        self.assertEqual(result["missing_secondary_records"], [])
+        self.assertEqual(row["escalated_rows_deciding_differently_from_the_full_pass"], 0)
+        self.assertNotIn("escalated_rows_deciding_differently_from_the_full_pass", result["policies"]["gated_confidence_matched"])
         self.assertEqual(result["policies"]["oracle_agreement"]["decisions_differing_from_fp32"], 0)
         self.assertEqual(result["secondary_tf32_cascade"]["gated_learned_tf32"]["rows_escalated"], len(routed))
         text = analyze_test_b.markdown(result)
@@ -320,6 +323,27 @@ class FrozenAnalysisTests(unittest.TestCase):
                          plain["policies"]["gated_learned"]["decisions_differing_from_fp32"] + 1)
         check = result["execution_checks"]["strict_fp32"]["gated_learned"]
         self.assertEqual(check["escalated_decisions_differing_from_the_full_high_pass"], 1)
+        self.assertEqual(result["policies"]["gated_learned"]["escalated_rows_deciding_differently_from_the_full_pass"], 1)
+        # The count is recomputed from the executed scores, so a record that states another count is refused.
+        record = json.loads((folder / "cost.json").read_bytes())
+        for trial in record["roles"]["eligible_validation"]["trials"]:
+            trial["bands"][GATE_KEY]["escalated_decisions_differing_from_the_full_high_pass"] = 0
+        (folder / "cost.json").write_text(json.dumps(record), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            self.analyze("eligible_validation", folder)
+
+    def test_the_tf32_cascade_separates_gate_misses_from_batch_dependence(self):
+        examples, low_margins, fp32_scores = self.data
+        row = routing(examples, low_margins)[GATE_KEY][0]
+        flipped = FROZEN / 2 if fp32_scores[row] >= FROZEN else (1 + FROZEN) / 2
+        r = self.records("eligible_validation")
+        tf32 = write_cascade(self.root / "tf32-flip", "eligible_validation", self.data, self.freeze, self.freeze_sha, tf32=True,
+                             escalation={row: flipped})
+        result = self.analyze("eligible_validation", r["cascade"], tf32)
+        secondary = result["secondary_tf32_cascade"]["gated_learned_tf32"]
+        self.assertEqual(secondary["escalated_rows_deciding_differently_from_the_full_pass"], 1)
+        self.assertGreaterEqual(secondary["decisions_differing_from_fp32_with_tf32"], 1)
+        self.assertIn("not rows it missed", analyze_test_b.markdown(result))
 
     def test_records_that_are_not_the_frozen_runs_are_refused(self):
         r = self.records("eligible_validation")
@@ -406,13 +430,54 @@ class FrozenAnalysisTests(unittest.TestCase):
             self.analyze(heldout.ROLE, r["cascade"], None, [r["fp16"], r["with_tf32"]])
         with self.assertRaises(ValueError):  # a held-out record is not a rehearsal
             self.analyze("eligible_validation", r["cascade"])
+        # A secondary record that could not be produced does not block the confirmatory result, but the output says so.
+        partial = self.analyze(heldout.ROLE, r["cascade"], None, [r["fp16"]], allow_missing_secondary=True)
+        self.assertEqual(partial["missing_secondary_records"], ["the FP32-with-TF32 single record", "the TF32 cascade record"])
+        self.assertIn("**INCOMPLETE: not supplied: the FP32-with-TF32 single record, the TF32 cascade record.", analyze_test_b.markdown(partial))
         result = self.analyze(heldout.ROLE, r["cascade"], r["tf32"], [r["fp16"], r["with_tf32"]])
         self.assertTrue(result["held_out"])
+        self.assertEqual(result["missing_secondary_records"], [])
+        self.assertEqual(partial["confirmatory_test"], result["confirmatory_test"])  # the test does not depend on the secondary records
         text = analyze_test_b.markdown(result)
         self.assertIn("Test-B, held out", text)
         self.assertNotIn("REHEARSAL", text)
         self.assertEqual(set(result["policies"]), {"always_fp32", "always_int8", "gated_learned", "gated_confidence_band",
                                                    "gated_confidence_matched", "oracle_agreement", "always_fp16", "always_fp32_tf32"})
+
+    def test_what_zero_differing_decisions_support_depends_on_the_sample_size(self):
+        level, margin = 0.025, S["analysis"]["non_inferiority_margin_points"]
+        # The class counts and exact-text groups the population summary publishes for a held-out split of this dataset.
+        labels = [0] * 8515 + [1] * 3243
+        high = [0] * 8000 + [1] * 515 + [1] * 2600 + [0] * 643  # an always-high model with errors in both classes
+        z = analyze_test_b.zero_difference_supplement(labels, high, 11702, level, margin, "macro_f1")
+        self.assertAlmostEqual(z["upper_bound_on_the_share_of_groups_differing"], -math.log(level) / 11702, delta=1e-7)
+        self.assertEqual(z["decisions_at_that_share"], 4)
+        self.assertTrue(-margin < z["worst_case_change_pp"] < 0 and z["worst_case_inside_the_margin"])
+        # Brute force: the worst of every way to turn four correct decisions into errors.
+        base = analyze_test_b.metrics((8000, 515, 643, 2600))["macro_f1"]
+        brute = min(analyze_test_b.metrics((8000 - (4 - j), 515 + 4 - j, 643 + j, 2600 - j))["macro_f1"] for j in range(5))
+        self.assertAlmostEqual(z["worst_case_change_pp"], 100 * (brute - base), places=12)
+        # A thousand rows cannot support a 0.10-point margin by showing zero differences.
+        small = analyze_test_b.zero_difference_supplement([0, 1] * 500, [0, 1] * 450 + [1, 0] * 50, 1000, level, margin, "macro_f1")
+        self.assertEqual(small["decisions_at_that_share"], 4)
+        self.assertFalse(small["worst_case_inside_the_margin"])
+        # A class with fewer correct decisions than the bound still gives a worst case.
+        tiny = analyze_test_b.zero_difference_supplement([0, 0, 0, 0, 1, 1], [0, 0, 0, 0, 1, 1], 6, level, margin, "macro_f1")
+        self.assertLess(tiny["worst_case_change_pp"], 0)
+
+    def test_zero_differences_are_reported_with_the_supplement(self):
+        examples, low_margins, fp32_scores = self.data
+        # A low model that already decides as the high model does: the gated policy cannot differ from it.
+        center, high_center = headroom.logit(LOW), headroom.logit(FROZEN)
+        agreeing = [center + (headroom.logit(v) - high_center) for v in fp32_scores]
+        self.data = (examples, agreeing, fp32_scores)
+        result = self.analyze("eligible_validation", self.records("eligible_validation", name="agree")["cascade"])
+        test = result["confirmatory_test"]
+        self.assertEqual((test["decisions_differing"], test["lower_pp"], test["upper_pp"]), (0, 0.0, 0.0))
+        self.assertIsNotNone(test["zero_difference_supplement"])
+        text = analyze_test_b.markdown(result)
+        self.assertIn("Supplement, not part of the frozen rule", text)
+        self.assertIn("OUTSIDE" if not test["zero_difference_supplement"]["worst_case_inside_the_margin"] else "inside", text)
 
     def test_the_analysis_needs_the_pinned_freeze(self):
         r = self.records("eligible_validation")
@@ -430,6 +495,7 @@ class FrozenAnalysisTests(unittest.TestCase):
         self.assertAlmostEqual(rows[GATE_KEY]["time_relative_to_fp32"], 4.0 / 10.0)  # median cascade time over median always-high time
         self.assertAlmostEqual(rows["single:fp16"]["time_relative_to_fp32"], 2.5 / 10.0)
         self.assertAlmostEqual(rows[GATE_KEY]["time_relative_to_fp16"], 4.0 / 2.5)
+        self.assertIn("divides by the median of FP16's own process", summarize_cascade_cost.markdown(result))
         released = self.records(heldout.ROLE, name="release")
         text = summarize_cascade_cost.markdown(summarize_cascade_cost.summarize(released["cascade"], [released["fp16"]]))
         self.assertIn("Test-B, held out", text)

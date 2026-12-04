@@ -184,7 +184,10 @@ def markdown(result):
            "A time is the median over trials of the summed synchronized forward time; a gated time includes the low pass, the gate "
            "itself and the escalation pass. A relative time is that median divided by the always-high median of the cascade process; "
            "the range is the lowest and highest per-trial ratio. A row marked \"own process\" was timed alone in a separate process, "
-           "so its ratio compares two processes.", "",
+           "so its ratio compares two processes. For every row, \"Time vs FP16\" divides by the median of FP16's own process, and so "
+           "does \"Time vs FP32 with TF32\" unless the cascade's own high model runs with TF32. The peak memory of the two always-rows "
+           "of the cascade process is that model's peak in its own process, where it is alone on the GPU. \"n/a\" means the record "
+           "needed for that cell was not supplied.", "",
            "Allocated GPU memory after loading: low model alone %.0f MiB, both models %.0f MiB." % (
                result["memory_after_loading_low_bytes"] / 2 ** 20, result["memory_after_loading_both_bytes"] / 2 ** 20), ""]
     ratio = lambda v: "n/a" if v is None else "%.2f" % v
@@ -192,15 +195,18 @@ def markdown(result):
     for role, block in result["roles"].items():
         out += ["## %s (%d rows)" % (role, block["rows"]), "",
                 "| Policy | Route rate | Forward time (s) | Time vs always-%s | Per-trial range | Wall time vs always-%s | Time vs FP32 with TF32 "
-                "| Time vs FP16 | Accuracy | Macro-F1 | Decisions differing from always-%s, by trial | Peak allocated (MiB) |" % (
+                "| Time vs FP16 | Accuracy | Macro-F1 | Decisions differing from always-%s, by trial "
+                "| Of those: escalated rows deciding differently from the full pass, by trial | Peak allocated (MiB) |" % (
                     result["high_name"], result["high_name"], result["high_name"]),
-                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
         for row in block["policies"]:
-            out.append("| %s | %s | %.2f | %.2f | %s | %s | %s | %s | %.4f | %.4f | %s | %s |" % (
+            mismatched = row.get("escalated_decisions_differing_from_the_full_high_pass")
+            out.append("| %s | %s | %.2f | %.2f | %s | %s | %s | %s | %.4f | %.4f | %s | %s | %s |" % (
                 row["policy"], "n/a" if row["route_rate"] is None else "%.1f%%" % (100 * row["route_rate"]), row["forward_seconds"],
                 row["time_relative_to_fp32"], spread(row.get("time_relative_to_fp32_range")), ratio(row.get("wall_time_relative_to_fp32")),
                 ratio(row["time_relative_to_fp32_tf32"]), ratio(row["time_relative_to_fp16"]),
                 row["accuracy"], row["macro_f1"], ", ".join(str(v) for v in row["decisions_differing_from_fp32"]),
+                "" if mismatched is None else ", ".join("n/a" if v is None else str(v) for v in mismatched),
                 "n/a" if row["peak_allocated_bytes"] is None else "%.0f" % (row["peak_allocated_bytes"] / 2 ** 20)))
         if block["consistency_checks"]:
             out += ["", "Consistency checks (no escalation equals always-INT8; full escalation equals always-FP32): %s." % (
