@@ -48,6 +48,17 @@ written (D-019, Amendment A1).
   no boundary difference between cluster and local arithmetic). The rewritten cost
   summary reproduces the committed development table.
 
+- **Fourth review, of those fixes** (commits `9e4c4d8` to `5f29e52`, after the freeze
+  record was written). All twelve fixes confirmed, with its own mutation run of 27
+  deleted guards. Seven minor findings, none unsafe for Test-B and none fixed in code,
+  because each fix would change a frozen file: the marker is written before steps that
+  can still fail harmlessly; the launcher identity is an environment variable; three
+  deterministic refusals come after tokenization; a foreign package named `scripts` on
+  `PYTHONPATH` would replace the frozen modules; a failed marker write reads as "already
+  started"; the cost table does not show a recorded failed check; two sentences of
+  Amendment A1 were inexact (corrected). Each is handled by the submission checklist in
+  the release's register entry.
+
 Limits: automated reviewers, not human review; each round found defects the previous
 one missed, so absence of findings is not proof. The Test-B loader can be exercised only
 on synthetic fixtures before the release. Real GPU execution of the new code is first

@@ -578,8 +578,9 @@ result: run the frozen configuration end to end on development rows before Test-
 read. It is the first real execution of the release path (freeze and pin checks,
 launcher identity, per-row executed scores, six measurements) and of the frozen
 analysis on real records. Completion: all six measurements complete, the frozen
-analysis accepts them, and the counts agree with the development measurement of
-RES-020 (127 of 1,000 rows escalated, 0 decisions differing from FP32).
+analysis accepts them, the counts agree with the development measurement of RES-020
+(127 of 1,000 rows escalated, 0 decisions differing from FP32), the escalation checks
+pass in both cascade records, and the job's recorded `PYTHONPATH` is empty.
 
 **Data role.** Eligible validation, 1,000 rows, guarded development loader. Test-B is
 not opened: the launcher's `rehearsal` part passes `--rehearsal-role

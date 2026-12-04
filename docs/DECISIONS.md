@@ -481,19 +481,27 @@ covered the settings; the code described here has had automated review only.
   opened the run checks, in order: the freeze and its pin;
   `CUBLAS_WORKSPACE_CONFIG=:4096:8`; that no environment variable overrides TF32; that
   the script Slurm is executing is the frozen launcher; the model assets and
-  checkpoint; the Part 1 software versions; and that the GPU is an A100 80GB. It also
-  requires explicit position ids. The loader measures that no Test-A identity is among
-  the rows it returns. The launcher reads bytecode only from a new, empty directory.
-- *A frozen run does not stop on its own consistency check.* During development the
-  cascade stopped when an escalated row's score differed from the same trial's full
-  FP32 pass by more than 0.001 logits (or, with TF32, in more than 0.5% of escalated
-  rows). The review showed that on Test-B this would stop the run after the population
-  had been scored, before the per-row scores were saved, and that an unchanged rerun
-  would stop the same way. A frozen run now saves the per-row scores of the first trial
-  before it checks anything, records a failed check and continues. The analysis works
-  from the executed scores, counts the affected rows and prints a warning. Outside a
-  freeze the stop is kept, with the scores already saved. Development headroom: the
-  largest difference seen was 0.000045 logits (V-066).
+  checkpoint; the Part 1 software versions; and that the GPU is an A100 80GB. The
+  loader measures that no Test-A identity is among the rows it returns. The launcher
+  reads bytecode only from a new, empty directory. Three further refusals come after
+  the rows are read and tokenized but before any model scores them: explicit position
+  ids, the count of 196 quantized layers, and agreement of the gate file with the
+  freeze. They depend only on the code, the assets and the environment, so a release
+  from the same code export and environment as a completed rehearsal passes them.
+- *On Test-B a frozen run does not stop on a check of its own scores.* During
+  development the cascade stopped when an escalated row's margin differed from the same
+  trial's full FP32 pass by more than 0.001 logits (strict FP32 only), or when
+  escalated decisions differed in more than the larger of 2 rows and 0.5% of the
+  escalated rows (both cascades). The review showed that on Test-B this would stop the
+  run after the population had been scored, before the per-row scores were saved, and
+  that an unchanged rerun would stop the same way. A frozen run now saves the per-row
+  scores of the first trial before it checks anything, records a failed check and
+  continues. The analysis works from the executed scores, counts the affected rows and
+  prints a warning; the cost table does not, so the warning is repeated beside it when
+  results are written. Outside a freeze the stop is kept, with the scores already
+  saved. A rehearsal on validation rows still stops if escalating nothing or everything
+  does not reproduce the single models; Test-B has no such check. Development headroom:
+  the largest margin difference seen was 0.000045 logits (V-066).
 - *Quality analysis (item 7).* The learned gate and the confidence band are analysed
   from the decisions the run executed: an escalated row takes the score its escalation
   pass returned, and the result must reproduce the counts and metrics the run recorded.
@@ -520,7 +528,13 @@ covered the settings; the code described here has had automated review only.
   measurement list, which requires that marker and refuses an empty or malformed list;
   its partial output is kept and, where it holds scores, compared with the rerun. A
   measurement with a complete record is never rerun; that last rule is procedural and
-  rests on the run register. If a secondary record cannot be produced, the analysis
+  rests on the run register, as does the rule that a release record counts only if it
+  sits in a launcher output directory beside the launcher's own files: the launcher
+  identity reaches the run as an environment variable, which shows an honest operator
+  used the frozen launcher and cannot prove it. The marker is written before the
+  output directory is made, so a submission that fails before any measurement starts
+  still leaves it; the first release is then the measurement list naming all six. If a
+  secondary record cannot be produced, the analysis
   runs without it only with `--allow-missing-secondary` and stamps the output
   incomplete; the confirmatory test uses the strict cascade alone. The job's time limit
   is 60 minutes, the most the `sharing` partition allows. Rows of the official test
