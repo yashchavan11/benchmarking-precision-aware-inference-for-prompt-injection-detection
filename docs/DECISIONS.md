@@ -27,6 +27,7 @@ experimental validation.
 | D-016 | Part 2 scenario, pair and baselines: batched INT8-first cascade against strict FP32 | Yash's decision on December 3, with team agreement as he reported it: bulk batched scoring, INT8 first and FP32 on escalation, always-FP32 as the cost and quality reference, always-INT8 and always-FP16 reported beside it; the Part 1 cuBLAS and TF32 settings are kept. | Detailed record below; Q-017. The endpoint, margin, gate and freeze are still to be recorded before Test-B. |
 | D-017 | Part 2 low model: INT8 with the LLM.int8 outlier path off | Yash's decision on December 4: the cascade's first stage is the Part 1 INT8 quantization with the outlier threshold set to 0. It is a different INT8 treatment from Part 1's and is labeled as such. | Detailed record below; RES-010, RES-018, RES-019. |
 | D-018 | Part 2 gate: the learned agreement gate on score and length features | Yash's decision on December 4: the cascade's routing rule is the iteration-1 learned gate; the hidden-state gate is not pursued; the confidence band is reported as a baseline. | Detailed record below; RES-019. |
+| D-019 | Part 2 freeze for the single Test-B evaluation (draft: two items await Yash, and a teammate review is required) | Gate threshold: the zero-differences setting. Confidence routing stays as a baseline row. The record below lists every frozen setting; it is not in force until its open items are confirmed and it has been reviewed. | Detailed record below; RES-018 to RES-020. |
 
 At adoption, D-006 proposed the sequential holdout design without a selected allocation.
 D-008 now records Yash's concrete choice and SPLIT-001 through SPLIT-004 retain checked review-ready
@@ -353,3 +354,110 @@ manifest; the cost statistic and trial count; and the review of the freeze (D-01
 Q-017).
 
 **Unchanged.** D-001 through D-017 and every Part 1 result.
+
+
+### D-019 — Part 2 freeze for the single Test-B evaluation (draft for review), December 4
+
+**Status.** Draft. Yash decided items 4 and 6 on December 4, 2026 (session
+S-20261203-01). Items marked OPEN await his confirmation. The freeze takes effect only
+when the open items are settled and a teammate has reviewed this record; until then
+Test-B is not tokenized, scored or displayed. Everything here was chosen on eligible
+training and validation data. Test-A selected nothing.
+
+**1. Scenario and hardware.** Bulk scoring of a fixed set of requests on one NVIDIA A100
+80GB, both models resident in one process, the Part 1 software environment (torch
+2.9.1+cu126, transformers 4.57.1, bitsandbytes 0.48.2), eager attention,
+`CUBLAS_WORKSPACE_CONFIG=:4096:8`, TF32 disabled.
+
+**2. Treatments.**
+
+| Role | Treatment |
+|---|---|
+| Low model | INT8: the Part 1 bitsandbytes 8-bit quantization of the 196 projection layers, with the LLM.int8 outlier threshold set to 0 after loading (D-017) |
+| High model | FP32, strict (TF32 disabled), as in Part 1 |
+| Reported single-model policies | Always-FP32 strict (reference), always-INT8 as above, always-FP16, always-FP32 with TF32 enabled |
+
+**3. Batching, which is part of the treatment** (RES-020). `plan_batches` of
+`scripts/score_batched.py`: rows ordered by token length and then by the SHA-256 of
+`0:<example id>`; a batch closes when the longest row times the row count would exceed
+16,384 tokens or 1,024 rows; left padding with token id 0, attention mask on the real
+tokens, position ids starting at 0 at each row's first real token; the score head reads
+the final position. The plan is computed over all Test-B rows at once and its SHA-256 is
+recorded before any model runs. Escalated rows are batched by the same rule.
+
+**4. Decision thresholds and the gate** (decided).
+
+- FP32, FP16 and FP32 with TF32: the frozen Part 1 threshold on the injection score,
+  0.011848179623484612.
+- INT8 low model: 0.02134847454726696, the label-free matched point from validation
+  (RES-018).
+- Gate: the learned agreement gate of D-018, file
+  `docs/evidence/part2-20261203/batched/gate-study-t0/gate.json`, SHA-256
+  `3d87eecb9e899b0ed6d9403c2963afc5b3c7afedc16c73f959ff1a4005cab808`, gate name
+  `learned_agreement`. A row is escalated when its gate score is at least
+  -3.3468152847846575, the out-of-fold threshold for zero decisions differing from FP32
+  (Yash, December 4). Development figures at this setting: 12.4% of training rows and
+  12.7% of validation rows escalated; 0 decisions differing from FP32 on both; 0.39 of
+  strict FP32's time on the training rows (RES-020). The realized Test-B route rate is an
+  outcome, not a setting.
+
+**5. Final decision rule.** A row that is escalated takes the FP32 decision; every other
+row keeps the INT8 decision.
+
+**6. Baselines for the gate** (decided: the confidence baseline stays).
+
+- Confidence routing at matched coverage: escalate the same number of rows as the
+  learned gate escalates on Test-B, taking those whose INT8 margin is nearest the INT8
+  operating threshold.
+- Confidence band of 1.5 logits, the development band of RES-020.
+- Random routing at matched coverage: 100 seeded draws (seeds 0 to 99), mean and range.
+- Oracle on agreement, as a nondeployable reference only.
+
+**7. Quality analysis.** OPEN: the primary endpoint and margin. Proposed: macro-F1 as the
+primary endpoint, as in Part 1, with accuracy as the named secondary; "matches FP32" is
+supported if the lower end of the two-sided 95% interval of (gated minus always-FP32) is
+above -0.10 points. The margin is under a third of the development gap between
+always-INT8 and FP32 (0.38 points), so always-INT8 is expected to fail it. Interval
+procedure: the Part 1 paired, class-stratified, exact-text-cluster bootstrap with 2,000
+draws and seed 20261205. Reported for every policy against always-FP32 and for the gated
+policy against always-INT8: the paired difference with its interval, the count of
+decisions that differ, helpful and harmful escalations, accuracy, macro-F1, injection
+recall, FPR and ROC-AUC. An interval that spans zero is reported as spanning zero. The
+comparison of the gated policy with always-INT8 is expected to be about 0.3 to 0.4
+points and may not be resolved by Test-B's 11,758 rows; that will be said, not hidden.
+
+**8. Cost analysis.** `scripts/measure_cascade_cost.py` on the Test-B rows: four trials
+in balanced order; the statistic is the median of the summed synchronized forward time,
+gate included, relative to always-FP32 in the same process; wall time, peak allocated
+memory and every trial are reported. Always-FP16, always-FP32 with TF32 and always-INT8
+alone are timed in their own processes on the same batches. A second cascade run
+escalates to FP32 with TF32 enabled, for the comparison with always-FP32 with TF32.
+Batch-one and 4,096-token development results (RES-020) are shown beside the Test-B
+figures so the regime where the cascade loses is visible.
+
+**9. What may be claimed.** Statements are scoped to this GPU, library version,
+checkpoint and bulk-batched workload. Every cost sentence names "strict FP32 (TF32
+disabled)". Always-FP16 and always-FP32 with TF32 enabled appear in the same table as the
+gated policy. The learned gate is reported with the confidence baseline beside it. The
+larger-model material (RES-017) is a labeled projection in the discussion.
+
+**10. Release rule.** One release. Test-B is scored once per treatment under the frozen
+batch plan. If a job fails before producing scores, the same configuration is rerun and
+the failure is recorded. Anything changed after Test-B outcomes are seen is labeled
+exploratory. Tokenizing Test-B to build the batch plan is an administrative access and is
+logged in DATA_REGISTRY before any model runs.
+
+**11. Still to be built before release.** A Test-B loader for these scripts. The
+existing guarded loader refuses held-out roles, and the hash-locked package's release
+path covers Test-A only. The new loader lives in `scripts/`, reads Test-B membership only
+when given this record's SHA-256, and is tested on synthetic fixtures and reviewed before
+it touches the data.
+
+**12. Review.** OPEN: the teammate who reviews this record before release. An automated
+review can support it and is labeled as such; it does not replace the human review that
+AGENTS requires for thresholds, gate targets and features, metric formulas and
+holdout exposure.
+
+**Unchanged.** D-001 through D-018, every Part 1 result and its evidence, and the
+frozen Part 1 threshold.
+

@@ -35,13 +35,11 @@ Checks are V-055 through V-066. Evidence and regeneration commands:
 [Part 2 development evidence](evidence/part2-20261203/README.md). 252 unit tests pass.
 RES-014 (CPU probe) is exploratory and outside the chosen design.
 
-**Still to be decided and recorded before Test-B is touched** (D-016 to D-018, Q-017):
-which of the gate's score thresholds is frozen; the primary endpoint and the
-non-inferiority margin for "matches FP32"; the batching manifest for Test-B (the low
-model's scores depend on padded length, so the batch plan is part of the treatment); the
-cost statistic and trial count; whether the confidence band stays as a baseline row
-(Yash asked for the learned gate only; README names confidence routing as a baseline);
-and who reviews the freeze.
+**Freeze draft.** D-019 lists every setting for the single Test-B evaluation. Decided:
+the gate threshold (the zero-differences setting) and that confidence routing stays as a
+baseline row. Open: the primary endpoint and non-inferiority margin (proposed: macro-F1,
+0.10 points), and the teammate who reviews the freeze. A Test-B loader for the new
+scripts still has to be built and reviewed. Test-B is unread.
 
 **Jobs.** None running or queued. Compute used by this session: 4h39m53s of A100 time
 across 20 jobs and 7m42s of 8-CPU time
@@ -55,10 +53,10 @@ environment, checkpoint and partitions listed under "Reusable Explorer reference
 
 | Order | Next bounded task | Recognizable completion condition |
 |---|---|---|
-| 1 | Yash chooses the gate threshold to freeze and the items in the list above. | A DECISIONS entry records each. |
-| 2 | Write the P2-D freeze record: policy, thresholds, batching function and Test-B manifest rule, endpoint, margin, interval procedure, cost statistic, baselines. | The record exists and a teammate has reviewed it; Test-B is still unread. |
-| 3 | One Test-B release under the freeze (P2-E): score once per treatment under the frozen batch plan, compute every policy, run the paired intervals and the non-inferiority test, measure cost. | A registered run, a RESULTS entry and a verification entry. |
-| 4 | Report and slides (F). | Tables and wording follow REPORTING and the conditions recorded in Q-017. |
+| 1 | Yash confirms the two open items of D-019 (endpoint and margin; reviewer). | D-019 no longer has an OPEN item. |
+| 2 | Build the Test-B loader for the Part 2 scripts, with tests on synthetic fixtures. | Tests pass; an independent review of the loader is recorded; Test-B still unread. |
+| 3 | Teammate review of D-019, then one Test-B release (P2-E): score once per treatment under the frozen batch plan, compute every policy, run the paired intervals and the non-inferiority test, measure cost. | A registered run, a RESULTS entry and a verification entry. |
+| 4 | Report and slides (F). | Tables and wording follow REPORTING and D-019 item 9. |
 
 Not merged and not reviewed by a teammate: the branch needs a human review before any of
 it is integrated into `main`.
