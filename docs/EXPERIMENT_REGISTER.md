@@ -593,10 +593,26 @@ eligible_validation`, and no held-out file is in the directories given to the jo
 
 | Job | What ran | Source commit | State |
 |---|---|---|---|
-| 12403866 | Launcher part `rehearsal`: cascade to strict FP32, cascade to FP32 with TF32, FP16, FP32 with TF32, INT8 and FP32 alone | `5f29e52` | Submitted December 4; pending when this entry was written |
+| 12403866 | Launcher part `rehearsal`: cascade to strict FP32, cascade to FP32 with TF32, FP16, FP32 with TF32, INT8 and FP32 alone | `5f29e52` | Completed December 4, exit 0. Queued 14:29 to 17:07 US Eastern, ran 12m09s on d3233 (NVIDIA A100 80GB PCIe, no other process on the card at start) |
 
 Explorer root: `/scratch/chavan.yas/precision-aware-inference/part2-frozen-20261204-02`
 (code export `code/`, output `rehearsal-01/`).
+
+**Outcome.** Completion condition met; checks in V-068. All six measurements ended with
+exit 0 in the frozen order, and the frozen analysis accepted the six records. The gate
+escalated 127 of 1,000 rows and no executed decision differs from always-FP32, as in
+RES-020. The escalation checks passed for every policy in every trial of both cascade
+records. The recorded `PYTHONPATH` is empty. Relative times agree with the development
+measurement on the same rows. As ratios of medians: gated 0.527 of always-strict FP32
+(development 0.524), confidence band 0.516 (0.517), INT8 alone 0.292 (0.292). The gated
+0.527 holds a one-off 0.28 s in trial 0, the first import of the gate code inside the
+timed selection; without it the ratio is 0.524. An independent automated recomputation
+reproduced every number and found the per-row scores bit-identical to five earlier
+jobs (V-068). This is development data and adds no result; RES-020 stands.
+
+Evidence: `docs/evidence/part2-freeze-20261204/rehearsal-01/` (archive with receipt,
+`analysis/`, `cost/`). A two-minute GPU inventory job on d3204 (12408236, no model and
+no data) was submitted while this job queued and cancelled unstarted once it ran.
 
 ## R-P2-E-20261204-04 - Frozen Part 2 evaluation on Test-B (planned; not submitted)
 
@@ -612,19 +628,31 @@ before this run.
 code export, Python environment, checkpoint and assets as the rehearsal
 R-P2-D-20261204-03; node d3233, one A100 80GB; launcher part `release`, 60-minute limit.
 
-**State.** Planned. Waiting for the rehearsal to complete cleanly and for Yash's
+**State.** Planned. The rehearsal completed cleanly (V-068). Waiting for Yash's
 go-ahead under Amendment A1. Nothing held-out is staged on the cluster.
 
-**Checklist before submission** (from the reviews recorded in V-067).
+**Expected run time.** About 48 minutes of the 60-minute limit, 54 under pessimistic
+assumptions (V-068, `docs/evidence/part2-freeze-20261204/runtime-projection/`). The
+strict cascade, which carries the confirmatory result, should finish after about 19 to
+22 minutes. If the limit is reached, items 6 and 7 apply to the measurements left.
+
+**Checklist before submission** (from the reviews recorded in V-067 and V-068).
 
 1. The rehearsal completed all six measurements, the frozen analysis accepted them,
-   and its recorded `PYTHONPATH` is empty.
+   and its recorded `PYTHONPATH` is empty. Done (V-068).
 2. Stage copies (not links) of `summary.json`, `test-a.jsonl`, `test-b.jsonl` in a new
    `inputs/partitions` directory and `test.json` in `inputs/raw`; log the access in
    DATA_REGISTRY first. Confirm the directory is writable and holds no
-   `test-b-release-started.txt`.
+   `test-b-release-started.txt`. Before submitting, check the SHA-256 of each staged
+   file against the committed summary `docs/evidence/p1a-partitions-20261117.json`
+   (the loader makes the same check after the marker is written): `summary.json`
+   `04dc6839…18bb`, `test-b.jsonl` `d72d911f…a961`, `test-a.jsonl` `8c1a9645…b780`,
+   `test.json` `526207c2…bc70`.
 3. Confirm the output's parent directory exists and the output directory does not.
-4. Submit once, from the same shell environment as the rehearsal, with ten arguments.
+4. Submit once, from the same shell environment as the rehearsal, with ten arguments:
+   the rehearsal's submission line with the two input directories, the output
+   directory and the part changed, `--nodelist=d3233` kept, and no `--time` option, so
+   that the launcher's 60 minutes apply.
 5. If the job ends before the strict cascade has scores, the marker still exists: the
    first release is then the measurement list naming all six, registered as such.
 6. Recovery uses the measurement list for measurements without a complete record
@@ -632,3 +660,8 @@ go-ahead under Amendment A1. Nothing held-out is staged on the cluster.
 7. A record counts only inside the launcher's output directory, beside
    `sequence.txt`, `frozen-part.txt` and the accounting file, with a matching marker line.
 8. If the analysis prints a failed-check warning, repeat it beside the cost table.
+9. When reporting (from V-068): give the gate's selection time by trial beside the
+   cost table and name the trial-0 one-off if it appears; cite the escalation check
+   for the gate and the band only, after confirming that each escalated at least one
+   row; if no decision differs, state the supplement's count of decisions as an
+   approximation, because Test-B has groups of more than one row (the largest has 8).

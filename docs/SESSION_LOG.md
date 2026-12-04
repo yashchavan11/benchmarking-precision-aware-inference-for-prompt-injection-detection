@@ -114,6 +114,22 @@ as planned (R-P2-E-20261204-04) and not submitted. Test-B has not been read, tok
 scored or copied to the cluster. Because the release code changed after Shreyas's
 review, the release waits for the rehearsal and for Yash's go-ahead.
 
+**December 4, evening: the rehearsal.** Job 12403866 started at 17:07 after 2h39m in
+the queue and completed in 12m09s. It met its completion condition (V-068): six
+measurements, the frozen analysis accepted them, 127 of 1,000 rows escalated, no
+decision differing from FP32, the same cost table as development. One automated
+reviewer recomputed everything with its own code and reproduced it; the per-row scores
+are bit-identical to five earlier jobs. It found two wording points, now in V-068 and
+RES-020's limits: the development table and the frozen summary print slightly different
+statistics, and the gated time of the first trial holds a one-off 0.28 s import. A
+second reviewer, asked what the rehearsal could not show, was cut off by a usage limit;
+the session did that review itself and says so in V-068. Its main output is a run-time
+projection for the release: about 48 minutes of the 60-minute limit, 54 under
+pessimistic assumptions, with the confirmatory measurement finishing first. While the
+rehearsal queued, a two-minute GPU inventory request for the other A100 node was
+submitted and then cancelled unstarted. Nothing was decided: the release still waits
+for Yash's go-ahead, and Test-B is still unread and not on the cluster.
+
 ## S-20261201-03 - Presentation evidence and Windows analysis maintenance
 
 Yash requested integration of Hareeshwar's reviewed commit `c7e285b` and the four

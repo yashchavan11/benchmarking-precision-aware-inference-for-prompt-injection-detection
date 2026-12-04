@@ -1131,3 +1131,12 @@ bulk scoring of a fixed set; queueing delay to fill a batch is not modeled. FP16
 TF32-enabled FP32 alone were timed in separate processes of an earlier job the same
 night. The frozen threshold equals one validation row's batch-one FP32 score, so that
 row's FP32 decision can change with any numerical perturbation (V-066).
+
+Added December 4 after the rehearsal (V-068). The strict cascade and INT8 alone ran on
+a different card of the same node than FP32, FP16 and TF32-enabled FP32 alone, while a
+second job ran on that node. The rehearsal, on one card, gives absolute times about
+1.5% lower for those two, and in-process ratios within 0.001 once the one-off below is
+set aside. The tables here print the median of per-trial ratios; the frozen summary
+prints the ratio of medians, which differs in the third decimal. The gate's first call
+inside the timed selection includes a one-off import: 0.04 s here, 0.28 s in the
+rehearsal's first trial.

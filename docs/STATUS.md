@@ -1,8 +1,8 @@
 # Current project state and handoff
 
-## Current state - Part 2 frozen, rehearsal submitted, Test-B unread, December 4
+## Current state - Part 2 frozen, rehearsal passed, Test-B unread, waiting for Yash's go-ahead, December 4
 
-**Snapshot.** Prepared December 4, 2026, about 14:45 US Eastern, session S-20261203-01,
+**Snapshot.** Prepared December 4, 2026, about 19:15 US Eastern, session S-20261203-01,
 Yash directing with Claude Code assistance. All of this work is on branch
 `yash/part2-gate-study`; `main` is unchanged at the Part 1 state, and no Part 1 result,
 threshold or evidence file was modified. Read D-015 (working rules), D-016 (scenario),
@@ -31,7 +31,7 @@ already-seen data):
 | A learned gate matches the confidence band; adding the low model's hidden state did not meet the declared rule | RES-019 |
 | Measured in one process: the learned-gate cascade takes 0.36 to 0.39 of strict FP32's time and matches its decisions, ties FP32 with TF32 enabled, and is slower than FP16 | RES-020 |
 
-Checks are V-055 through V-067. Evidence and regeneration commands:
+Checks are V-055 through V-068. Evidence and regeneration commands:
 [Part 2 development evidence](evidence/part2-20261203/README.md). 303 unit tests pass.
 RES-014 (CPU probe) is exploratory and outside the chosen design.
 
@@ -51,14 +51,24 @@ is not on the cluster. This workstation holds the git-ignored official test sour
 Test-B identities, so a frozen release command must never be run here; the run also
 refuses any GPU that is not an A100 80GB and any launch outside the frozen launcher.
 
-**Jobs.** Rehearsal of the frozen configuration on the 1,000 validation rows
-(R-P2-D-20261204-03): Slurm job 12403866 on Explorer, submitted December 4 about 14:25,
-pending when this snapshot was written. Code export and output:
-`/scratch/chavan.yas/precision-aware-inference/part2-frozen-20261204-02` (`code/`,
-`rehearsal-01/`). Monitor with `squeue -j 12403866`; when it has left the queue, read
-`rehearsal-01/sequence.txt` and each measurement's `cost.json`. Compute used before
-this job: 4h39m53s of A100 time across 20 jobs and 7m42s of 8-CPU time
-([accounting](evidence/part2-20261203/slurm-accounting.txt)).
+**Jobs.** None running. The rehearsal of the frozen configuration on the 1,000
+validation rows (R-P2-D-20261204-03, Slurm job 12403866) completed on December 4 in
+12m09s and met its completion condition: six measurements complete, the frozen analysis
+accepted them, 127 rows escalated and 0 decisions differing from FP32, as in RES-020.
+An independent automated recomputation reproduced every number (V-068). Evidence:
+`docs/evidence/part2-freeze-20261204/rehearsal-01/`. Code export and outputs on
+Explorer: `/scratch/chavan.yas/precision-aware-inference/part2-frozen-20261204-02`
+(`code/`, `rehearsal-01/`). Compute used before this job: 4h39m53s of A100 time across
+20 jobs and 7m42s of 8-CPU time ([accounting](evidence/part2-20261203/slurm-accounting.txt));
+this job: [accounting](evidence/part2-freeze-20261204/slurm-accounting.txt).
+
+**Release expectations** (V-068). About 48 minutes of the launcher's 60-minute limit,
+54 under pessimistic assumptions; the strict cascade, which carries the confirmatory
+result, finishes first, after about 19 to 22 minutes. A job that reaches the limit
+leaves the later measurements for the launcher's recovery list. The Test-B loader and
+the two-policy branch of the run have been executed only with synthetic fixtures and
+fake models. The queue for the A100s of d3233 was long on December 4: the rehearsal
+waited 2h39m for a 30-minute request.
 
 **Reusable artifacts.** Batch-one and batched development scores, the fitted gates and
 the cost records, each with a receipt, under `docs/evidence/part2-20261203/`; scoring,
@@ -68,10 +78,9 @@ environment, checkpoint and partitions listed under "Reusable Explorer reference
 
 | Order | Next bounded task | Recognizable completion condition |
 |---|---|---|
-| 1 | Finish the rehearsal: download `rehearsal-01`, run `scripts/analyze_test_b.py --role eligible_validation` and `scripts/summarize_cascade_cost.py` on it. | All six records complete; the analysis accepts them; 127 rows escalated and 0 decisions differing from FP32, as in RES-020; a V entry records it. Any failure returns to the code and a new freeze. |
-| 2 | Report the review findings and the rehearsal to Yash, and get his go-ahead for the release under Amendment A1. | Yash's answer is recorded. |
-| 3 | Release (P2-E), once: stage the Test-B and Test-A identities, the summary and the official test source in a separate cluster directory, log that access in DATA_REGISTRY, submit launcher part `release`, then analyze and summarize. | A registered run, a RESULTS entry, a verification entry and the evidence archive. |
-| 4 | Report and slides (F). | Tables and wording follow REPORTING and D-019 item 9. |
+| 1 | Get Yash's go-ahead for the release under Amendment A1 (the release code changed after Shreyas's review; no threshold, gate, endpoint or margin changed). The report of the reviews and the rehearsal was given to him on December 4. | Yash's answer is recorded in D-019 and in the register entry. |
+| 2 | Release (P2-E), once, by the checklist of R-P2-E-20261204-04: log the access in DATA_REGISTRY, stage the Test-B and Test-A identities, the summary and the official test source in a new cluster directory, check their hashes, submit launcher part `release` without a `--time` option, then analyze and summarize. | A registered run, a RESULTS entry, a verification entry and the evidence archive. |
+| 3 | Report and slides (F). | Tables and wording follow REPORTING, D-019 item 9 and item 9 of the release checklist. |
 
 Not merged and not reviewed by a teammate: the branch needs a human review before any of
 it is integrated into `main`.

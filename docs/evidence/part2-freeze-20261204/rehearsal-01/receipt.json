@@ -1,0 +1,61 @@
+{
+ "schema_version": 1,
+ "purpose": "part2_frozen_rehearsal_archive",
+ "run": "R-P2-D-20261204-03",
+ "data_roles": [
+  "eligible_validation"
+ ],
+ "held_out_data_read": false,
+ "content": "Text-free: cost records, per-row scores of trial 0, example identities with labels, token counts and text hashes, launch records. No prompt text.",
+ "job": {
+  "scheduler": "Slurm, Explorer",
+  "id": 12403866,
+  "partition": "sharing",
+  "node": "d3233",
+  "gpu": "NVIDIA A100 80GB PCIe",
+  "submitted": "2026-12-04T14:29:05-05:00",
+  "started": "2026-12-04T17:07:48-05:00",
+  "ended": "2026-12-04T17:19:57-05:00",
+  "elapsed": "00:12:09",
+  "state": "COMPLETED",
+  "exit_code": "0:0",
+  "launcher_part": "rehearsal"
+ },
+ "source_commit": "5f29e528c486656cd02c0ee5446d4d6bc8ec4175",
+ "freeze": {
+  "file": "docs/evidence/part2-freeze-20261204/freeze-02.json",
+  "sha256": "7e2d1ae387be385d1bef382b2017a1016967f93cc8576bc95e44d080fbdb63b5",
+  "launcher_sha256": "5fec07d60e69826f705780750605107bee125cbc73a236281ea55dd7a87eed15"
+ },
+ "explorer_location": "/scratch/chavan.yas/precision-aware-inference/part2-frozen-20261204-02/rehearsal-01",
+ "archive": {
+  "file": "rehearsal-01.tgz",
+  "bytes": 560131,
+  "sha256": "480585f28179edfe2b71077eb23f78b0f878df1ce5502a03003f0857e8055c7f",
+  "members": 35,
+  "verified": "Every member was checked against the SHA-256 list made on the cluster before download (35 of 35).",
+  "cost_records": [
+   "rehearsal-01/cascade-strict-fp32/cost.json",
+   "rehearsal-01/cascade-fp32-tf32/cost.json",
+   "rehearsal-01/single-fp16/cost.json",
+   "rehearsal-01/single-fp32-tf32/cost.json",
+   "rehearsal-01/single-int8/cost.json",
+   "rehearsal-01/single-fp32/cost.json"
+  ],
+  "added_after_the_job": [
+   "rehearsal-01/cost-12403866.out",
+   "rehearsal-01/cost-12403866.err"
+  ],
+  "note": "The two Slurm log files are empty. They were copied from the job's working directory into the output folder when the archive was made."
+ },
+ "outputs": {
+  "analysis/frozen_evaluation.json, analysis/frozen_evaluation.md": "scripts/analyze_test_b.py with --role eligible_validation on the six records",
+  "cost/cascade_cost.json, cost/cascade_cost.md": "scripts/summarize_cascade_cost.py on the strict FP32 cascade record and the four single-model records",
+  "cost-tf32/cascade_cost.json, cost-tf32/cascade_cost.md": "the same script on the cascade record that escalates to FP32 with TF32 enabled, with the same four single-model records"
+ },
+ "regenerate": [
+  "tar -xzf docs/evidence/part2-freeze-20261204/rehearsal-01/rehearsal-01.tgz -C <new empty directory>",
+  "python scripts/analyze_test_b.py --freeze docs/evidence/part2-freeze-20261204/freeze-02.json --cascade <dir>/rehearsal-01/cascade-strict-fp32 --cascade-tf32 <dir>/rehearsal-01/cascade-fp32-tf32 --single <dir>/rehearsal-01/single-fp16 <dir>/rehearsal-01/single-fp32-tf32 <dir>/rehearsal-01/single-int8 <dir>/rehearsal-01/single-fp32 --role eligible_validation --output <new directory>",
+  "python scripts/summarize_cascade_cost.py --cascade <dir>/rehearsal-01/cascade-strict-fp32 --single <dir>/rehearsal-01/single-fp16 <dir>/rehearsal-01/single-fp32-tf32 <dir>/rehearsal-01/single-int8 <dir>/rehearsal-01/single-fp32 --output <new directory>"
+ ]
+}

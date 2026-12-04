@@ -1,0 +1,288 @@
+{
+ "schema_version": 2,
+ "purpose": "part2_cascade_cost_summary",
+ "batching": {
+  "max_rows": 1024,
+  "policy": "length-sorted, left-padded (score_batched.py)",
+  "token_budget": 16384
+ },
+ "freeze": {
+  "decision": "D-019",
+  "held_out_release": false,
+  "launcher_sha256": "5fec07d60e69826f705780750605107bee125cbc73a236281ea55dd7a87eed15",
+  "rehearsal_role": "eligible_validation",
+  "release_pin_sha256": "4fcf363924554900c5c80911c5603ffc6060eb92eb4527c7113c3d7a71e8d573",
+  "run": "strict_fp32",
+  "sha256": "7e2d1ae387be385d1bef382b2017a1016967f93cc8576bc95e44d080fbdb63b5",
+  "software_versions_pinned": true,
+  "tf32_overrides_absent": true
+ },
+ "held_out": false,
+ "statistic": "median over trials of the summed forward time, divided by the always-high median of the cascade process",
+ "low": {
+  "int8_modules_set": 196,
+  "int8_outlier_threshold": 0.0,
+  "operating_logit": -3.825195342333718,
+  "operating_threshold": 0.02134847454726696,
+  "precision": "int8"
+ },
+ "high": {
+  "precision": "fp32",
+  "tf32_flag_between_forwards": false,
+  "tf32_matmul": false
+ },
+ "high_name": "strict FP32",
+ "gate": {
+  "features": [
+   "distance",
+   "signed",
+   "distance_squared",
+   "log_tokens",
+   "distance_x_log_tokens",
+   "truncated"
+  ],
+  "file_sha256": "3d87eecb9e899b0ed6d9403c2963afc5b3c7afedc16c73f959ff1a4005cab808",
+  "name": "learned_agreement",
+  "score_thresholds": {
+   "gate<=0": -3.3468152847846575
+  }
+ },
+ "trials": 4,
+ "cublas_workspace_config": ":4096:8",
+ "gpu": "NVIDIA A100 80GB PCIe",
+ "memory_after_loading_low_bytes": 782715392,
+ "memory_after_loading_both_bytes": 3167710208,
+ "roles": {
+  "eligible_validation": {
+   "rows": 1000,
+   "policies": [
+    {
+     "key": "always_high",
+     "policy": "Always-strict FP32 (in the cascade process)",
+     "forward_seconds": 10.141753510572016,
+     "time_relative_to_fp32": 1.0,
+     "time_relative_to_fp32_range": [
+      1.0,
+      1.0
+     ],
+     "wall_time_relative_to_fp32": 1.0,
+     "route_rate": null,
+     "accuracy": 0.87,
+     "macro_f1": 0.8696475269127721,
+     "decisions_differing_from_fp32": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "peak_allocated_bytes": 4765229056,
+     "note": "timed with the low model also resident; peak from its own single-model process when available",
+     "time_relative_to_fp16": 4.0245688191954665,
+     "time_relative_to_fp32_tf32": 2.9857930538517516
+    },
+    {
+     "key": "single:fp32",
+     "policy": "Always-FP32 strict (own process)",
+     "forward_seconds": 10.075810706242919,
+     "time_relative_to_fp32": 0.9934978892693106,
+     "time_relative_to_fp32_range": null,
+     "wall_time_relative_to_fp32": 0.9935090877107366,
+     "route_rate": null,
+     "accuracy": 0.87,
+     "macro_f1": 0.8696475269127721,
+     "decisions_differing_from_fp32": [
+      0
+     ],
+     "peak_allocated_bytes": 4765229056,
+     "note": "its own process, this model alone; the ratio compares two processes",
+     "time_relative_to_fp16": 3.9984006270897776,
+     "time_relative_to_fp32_tf32": 2.9663790967966843
+    },
+    {
+     "key": "single:fp32-tf32",
+     "policy": "Always-FP32 with TF32 enabled (own process)",
+     "forward_seconds": 3.396669939160347,
+     "time_relative_to_fp32": 0.3349193939311948,
+     "time_relative_to_fp32_range": null,
+     "wall_time_relative_to_fp32": 0.33811800194151137,
+     "route_rate": null,
+     "accuracy": 0.869,
+     "macro_f1": 0.8686309844352786,
+     "decisions_differing_from_fp32": [
+      1
+     ],
+     "peak_allocated_bytes": 4765229056,
+     "note": "its own process, this model alone; the ratio compares two processes",
+     "time_relative_to_fp16": 1.3479061497593299,
+     "time_relative_to_fp32_tf32": 1.0
+    },
+    {
+     "key": "single:fp16",
+     "policy": "Always-FP16 (own process)",
+     "forward_seconds": 2.5199602656066418,
+     "time_relative_to_fp32": 0.24847382289263611,
+     "time_relative_to_fp32_range": null,
+     "wall_time_relative_to_fp32": 0.2519486764384282,
+     "route_rate": null,
+     "accuracy": 0.869,
+     "macro_f1": 0.8686583804475441,
+     "decisions_differing_from_fp32": [
+      1
+     ],
+     "peak_allocated_bytes": 3217999872,
+     "note": "its own process, this model alone; the ratio compares two processes",
+     "time_relative_to_fp16": 1.0,
+     "time_relative_to_fp32_tf32": 0.7418914144568233
+    },
+    {
+     "key": "single:int8",
+     "policy": "Always-INT8, outlier path off (own process)",
+     "forward_seconds": 2.938182166777551,
+     "time_relative_to_fp32": 0.28971145509646995,
+     "time_relative_to_fp32_range": null,
+     "wall_time_relative_to_fp32": 0.29297611392956296,
+     "route_rate": null,
+     "accuracy": 0.862,
+     "macro_f1": 0.8616258362612504,
+     "decisions_differing_from_fp32": [
+      12
+     ],
+     "peak_allocated_bytes": 2809677824,
+     "note": "its own process, this model alone; the ratio compares two processes",
+     "time_relative_to_fp16": 1.1659636887450004,
+     "time_relative_to_fp32_tf32": 0.8650184502483237
+    },
+    {
+     "key": "always_low",
+     "policy": "Always-INT8, outlier threshold 0 (in the cascade process)",
+     "forward_seconds": 2.961240847595036,
+     "time_relative_to_fp32": 0.29198509355489316,
+     "time_relative_to_fp32_range": [
+      0.2906415029051893,
+      0.29313531473002974
+     ],
+     "wall_time_relative_to_fp32": 0.29525069735506626,
+     "route_rate": 0.0,
+     "accuracy": 0.862,
+     "macro_f1": 0.8616258362612504,
+     "decisions_differing_from_fp32": [
+      12,
+      12,
+      12,
+      12
+     ],
+     "peak_allocated_bytes": 2809677824,
+     "note": "timed with FP32 also resident; peak from its own single-model process when available",
+     "time_relative_to_fp16": 1.175114103190894,
+     "time_relative_to_fp32_tf32": 0.8718070641644539
+    },
+    {
+     "key": "gate<=0",
+     "policy": "Gated, learned gate (threshold for at most 0 differing, out of fold)",
+     "forward_seconds": 5.346648186445236,
+     "time_relative_to_fp32": 0.5271916913452646,
+     "median_of_per_trial_ratios": 0.525167474241671,
+     "time_relative_to_fp32_range": [
+      0.5219737147289127,
+      0.5493755659024154
+     ],
+     "wall_time_relative_to_fp32": 0.5303560824967082,
+     "selection_seconds": 0.0005538621917366982,
+     "route_rate": 0.127,
+     "rows_escalated": [
+      127,
+      127,
+      127,
+      127
+     ],
+     "accuracy": 0.87,
+     "macro_f1": 0.8696475269127721,
+     "decisions_differing_from_fp32": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "peak_allocated_bytes": 6171233280,
+     "escalated_decisions_differing_from_the_full_high_pass": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "note": "both models resident; peak over the low pass and the escalation pass",
+     "time_relative_to_fp16": 2.1217192427270724,
+     "time_relative_to_fp32_tf32": 1.5740852900670477
+    },
+    {
+     "key": "1.5",
+     "policy": "Gated, confidence band 1.5 logits (baseline)",
+     "forward_seconds": 5.236125269904733,
+     "time_relative_to_fp32": 0.5162938799928893,
+     "median_of_per_trial_ratios": 0.51583749877364,
+     "time_relative_to_fp32_range": [
+      0.5142177313645108,
+      0.5183976981597763
+     ],
+     "wall_time_relative_to_fp32": 0.5194390636537102,
+     "selection_seconds": 0.00011588074266910553,
+     "route_rate": 0.132,
+     "rows_escalated": [
+      132,
+      132,
+      132,
+      132
+     ],
+     "accuracy": 0.87,
+     "macro_f1": 0.8696475269127721,
+     "decisions_differing_from_fp32": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "peak_allocated_bytes": 5443004928,
+     "escalated_decisions_differing_from_the_full_high_pass": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "note": "both models resident; peak over the low pass and the escalation pass",
+     "time_relative_to_fp16": 2.0778602509608284,
+     "time_relative_to_fp32_tf32": 1.5415466806289388
+    }
+   ],
+   "consistency_checks": [
+    {
+     "full_escalation_equals_always_fp32": true,
+     "no_escalation_equals_always_low": true
+    },
+    {
+     "full_escalation_equals_always_fp32": true,
+     "no_escalation_equals_always_low": true
+    },
+    {
+     "full_escalation_equals_always_fp32": true,
+     "no_escalation_equals_always_low": true
+    },
+    {
+     "full_escalation_equals_always_fp32": true,
+     "no_escalation_equals_always_low": true
+    }
+   ],
+   "fp32_forward_seconds_by_trial": [
+    10.047222711145878,
+    10.074619570747018,
+    10.208887450397015,
+    10.229789525270462
+   ],
+   "low_forward_seconds_by_trial": [
+    2.9201399087905884,
+    2.9532267786562443,
+    2.969254916533828,
+    2.9907271582633257
+   ]
+  }
+ }
+}

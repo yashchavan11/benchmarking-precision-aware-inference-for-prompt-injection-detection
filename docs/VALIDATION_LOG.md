@@ -1,5 +1,112 @@
 # Correctness and validity evidence
 
+### V-068 - Rehearsal of the frozen path on validation rows
+
+S-20261203-01, December 4. R-P2-D-20261204-03, job 12403866, node d3233, one NVIDIA A100
+80GB PCIe, code export of commit `5f29e52`, freeze record `freeze-02.json`. Development
+data only: 1,000 validation rows. No held-out file was in any directory given to the
+job, and no release marker exists on the cluster.
+
+- **The run.** `sequence.txt` shows the six measurements in the frozen order, each with
+  exit 0, in 12m09s. Each `cost.json` has status complete and carries the freeze hash
+  `7e2d1ae3…63b5`, the launcher hash `5fec07d6…ed15` (the launcher the freeze names),
+  the pin hash of the committed `scripts/release_pin.json`, `held_out_release` false
+  and the rehearsal role. The job recorded an empty `PYTHONPATH` and no other process
+  on the GPU at start.
+- **Transfer.** The archive made on the cluster (SHA-256 `480585f2…5c7f`, 35 files) was
+  downloaded and every file checked against the checksum list made before download.
+- **Frozen analysis.** `scripts/analyze_test_b.py --role eligible_validation` accepted
+  all six records: freeze, launcher and pin identity, file hashes, settings, software
+  versions, cuBLAS setting and position ids. It reports 127 rows escalated by the
+  learned gate and 132 by the confidence band, and 0 executed decisions differing from
+  always-FP32 for both, as in RES-020. Always-INT8 differs on 12 rows (FP32 right on
+  10, INT8 right on 2). Its local recomputation of both selections equals the rows the
+  cluster escalated. No escalated row decides differently from the same trial's full
+  high pass, in either cascade record, in any trial.
+- **Cost summary.** `scripts/summarize_cascade_cost.py` on the same records, beside the
+  development measurement of the same rows (RES-020, validation table):
+
+  | Policy | Forward time, rehearsal (s) | Development (s) | Relative to always-strict FP32, rehearsal | Development |
+  |---|---:|---:|---:|---:|
+  | Always-strict FP32 (in the cascade process) | 10.14 | 10.30 | 1.00 | 1.00 |
+  | Always-INT8, outlier path off (in the cascade process) | 2.96 | 3.01 | 0.29 | 0.29 |
+  | Gated, learned gate | 5.35 | 5.40 | 0.53 | 0.52 |
+  | Gated, confidence band | 5.24 | 5.32 | 0.52 | 0.52 |
+  | Always-FP16 (own process) | 2.52 | 2.53 | 0.25 | 0.25 |
+  | Always-FP32 with TF32 (own process) | 3.40 | 3.41 | 0.33 | 0.33 |
+
+  Peak allocated memory is identical to development for every policy. On 1,000 rows
+  the gated policy takes about half of strict FP32's time, against 0.39 on the 18,909
+  training rows: the few escalated rows of a small set fill their batches poorly
+  (33,801 padded tokens for 13,016 real ones in the gate's escalation pass).
+
+  Two cautions on this table. The committed development table predates the frozen
+  summary and prints the median of per-trial ratios; the rehearsal prints the frozen
+  statistic, the ratio of medians. Like for like (ratio of medians on both sides) the
+  gated policy is 0.527 in the rehearsal and 0.524 in development, the band 0.516 and
+  0.517, INT8 0.292 and 0.292. And the 0.527 holds a one-off: in trial 0 the gate's
+  selection took 0.278 s against about 0.0005 s in the other trials, because the gate
+  code is first imported inside the timed region. Without it the rehearsal gives
+  0.524, as development does. The frozen code is left as it is. On Test-B the same
+  one-off will sit in trial 0 of a gated time of tens of seconds; the selection time
+  by trial will be shown beside the cost table.
+- **Zero-difference supplement on a small set.** With 1,000 groups and none differing,
+  the supplement reports that up to 4 decisions could differ at one-sided 97.5%
+  confidence, worth 0.41 macro-F1 points in the worst case, outside the 0.10-point
+  margin. This is the intended reading for a set of this size. It says nothing about
+  Test-B, which has 11,702 groups. The supplement multiplies a share of groups by the
+  number of rows, which is exact here (every group is one row). Test-B has 36 groups
+  of more than one row, the largest of 8, so there the count of decisions is an
+  approximation and will be stated as one.
+- **Independent recomputation** (one automated reviewer, a Claude Code subagent, not
+  human review; told to try to show the results wrong, with its own code and without
+  the frozen analysis). It met every part of the completion condition from the raw
+  files. Its own gate implementation selects exactly the 127 escalated rows (closest
+  row 0.0021 from the threshold) and the band's 132. Every metric, count, cost ratio
+  and all 144 bootstrap numbers of the frozen analysis reproduce. Running the frozen
+  scripts itself gave byte-identical outputs. The per-row INT8 and strict FP32 scores
+  are bit-identical to five earlier jobs, from four source commits and two physical
+  A100 cards. It found the two cautions above and these limits:
+  - Of the 32 escalation checks in the two cascade records, 16 are the two
+    validation-only check policies, which pass trivially. The 16 that count are the
+    gate and the band, in four trials of two records. All pass.
+  - The rehearsal ran four policies per trial; the release runs two, without the
+    validation-only checks. That branch and the Test-B loader ran only with synthetic
+    fixtures and fake models (`tests/test_frozen_release.py`, `tests/test_heldout.py`,
+    51 tests pass), not on a GPU with the frozen code.
+  - The count of 0 differing decisions on validation rests on one row that sits
+    9.5e-08 above the FP32 threshold (already in V-066). It is bit-reproducible, and it
+    is specific to validation, where the threshold was chosen.
+  - The development cascade reference ran on another card of the same node while a
+    second job ran there; the rehearsal's absolute times are about 1.5% lower.
+- **Release readiness.** A second automated reviewer, asked for what the rehearsal
+  could not show, was cut off by a usage limit and returned nothing. The session did
+  that review itself, so it is not independent:
+  - Run time. A per-batch cost model (constant, rows × length, rows × length squared)
+    fitted on the 149 development training batches of each precision reproduces the
+    validation passes within 4%. Applied to a stand-in for Test-B built from the
+    committed aggregate length histogram of the whole official test split (every
+    second row in length order: 11,758 rows, 161.7 tokens on average, 120 batches),
+    with the rehearsal's untimed overhead per process (289 s for the first, cold
+    process, 31 to 53 s for the others) and a 30 s allowance per process for the
+    larger input: about 48 minutes. With every row 10% longer and escalation passes
+    twice as costly: about 54 minutes. The limit is 60, the partition's maximum. This
+    replaces the 43 minutes of V-067. The strict cascade, which carries the
+    confirmatory result, finishes after about 19 to 22 minutes. A job that reaches
+    the limit leaves the later measurements for the launcher's recovery list.
+  - Memory. Batches are capped at 16,384 padded tokens and 1,024 rows, so the peak
+    does not grow with the number of rows: 5.9 GiB allocated on 18,909 training rows.
+  - Loader. `heldout.load_test_b` verifies each file against the hash in the
+    partition summary, whose own hash is pinned in the package. The committed copy
+    `docs/evidence/p1a-partitions-20261117.json` has that hash, so the staged files
+    can be checked against it before submission. Its row checks mirror the Part 1
+    loader, which read the Test-A identities and the same official source file.
+
+Evidence: `docs/evidence/part2-freeze-20261204/rehearsal-01/` (archive, receipt,
+`analysis/`, `cost/`, `cost-tf32/`) and `runtime-projection/` (script and output,
+regenerated from the committed archives). The reviewer's own scripts were scratch files
+and are not kept; the numbers they produced are above.
+
 ### V-067 - Automated reviews of the Test-B release path and the frozen analysis
 
 S-20261203-01, December 4. No GPU and no held-out file: the reviewers were told not to
