@@ -27,7 +27,7 @@ experimental validation.
 | D-016 | Part 2 scenario, pair and baselines: batched INT8-first cascade against strict FP32 | Yash's decision on December 3, with team agreement as he reported it: bulk batched scoring, INT8 first and FP32 on escalation, always-FP32 as the cost and quality reference, always-INT8 and always-FP16 reported beside it; the Part 1 cuBLAS and TF32 settings are kept. | Detailed record below; Q-017. The endpoint, margin, gate and freeze are still to be recorded before Test-B. |
 | D-017 | Part 2 low model: INT8 with the LLM.int8 outlier path off | Yash's decision on December 4: the cascade's first stage is the Part 1 INT8 quantization with the outlier threshold set to 0. It is a different INT8 treatment from Part 1's and is labeled as such. | Detailed record below; RES-010, RES-018, RES-019. |
 | D-018 | Part 2 gate: the learned agreement gate on score and length features | Yash's decision on December 4: the cascade's routing rule is the iteration-1 learned gate; the hidden-state gate is not pursued; the confidence band is reported as a baseline. | Detailed record below; RES-019. |
-| D-019 | Part 2 freeze for the single Test-B evaluation (draft: two items await Yash, and a teammate review is required) | Gate threshold: the zero-differences setting. Confidence routing stays as a baseline row. The record below lists every frozen setting; it is not in force until its open items are confirmed and it has been reviewed. | Detailed record below; RES-018 to RES-020. |
+| D-019 | Part 2 freeze for the single Test-B evaluation | Every setting of the Test-B evaluation: outlier-off INT8 first, strict FP32 on escalation, the learned gate at its zero-differences threshold, confidence and random baselines, macro-F1 as the primary endpoint with a 0.10-point non-inferiority margin. Yash reported Shreyas's review and acceptance on December 4. | Detailed record below; RES-018 to RES-020; machine-readable freeze under `docs/evidence/part2-freeze-20261204/`. |
 
 At adoption, D-006 proposed the sequential holdout design without a selected allocation.
 D-008 now records Yash's concrete choice and SPLIT-001 through SPLIT-004 retain checked review-ready
@@ -356,13 +356,16 @@ Q-017).
 **Unchanged.** D-001 through D-017 and every Part 1 result.
 
 
-### D-019 — Part 2 freeze for the single Test-B evaluation (draft for review), December 4
+### D-019 — Part 2 freeze for the single Test-B evaluation, December 4
 
-**Status.** Draft. Yash decided items 4 and 6 on December 4, 2026 (session
-S-20261203-01). Items marked OPEN await his confirmation. The freeze takes effect only
-when the open items are settled and a teammate has reviewed this record; until then
-Test-B is not tokenized, scored or displayed. Everything here was chosen on eligible
-training and validation data. Test-A selected nothing.
+**Status.** Accepted. Yash decided items 4 and 6 on December 4, 2026 (session
+S-20261203-01). He then reported that Shreyas had reviewed everything and accepted it,
+which settles items 7 and 12 as proposed. That review is recorded as reported by Yash;
+no separate statement from Shreyas is in the repository. The freeze is applied through
+the machine-readable record `docs/evidence/part2-freeze-20261204/freeze.json`, which
+carries these settings and the hashes of the release scripts; Test-B can be read only by
+code that is given that file's SHA-256 (`scripts/heldout.py`). Everything here was
+chosen on eligible training and validation data. Test-A selected nothing.
 
 **1. Scenario and hardware.** Bulk scoring of a fixed set of requests on one NVIDIA A100
 80GB, both models resident in one process, the Part 1 software environment (torch
@@ -413,10 +416,9 @@ row keeps the INT8 decision.
 - Random routing at matched coverage: 100 seeded draws (seeds 0 to 99), mean and range.
 - Oracle on agreement, as a nondeployable reference only.
 
-**7. Quality analysis.** OPEN: the primary endpoint and margin. Proposed: macro-F1 as the
-primary endpoint, as in Part 1, with accuracy as the named secondary; "matches FP32" is
-supported if the lower end of the two-sided 95% interval of (gated minus always-FP32) is
-above -0.10 points. The margin is under a third of the development gap between
+**7. Quality analysis.** Macro-F1 is the primary endpoint, as in Part 1, with accuracy as
+the named secondary; "matches FP32" is supported if the lower end of the two-sided 95%
+interval of (gated minus always-FP32) is above -0.10 points. The margin is under a third of the development gap between
 always-INT8 and FP32 (0.38 points), so always-INT8 is expected to fail it. Interval
 procedure: the Part 1 paired, class-stratified, exact-text-cluster bootstrap with 2,000
 draws and seed 20261205. Reported for every policy against always-FP32 and for the gated
@@ -447,16 +449,16 @@ the failure is recorded. Anything changed after Test-B outcomes are seen is labe
 exploratory. Tokenizing Test-B to build the batch plan is an administrative access and is
 logged in DATA_REGISTRY before any model runs.
 
-**11. Still to be built before release.** A Test-B loader for these scripts. The
-existing guarded loader refuses held-out roles, and the hash-locked package's release
-path covers Test-A only. The new loader lives in `scripts/`, reads Test-B membership only
-when given this record's SHA-256, and is tested on synthetic fixtures and reviewed before
-it touches the data.
+**11. Release path.** `scripts/heldout.py` is the only Test-B loader for these scripts.
+The existing guarded loader refuses held-out roles, and the hash-locked package's release
+path covers Test-A only. The new loader verifies the freeze file before it opens any
+population or source file, returns only verified Test-B rows, and is tested on synthetic
+fixtures. The frozen configuration is first rehearsed on development rows
+(`--rehearsal-role`), which does not open Test-B.
 
-**12. Review.** OPEN: the teammate who reviews this record before release. An automated
-review can support it and is labeled as such; it does not replace the human review that
-AGENTS requires for thresholds, gate targets and features, metric formulas and
-holdout exposure.
+**12. Review.** Human review: Shreyas, as reported by Yash on December 4. Automated
+reviews of the loader and of the analysis code are recorded separately and labeled as
+automated; they support the human review and do not replace it.
 
 **Unchanged.** D-001 through D-018, every Part 1 result and its evidence, and the
 frozen Part 1 threshold.
