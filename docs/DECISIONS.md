@@ -26,6 +26,7 @@ experimental validation.
 | D-015 | User-directed Part 2 working rules and diagnostic authorization | Part 2 work happens on a separate branch; diagnostics and development scoring may run; the Part 2 pair and scenario are **not yet decided**. | Detailed record below; R-P2-A-20261203-01 through -03. |
 | D-016 | Part 2 scenario, pair and baselines: batched INT8-first cascade against strict FP32 | Yash's decision on December 3, with team agreement as he reported it: bulk batched scoring, INT8 first and FP32 on escalation, always-FP32 as the cost and quality reference, always-INT8 and always-FP16 reported beside it; the Part 1 cuBLAS and TF32 settings are kept. | Detailed record below; Q-017. The endpoint, margin, gate and freeze are still to be recorded before Test-B. |
 | D-017 | Part 2 low model: INT8 with the LLM.int8 outlier path off | Yash's decision on December 4: the cascade's first stage is the Part 1 INT8 quantization with the outlier threshold set to 0. It is a different INT8 treatment from Part 1's and is labeled as such. | Detailed record below; RES-010, RES-018, RES-019. |
+| D-018 | Part 2 gate: the learned agreement gate on score and length features | Yash's decision on December 4: the cascade's routing rule is the iteration-1 learned gate; the hidden-state gate is not pursued; the confidence band is reported as a baseline. | Detailed record below; RES-019. |
 
 At adoption, D-006 proposed the sequential holdout design without a selected allocation.
 D-008 now records Yash's concrete choice and SPLIT-001 through SPLIT-004 retain checked review-ready
@@ -321,3 +322,34 @@ wording, not the choice):
 **Still to be decided before Test-B.** The escalation rule and band, the primary endpoint
 and non-inferiority margin, the cost statistic and trial count, the batching manifest,
 and the review of the freeze (D-016, Q-017).
+
+
+### D-018 — Part 2 gate: the learned agreement gate on score and length features, December 4
+
+**Authority.** Yash, December 4, 2026, session S-20261203-01, after reading both
+iterations of RES-019.
+
+**Decided.**
+
+1. The cascade's routing rule is the learned gate of iteration 1: a regularized logistic
+   regression that predicts "FP32 will decide differently" from six features of the low
+   pass (distance of the margin from the low model's threshold, signed margin, squared
+   distance, log token length, distance times log length, truncation flag). The fitted
+   gate and its out-of-fold score thresholds are in
+   `docs/evidence/part2-20261203/batched/gate-study-t0/gate.json`. This is the gate the
+   cost measurements use and the gate to be frozen for Test-B.
+2. The gate with hidden-state features (iteration 2) is not pursued. It did not meet the
+   adoption rule declared before it was run, and no further iteration is planned.
+3. The project reports the learned gate as its gate. Yash asked on December 4 that only
+   the learned gate be reported. Recorded position of the session: the confidence band
+   stays in the results as a baseline row, because README names confidence routing as a
+   baseline of the study and RES-019 shows the learned gate performs the same as it.
+   Removing that row is a decision for Yash and the team and has not been made here.
+
+**Still to be decided before Test-B.** Which of the gate's score thresholds is frozen
+(the out-of-fold thresholds for at most 0, 3 or 10 differing decisions are measured in
+R-P2-A-20261204-02); the primary endpoint and non-inferiority margin; the batching
+manifest; the cost statistic and trial count; and the review of the freeze (D-016,
+Q-017).
+
+**Unchanged.** D-001 through D-017 and every Part 1 result.

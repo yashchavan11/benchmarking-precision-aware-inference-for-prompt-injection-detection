@@ -1032,8 +1032,8 @@ and at most 10 differing decisions is lower.
   bootstrap intervals of those differences include zero (-1.91 points [-5.28, +0.81] and
   -0.91 [-2.49, +0.67]), so this is a lead, not a finding.
 - **Decision under the declared rule:** the iteration-1 learned gate stays the cascade's
-  gate. The representation gate is retained as evidence and as the candidate for a
-  further iteration, which would need its own criterion declared first.
+  gate, and Yash confirmed that choice (D-018). The representation gate is retained as
+  evidence; no further iteration is planned.
 
 **Limits.** One model family and fixed settings; one number of components; development
 data; batch composition of one seed. The declared rule used overall ROC-AUC, which
