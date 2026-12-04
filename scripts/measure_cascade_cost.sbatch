@@ -7,7 +7,7 @@
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=32G
 #SBATCH --gres=gpu:a100:1
-#SBATCH --time=00:45:00
+#SBATCH --time=01:30:00
 #SBATCH --output=cost-%j.out
 #SBATCH --error=cost-%j.err
 # Integrated cascade cost on development rows (scripts/measure_cascade_cost.py). Same
@@ -29,8 +29,10 @@
 #   Recovery only (D-019 item 10): an eleventh argument, a comma-separated list of
 #   measurement names, runs just those measurements. It is for a measurement that has no
 #   complete record after a failed job; a measurement with a complete record is not rerun.
+#   A full release leaves a marker beside the staged Test-B identities. A second full
+#   release from the same inputs is refused, and a recovery needs that marker.
 set -uo pipefail
-test -n "${SLURM_JOB_ID:-}"
+test -n "${SLURM_JOB_ID:-}" || { echo 'Run under Slurm.' >&2; exit 2; }
 test "$#" -ge 9 && test "$#" -le 11 || { echo 'Expected 9 to 11 arguments.' >&2; exit 2; }
 readonly run_root="$(pwd -P)"
 readonly python="$1/bin/python" checkpoint="$2" assets="$3" access="$4" partitions="$5" raw="$6" output="$7" part="$8" low="$9"
@@ -43,7 +45,9 @@ case "$part" in smoke|a|b) ;; smoke2|c|d) test -f "$gate" || { echo 'This part n
     [[ "$low" = /* ]] && test -f "$low" || { echo 'A frozen part needs the absolute path of the freeze file.' >&2; exit 2; }
     [[ "$gate" =~ ^[0-9a-f]{64}$ ]] || { echo 'A frozen part needs the SHA-256 of the freeze file.' >&2; exit 2; }
     if [ "$part" = release ]; then target=(--release-test-b); else target=(--rehearsal-role eligible_validation); fi
-    if [ -n "$only" ]; then
+    if [ "$#" -eq 11 ]; then
+      # An empty or malformed list must never mean "everything": that would run the whole release again.
+      [[ "$only" =~ ^[a-z0-9-]+(,[a-z0-9-]+)*$ ]] || { echo 'The measurement list must be comma-separated measurement names.' >&2; exit 2; }
       for name in ${only//,/ }; do
         [[ " $measurements " = *" $name "* ]] || { echo "Unknown measurement: $name" >&2; exit 2; }
       done
@@ -56,6 +60,15 @@ done
 test -x "$python" || exit 2
 test ! -e "$output" || { echo 'Output directory must be new.' >&2; exit 2; }
 umask 077
+if [ "$part" = release ]; then
+  readonly marker="$partitions/test-b-release-started.txt"
+  if [ -z "$only" ]; then
+    ( set -o noclobber; echo "job $SLURM_JOB_ID started $(date -u +%FT%TZ) output $output" > "$marker" ) 2>/dev/null       || { echo 'A Test-B release has already been started from these inputs; only a recovery with a measurement list may follow.' >&2; exit 2; }
+  else
+    test -f "$marker" || { echo 'A measurement list is for recovery after a started release.' >&2; exit 2; }
+    echo "job $SLURM_JOB_ID recovery of $only started $(date -u +%FT%TZ) output $output" >> "$marker"
+  fi
+fi
 mkdir "$output" || exit 2
 set +u
 source /etc/profile
@@ -66,6 +79,14 @@ export PYTHONNOUSERSITE=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HUB_DISABLE
 export PYTHONDONTWRITEBYTECODE=1 HF_HOME="$output/offline-cache"
 export TOKENIZERS_PARALLELISM=false OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 CUBLAS_WORKSPACE_CONFIG=:4096:8
 unset HF_TOKEN HUGGING_FACE_HUB_TOKEN HF_TOKEN_PATH PYTHONOPTIMIZE
+# Either variable would change TF32 below the flags the scripts set.
+unset TORCH_ALLOW_TF32_CUBLAS_OVERRIDE NVIDIA_TF32_OVERRIDE
+# Bytecode is never written, and is read only from this new, empty directory: a stale cache cannot run in place of a source file.
+export PYTHONPYCACHEPREFIX="$output/pycache"
+# The hash of the script Slurm is executing (its spooled copy). A frozen run requires it to be the frozen launcher.
+export PAI_LAUNCHER_SHA256="$(sha256sum "$0" | cut -d' ' -f1)"
+printf '%s
+' "${PYTHONPATH:-}" > "$output/pythonpath-at-start.txt"
 export PAI_SOURCE_COMMIT="$(cat "$run_root/../source-commit.txt" 2>/dev/null || echo unknown)"
 
 nvidia-smi --query-gpu=name,uuid,driver_version,memory.total,compute_mode --format=csv > "$output/gpu-inventory.csv"

@@ -460,6 +460,78 @@ fixtures. The frozen configuration is first rehearsed on development rows
 reviews of the loader and of the analysis code are recorded separately and labeled as
 automated; they support the human review and do not replace it.
 
+**Amendment A1, December 4 (session S-20261203-01; evidence V-067).** Automated
+reviews of the release code ran after the acceptance above: one of the release path,
+then one of the analysis and one of access and operation. No selected setting changed:
+the treatments, thresholds, gate and gate threshold, batching, baselines, primary
+endpoint, margin and bootstrap of items 1 to 7 are as accepted. The amendment tightens
+how the freeze is enforced, fixes reporting details the text above left open, and
+changes what a frozen run does when one of its own checks fails. Shreyas's review
+covered the settings; the code described here has had automated review only.
+
+- *Enforcement (items 1, 3 and 11).* The release needs the explicit flag
+  `--release-test-b`; a rehearsal needs `--rehearsal-role` with a development role; the
+  two exclude each other and neither has a default. (The first review found that an
+  empty rehearsal role would have run the real release. That path is closed and
+  tested.) The freeze record now also fixes the hashes of the benchmark package and of
+  the job launcher, and which runs exist: the cascade to strict FP32, the cascade to
+  FP32 with TF32, and the four single-model policies. Its own SHA-256 is pinned in
+  `scripts/release_pin.json`, which is read as data and never imported, so a different
+  freeze cannot be substituted without a visible change of that file. Before Test-B is
+  opened the run checks, in order: the freeze and its pin;
+  `CUBLAS_WORKSPACE_CONFIG=:4096:8`; that no environment variable overrides TF32; that
+  the script Slurm is executing is the frozen launcher; the model assets and
+  checkpoint; the Part 1 software versions; and that the GPU is an A100 80GB. It also
+  requires explicit position ids. The loader measures that no Test-A identity is among
+  the rows it returns. The launcher reads bytecode only from a new, empty directory.
+- *A frozen run does not stop on its own consistency check.* During development the
+  cascade stopped when an escalated row's score differed from the same trial's full
+  FP32 pass by more than 0.001 logits (or, with TF32, in more than 0.5% of escalated
+  rows). The review showed that on Test-B this would stop the run after the population
+  had been scored, before the per-row scores were saved, and that an unchanged rerun
+  would stop the same way. A frozen run now saves the per-row scores of the first trial
+  before it checks anything, records a failed check and continues. The analysis works
+  from the executed scores, counts the affected rows and prints a warning. Outside a
+  freeze the stop is kept, with the scores already saved. Development headroom: the
+  largest difference seen was 0.000045 logits (V-066).
+- *Quality analysis (item 7).* The learned gate and the confidence band are analysed
+  from the decisions the run executed: an escalated row takes the score its escalation
+  pass returned, and the result must reproduce the counts and metrics the run recorded.
+  Confidence routing at matched coverage, random routing and the oracle were not
+  executed; they are rebuilt from the saved scores and labeled so. ROC-AUC is reported
+  for single-model policies only, because a gated policy has no single score. There is
+  one confirmatory test, the rule of item 7; every other interval is descriptive. If
+  no decision differs, the bootstrap interval is [0, 0] at any sample size, so the
+  report adds, outside the frozen rule, the exact one-sided 97.5% bound on the share of
+  exact-text groups whose decision could differ and the worst-case change of macro-F1
+  at that share, compared with the margin. With TF32 a row's score depends on its
+  batch; escalated rows whose escalation pass and full pass decide differently are
+  counted separately from rows the gate did not escalate.
+- *Cost analysis (item 8).* The statistic is a ratio of medians: the median over the
+  four trials of a policy's summed forward time, divided by the median for always-FP32
+  in the cascade process. The lowest and highest per-trial ratio are reported beside
+  it. Always-FP32 strict is also timed alone in its own process, so there are six
+  measurements: two cascades and four single models. A single-model ratio compares two
+  processes and is labeled so.
+- *Release rule (item 10).* The six measurements run in a fixed order in one job and
+  stop at the first failure. A full release writes a marker beside the staged Test-B
+  identities; the launcher refuses a second full release from the same inputs. A
+  measurement that has no complete record is rerun unchanged through the launcher's
+  measurement list, which requires that marker and refuses an empty or malformed list;
+  its partial output is kept and, where it holds scores, compared with the rerun. A
+  measurement with a complete record is never rerun; that last rule is procedural and
+  rests on the run register. If a secondary record cannot be produced, the analysis
+  runs without it only with `--allow-missing-secondary` and stamps the output
+  incomplete; the confirmatory test uses the strict cascade alone. The job's time limit
+  is 90 minutes. Rows of the official test file, Test-A and Test-B together, average
+  161.7 tokens after the 1,024-token cap against about 125 for development rows (the
+  text-free length audit of November 17), so the expected runtime is about 43 minutes,
+  not the 35 a row count suggests.
+- *Staging.* The cluster's development directories hold no held-out file. The Test-B
+  and Test-A identities, the population summary and the official test source are
+  staged in a separate release directory, and that access is logged in DATA_REGISTRY
+  before the release job is submitted.
+
 **Unchanged.** D-001 through D-018, every Part 1 result and its evidence, and the
 frozen Part 1 threshold.
 

@@ -4,9 +4,10 @@ This module is the only way the Part 2 scripts read Test-B. A caller must supply
 freeze record and its SHA-256. The freeze is read and validated first; only then are the
 population identities and the original source opened. The freeze fixes every setting of
 the evaluation and the hashes of the release scripts, of the benchmark package and of the
-job launcher, and its own SHA-256 is pinned in scripts/release_pin.py. So neither a
+job launcher, and its own SHA-256 is pinned in scripts/release_pin.json. So neither a
 setting nor the code can change between the freeze and the release without a new freeze
-and a visible change of the pin.
+and a visible change of the pin. The pin is read as data, never imported as code; it
+names the freeze, so the freeze cannot contain its hash, and every run record states it.
 
 The original official test file holds Test-A and Test-B together. As in Part 1, it is
 parsed without displaying or exporting anything, and only rows whose verified identities
@@ -25,12 +26,12 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from precision_benchmark import input_data, study, study_source  # noqa: E402
-from scripts import release_pin  # noqa: E402
 
 ROLE = "test_b"
 PURPOSE = "part2_test_b_freeze"
 GATE_FILE = "docs/evidence/part2-20261203/batched/gate-study-t0/gate.json"
 LAUNCHER = "scripts/measure_cascade_cost.sbatch"
+PIN_FILE = "scripts/release_pin.json"
 REQUIRED_CUBLAS = ":4096:8"
 FREEZE_KEYS = {"schema_version", "purpose", "decision", "released_role", "frozen_at_utc", "review", "dataset", "dataset_revision",
                "population_summary_sha256", "settings", "gate_file_sha256", "script_sha256", "package_source_scheme",
@@ -78,10 +79,27 @@ def same(a, b):
     return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
 
 
+def read_pin():
+    """The pinned freeze hash (None until a freeze is written) and the named reviewers, parsed as data."""
+    try:
+        pin = json.loads((ROOT / PIN_FILE).read_bytes())
+    except (OSError, UnicodeError, ValueError):
+        raise input_data.InputError("The release pin is missing or malformed") from None
+    input_data.require(isinstance(pin, dict) and set(pin) == {"freeze_sha256", "reviewers"}
+                       and (pin["freeze_sha256"] is None or input_data.valid_sha(pin["freeze_sha256"]))
+                       and isinstance(pin["reviewers"], list) and pin["reviewers"]
+                       and all(isinstance(name, str) and name.strip() for name in pin["reviewers"]), "The release pin is malformed")
+    return pin
+
+
+def pin_hash():
+    return source_hash(ROOT / PIN_FILE)
+
+
 def build_freeze(reviewer, review_basis):
-    input_data.require(isinstance(reviewer, str) and reviewer in release_pin.REVIEWERS
+    input_data.require(isinstance(reviewer, str) and reviewer in read_pin()["reviewers"]
                        and isinstance(review_basis, str) and review_basis.strip(),
-                       "The reviewer must be one named in scripts/release_pin.py, with the basis of the review")
+                       "The reviewer must be one named in scripts/release_pin.json, with the basis of the review")
     return dict(schema_version=1, purpose=PURPOSE, decision="D-019", released_role=ROLE,
                 frozen_at_utc=datetime.now(timezone.utc).isoformat(),
                 review=dict(reviewer=reviewer, basis=review_basis.strip()),
@@ -101,7 +119,8 @@ def validate_freeze(freeze):
     require(freeze.get("dataset") == input_data.DATASET and freeze.get("dataset_revision") == input_data.REVISION
             and freeze.get("population_summary_sha256") == study.SUMMARY_SHA, "Freeze names another dataset or population")
     review = freeze.get("review")
-    require(isinstance(review, dict) and set(review) == {"reviewer", "basis"} and review["reviewer"] in release_pin.REVIEWERS
+    require(isinstance(review, dict) and set(review) == {"reviewer", "basis"} and isinstance(review["reviewer"], str)
+            and review["reviewer"] in read_pin()["reviewers"]
             and isinstance(review["basis"], str) and review["basis"].strip(), "Freeze has no recorded review by a named reviewer")
     require(same(freeze.get("settings"), SETTINGS), "Frozen settings differ from the settings of D-019 in this code")
     require(freeze.get("gate_file_sha256") == source_hash(ROOT / GATE_FILE), "The gate file differs from the frozen gate")
@@ -120,8 +139,9 @@ def read_freeze(freeze_path, freeze_sha256):
         raise
     except (KeyError, TypeError, AttributeError, UnicodeError, OSError, ValueError):
         raise input_data.InputError("Malformed freeze; contents suppressed") from None
-    input_data.require(release_pin.FREEZE_SHA256 is not None and freeze_sha256 == release_pin.FREEZE_SHA256,
-                       "This freeze is not the one pinned in scripts/release_pin.py")
+    pinned = read_pin()["freeze_sha256"]
+    input_data.require(pinned is not None and freeze_sha256 == pinned,
+                       "This freeze is not the one pinned in scripts/release_pin.json")
     return freeze
 
 

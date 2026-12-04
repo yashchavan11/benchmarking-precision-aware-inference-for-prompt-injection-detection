@@ -64,6 +64,8 @@ def load_record(folder, mode, role, freeze, freeze_sha, run):
     held_out = role == heldout.ROLE
     if tag.get("held_out_release") is not held_out or tag.get("rehearsal_role") != (None if held_out else role) or role not in record["roles"]:
         raise ValueError(f"Record does not hold the role {role}: {folder}")
+    if tag.get("launcher_sha256") != freeze["launcher_sha256"] or tag.get("release_pin_sha256") != heldout.pin_hash()             or tag.get("tf32_overrides_absent") is not True or tag.get("software_versions_pinned") is not True:
+        raise ValueError(f"Record was not produced through the frozen launcher, pin and environment: {folder}")
     for name, expected in record["files"].items():
         if headroom.sha256_file(folder / name) != expected:
             raise ValueError(f"A score file differs from the hash its run recorded: {folder / name}")
@@ -206,6 +208,8 @@ def cascade_policies(folder, record, role, examples, s, gate):
     if any(abs(abs(scored[i]["low_margin"] - center) - band) > TOLERANCE for i in on_boundary["band"]):
         raise ValueError("The band recomputed from the saved scores does not select the rows the run escalated")
     checks["rows_on_a_routing_boundary_where_the_recomputation_differs"] = {k: len(v) for k, v in on_boundary.items()}
+    # A frozen run records a failed escalation check instead of stopping (the population has been scored by then).
+    checks["escalation_checks_passed_in_every_trial"] = record["roles"][role]["escalation_checks_passed"]
     return dict(scored=scored, labels=labels, low=low, high=high, gated=gated, routed=routed, banded=banded, band_routed=band_routed,
                 checks=checks, center=center)
 
@@ -378,6 +382,11 @@ def markdown(result):
            "| Policy | Rows escalated | Accuracy | Macro-F1 | Injection recall | FPR | ROC-AUC | Decisions differing from FP32 "
            "| Of those: FP32 right / policy right | Helpful / harmful escalations | Escalated rows deciding differently from the full FP32 pass |",
            "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    failed = [run for run, checks in result["execution_checks"].items() if checks["escalation_checks_passed_in_every_trial"] is not True]
+    if failed:
+        out[2:2] = ["**WARNING: in the cascade run(s) %s an escalation pass disagreed with the same trial's full pass beyond the run's "
+                    "tolerance. The run recorded this and continued. The analysis below uses the executed scores; read the count of "
+                    "escalated rows deciding differently from the full pass.**" % ", ".join(failed), ""]
     if result["missing_secondary_records"]:
         out[2:2] = ["**INCOMPLETE: not supplied: %s. The confirmatory test does not use them; the rows and comparisons that depend "
                     "on them are absent.**" % ", ".join(result["missing_secondary_records"]), ""]

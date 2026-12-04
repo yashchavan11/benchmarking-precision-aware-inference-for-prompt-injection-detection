@@ -6,10 +6,16 @@ from unittest.mock import patch
 
 from precision_benchmark import input_data, study, uncertainty
 from precision_benchmark.pilot_inference import canonical, digest, file_hash
-from scripts import analyze_test_b, heldout, measure_cascade_cost, release_pin
+from scripts import analyze_test_b, heldout, measure_cascade_cost
 from tests import test_benchmark
 
-REVIEWER = release_pin.REVIEWERS[0]
+READ_PIN = heldout.read_pin  # the real reader; the tests below replace heldout.read_pin to pin synthetic freezes
+REVIEWER = READ_PIN()["reviewers"][0]
+
+
+def pin(sha):
+    """Stands in for scripts/release_pin.json naming the given freeze."""
+    return patch.object(heldout, "read_pin", lambda: {"freeze_sha256": sha, "reviewers": [REVIEWER]})
 
 
 def new_freeze(**changes):
@@ -41,21 +47,26 @@ class TestBLoaderTests(unittest.TestCase):
             membership_sha256=input_data.id_hash(sorted(ids)), exact_text_groups=len(described),
             class_counts={str(c): sum(r["label"] == c for r in described) for c in (0, 1)})
         fixture.summary["output_files"]["test-b.jsonl"] = digest(raw)
+        # A freeze names the population summary. Freezing again here keeps the freeze valid for this membership, so a
+        # refusal in a test comes from the membership or the source and not from a stale freeze.
+        self.persist_summary()
+
+    def write_freeze(self, freeze, pinned=True):
+        """Write a freeze and, unless told otherwise, pin it as scripts/release_pin.json would."""
+        self.freeze_path.write_text(json.dumps(freeze, sort_keys=True), encoding="utf-8")
+        self.freeze_sha = file_hash(self.freeze_path)
+        patcher = pin(self.freeze_sha if pinned else None)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def persist_summary(self):
+        """Write the fixture's population summary, make it the pinned summary, and freeze against it."""
+        fixture = self.base.fixture
         fixture.persist()
         patcher = patch.object(study, "SUMMARY_SHA", file_hash(fixture.partitions / "summary.json"))
         patcher.start()
         self.addCleanup(patcher.stop)
-        # A freeze names the population summary. Writing a new one here keeps the freeze valid for this membership, so a
-        # refusal in a test comes from the membership or the source and not from a stale freeze.
         self.write_freeze(new_freeze())
-
-    def write_freeze(self, freeze, pinned=True):
-        """Write a freeze and, unless told otherwise, pin it as scripts/release_pin.py would."""
-        self.freeze_path.write_text(json.dumps(freeze, sort_keys=True), encoding="utf-8")
-        self.freeze_sha = file_hash(self.freeze_path)
-        patcher = patch.object(release_pin, "FREEZE_SHA256", self.freeze_sha if pinned else None)
-        patcher.start()
-        self.addCleanup(patcher.stop)
 
     def load(self):
         return heldout.load_test_b(self.freeze_path, self.freeze_sha, self.base.fixture.partitions, self.base.fixture.raw)
@@ -88,6 +99,9 @@ class TestBLoaderTests(unittest.TestCase):
                        dict(settings=dict(settings, gate=dict(settings["gate"], residual_setting=False))),  # False is not 0
                        dict(settings=dict(settings, cascade_runs=["strict_fp32"])),
                        dict(released_role="test_a"), dict(decision="D-014"), dict(schema_version=True), dict(extra_key=1),
+                       dict(purpose="another_purpose"), dict(dataset="another/dataset"), dict(dataset_revision="0" * 40),
+                       dict(population_summary_sha256="0" * 64), dict(package_source_scheme="another-scheme"),
+                       dict(script_sha256={name: "0" * 64 for name in heldout.FROZEN_SCRIPTS}),
                        dict(review={"reviewer": "", "basis": "x"}), dict(review={"reviewer": "Someone Else", "basis": "x"}),
                        dict(review={"reviewer": REVIEWER, "basis": " "}), dict(launcher_sha256="0" * 64),
                        dict(package_source_sha256={"input_data.py": "0" * 64}), dict(gate_file_sha256="0" * 64)]
@@ -110,14 +124,35 @@ class TestBLoaderTests(unittest.TestCase):
             with self.assertRaises(input_data.InputError) as caught:
                 self.load()
             self.assertIn("not the one pinned", str(caught.exception))
-            with patch.object(release_pin, "FREEZE_SHA256", "0" * 64):  # another freeze is pinned
-                with self.assertRaises(input_data.InputError):
+            with pin("0" * 64):  # another freeze is pinned
+                with self.assertRaises(input_data.InputError) as caught:
                     self.load()
+                self.assertIn("not the one pinned", str(caught.exception))
             with self.assertRaises(input_data.InputError):
                 heldout.read_freeze(self.freeze_path, self.freeze_sha)
         self.assertEqual(opened, [])
-        with patch.object(release_pin, "FREEZE_SHA256", self.freeze_sha):
+        with pin(self.freeze_sha):
             self.assertEqual(len(self.load()[1].records), 2)
+
+    def test_the_pin_is_data_with_a_fixed_shape(self):
+        real = READ_PIN()
+        self.assertEqual(set(real), {"freeze_sha256", "reviewers"})
+        self.assertTrue(real["freeze_sha256"] is None or input_data.valid_sha(real["freeze_sha256"]))
+        self.assertFalse((heldout.ROOT / "scripts" / "release_pin.py").exists())  # nothing about the pin is importable code
+        path = self.base.root / "pin.json"
+        with patch.object(heldout, "PIN_FILE", str(path)):
+            for text in ("", "[]", "{", json.dumps({"freeze_sha256": None}), json.dumps({"freeze_sha256": "abc", "reviewers": ["A"]}),
+                         json.dumps({"freeze_sha256": None, "reviewers": []}), json.dumps({"freeze_sha256": None, "reviewers": [" "]}),
+                         json.dumps({"freeze_sha256": None, "reviewers": "A"}), json.dumps({"freeze_sha256": None, "reviewers": ["A"], "x": 1})):
+                path.write_text(text, encoding="utf-8")
+                with self.assertRaises(input_data.InputError, msg=text):
+                    READ_PIN()
+            path.write_text(json.dumps({"freeze_sha256": "0" * 64, "reviewers": ["A"]}), encoding="utf-8")
+            self.assertEqual(READ_PIN(), {"freeze_sha256": "0" * 64, "reviewers": ["A"]})
+            self.assertEqual(heldout.pin_hash(), heldout.source_hash(path))
+            path.unlink()
+            with self.assertRaises(input_data.InputError):
+                READ_PIN()
 
     def test_changed_script_or_gate_invalidates_the_freeze(self):
         with patch.object(heldout, "script_hashes", lambda: {"heldout.py": "0" * 64}):
@@ -149,6 +184,30 @@ class TestBLoaderTests(unittest.TestCase):
         self.assertIn("overlaps Test-A", str(caught.exception))
         self.write_membership(self.rows)
         self.assertEqual(self.load()[1].evidence["test_a_identities_checked"], 4)
+
+    def test_a_summary_that_describes_another_construction_or_other_counts_is_refused(self):
+        summary = self.base.fixture.summary
+
+        def refused(reason, change, restore):
+            change()
+            self.persist_summary()  # the altered summary is the pinned one and the freeze names it: only its content can refuse
+            with self.assertRaises(input_data.InputError) as caught:
+                self.load()
+            self.assertIn(reason, str(caught.exception))
+            restore()
+            self.persist_summary()
+            self.assertEqual(len(self.load()[1].records), 2)
+
+        refused("construction differs", lambda: summary.update(construction_decision="D-000"), lambda: summary.update(construction_decision="D-008"))
+        dataset = summary["dataset"]
+        refused("construction differs", lambda: summary.update(dataset="another/dataset"), lambda: summary.update(dataset=dataset))
+        refused("filename differs", lambda: summary["populations"]["test_b"].update(file="other.jsonl"),
+                lambda: summary["populations"]["test_b"].update(file="test-b.jsonl"))
+        test_a_rows = summary["populations"]["test_a"]["rows"]
+        refused("Test-A identities are incomplete", lambda: summary["populations"]["test_a"].update(rows=test_a_rows + 1),
+                lambda: summary["populations"]["test_a"].update(rows=test_a_rows))
+        refused("Official source count differs", lambda: summary["original_splits"]["test"].update(rows=7),
+                lambda: summary["original_splits"]["test"].update(rows=6))
 
     def test_population_or_source_changed_after_the_summary_is_refused(self):
         fixture = self.base.fixture
@@ -189,8 +248,13 @@ class TestBLoaderTests(unittest.TestCase):
         self.assertEqual(set(freeze["script_sha256"]), set(heldout.FROZEN_SCRIPTS))
         self.assertEqual(set(freeze), heldout.FREEZE_KEYS)
         self.assertEqual(freeze["launcher_sha256"], heldout.source_hash(heldout.ROOT / heldout.LAUNCHER))
-        self.assertIn("release_pin.py", {p.name for p in (heldout.ROOT / "scripts").glob("*.py")})
-        self.assertNotIn("release_pin.py", heldout.FROZEN_SCRIPTS)  # the pin names the freeze, so the freeze cannot hash the pin
+        # The list is spelled out here: a test that compared the freeze only with the constant would accept a shortened list.
+        self.assertEqual(sorted(heldout.FROZEN_SCRIPTS), ["analyze_batched_scores.py", "analyze_benefit_signal.py",
+                                                          "analyze_development_headroom.py", "analyze_test_b.py", "heldout.py",
+                                                          "measure_cascade_cost.py", "score_batched.py", "study_gate.py",
+                                                          "summarize_cascade_cost.py"])
+        self.assertEqual(freeze["package_source_sha256"], heldout.study_source.sources())
+        self.assertEqual(freeze["gate_file_sha256"], "3d87eecb9e899b0ed6d9403c2963afc5b3c7afedc16c73f959ff1a4005cab808")  # D-019 item 4
 
 
 class FrozenSettingsTests(unittest.TestCase):
