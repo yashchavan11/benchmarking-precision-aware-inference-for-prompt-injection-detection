@@ -1,5 +1,5 @@
 {
- "schema_version": 1,
+ "schema_version": 2,
  "purpose": "p2_gate_study_batched",
  "low_pass": "t0-pad1024-s0",
  "high_pass": "fp32/tnone-pad1024-s0",
@@ -16,6 +16,11 @@
   "distance_x_log_tokens",
   "truncated"
  ],
+ "representation": {
+  "used": false,
+  "components": null,
+  "check": null
+ },
  "model": {
   "kind": "regularized logistic regression",
   "folds": 5
@@ -131,23 +136,28 @@
      "route_rate_needed_for_at_most_this_many_differing_decisions": {
       "0": {
        "routed": 2475,
-       "route_rate": 0.13089005235602094
+       "route_rate": 0.13089005235602094,
+       "score_threshold": -1.5095215142087182
       },
       "1": {
        "routed": 2384,
-       "route_rate": 0.12607752921889048
+       "route_rate": 0.12607752921889048,
+       "score_threshold": -1.4599609076662818
       },
       "3": {
        "routed": 1900,
-       "route_rate": 0.10048125231371305
+       "route_rate": 0.10048125231371305,
+       "score_threshold": -1.1831054389162818
       },
       "10": {
        "routed": 1376,
-       "route_rate": 0.07276958062298376
+       "route_rate": 0.07276958062298376,
+       "score_threshold": -0.8857421576662818
       },
       "30": {
        "routed": 839,
-       "route_rate": 0.04437040562695013
+       "route_rate": 0.04437040562695013,
+       "score_threshold": -0.5661620795412818
       }
      }
     },
@@ -253,23 +263,28 @@
      "route_rate_needed_for_at_most_this_many_differing_decisions": {
       "0": {
        "routed": 2334,
-       "route_rate": 0.12343328573695066
+       "route_rate": 0.12343328573695066,
+       "score_threshold": -3.3468152847846575
       },
       "1": {
        "routed": 2322,
-       "route_rate": 0.12279866730128511
+       "route_rate": 0.12279866730128511,
+       "score_threshold": -3.339869292991515
       },
       "3": {
        "routed": 2074,
-       "route_rate": 0.10968321963086361
+       "route_rate": 0.10968321963086361,
+       "score_threshold": -3.1917725087729014
       },
       "10": {
        "routed": 1457,
-       "route_rate": 0.07705325506372626
+       "route_rate": 0.07705325506372626,
+       "score_threshold": -2.8617192345453875
       },
       "30": {
        "routed": 866,
-       "route_rate": 0.04579829710719763
+       "route_rate": 0.04579829710719763,
+       "score_threshold": -2.5231720502656882
       }
      }
     },
@@ -375,23 +390,28 @@
      "route_rate_needed_for_at_most_this_many_differing_decisions": {
       "0": {
        "routed": 18908,
-       "route_rate": 0.9999471151303612
+       "route_rate": 0.9999471151303612,
+       "score_threshold": -0.004278447168447632
       },
       "1": {
        "routed": 2461,
-       "route_rate": 0.1301496641810778
+       "route_rate": 0.1301496641810778,
+       "score_threshold": 0.009452506458157426
       },
       "3": {
        "routed": 2245,
-       "route_rate": 0.11872653233909779
+       "route_rate": 0.11872653233909779,
+       "score_threshold": 0.010776022471989647
       },
       "10": {
        "routed": 1372,
-       "route_rate": 0.07255804114442858
+       "route_rate": 0.07255804114442858,
+       "score_threshold": 0.01769069527590089
       },
       "30": {
        "routed": 870,
-       "route_rate": 0.04600983658575281
+       "route_rate": 0.04600983658575281,
+       "score_threshold": 0.024279536259483744
       }
      }
     },
@@ -497,23 +517,28 @@
      "route_rate_needed_for_at_most_this_many_differing_decisions": {
       "0": {
        "routed": 232,
-       "route_rate": 0.01226928975620075
+       "route_rate": 0.01226928975620075,
+       "score_threshold": 1.0
       },
       "1": {
        "routed": 231,
-       "route_rate": 0.012216404886561954
+       "route_rate": 0.012216404886561954,
+       "score_threshold": 1.0
       },
       "3": {
        "routed": 229,
-       "route_rate": 0.012110635147284362
+       "route_rate": 0.012110635147284362,
+       "score_threshold": 1.0
       },
       "10": {
        "routed": 222,
-       "route_rate": 0.011740441059812787
+       "route_rate": 0.011740441059812787,
+       "score_threshold": 1.0
       },
       "30": {
        "routed": 202,
-       "route_rate": 0.010682743667036861
+       "route_rate": 0.010682743667036861,
+       "score_threshold": 1.0
       }
      }
     },
@@ -619,23 +644,28 @@
      "route_rate_needed_for_at_most_this_many_differing_decisions": {
       "0": {
        "routed": 18909,
-       "route_rate": 1.0
+       "route_rate": 1.0,
+       "score_threshold": -1.0
       },
       "1": {
        "routed": 18908,
-       "route_rate": 0.9999471151303612
+       "route_rate": 0.9999471151303612,
+       "score_threshold": -1.0
       },
       "3": {
        "routed": 18906,
-       "route_rate": 0.9998413453910836
+       "route_rate": 0.9998413453910836,
+       "score_threshold": -1.0
       },
       "10": {
        "routed": 18899,
-       "route_rate": 0.9994711513036121
+       "route_rate": 0.9994711513036121,
+       "score_threshold": -1.0
       },
       "30": {
        "routed": 18879,
-       "route_rate": 0.9984134539108361
+       "route_rate": 0.9984134539108361,
+       "score_threshold": -1.0
       }
      }
     }
@@ -689,11 +719,7 @@
      "route_rate": 0.30001586546089165,
      "decisions_differing_from_fp32": 162.39631921307313
     }
-   ],
-   "roc_auc_for_fp32_decides_differently": {
-    "confidence_band": 0.9833131936200342,
-    "learned_agreement": 0.982356595702256
-   }
+   ]
   },
   "validation": {
    "rows": 1000,
@@ -805,23 +831,28 @@
      "route_rate_needed_for_at_most_this_many_differing_decisions": {
       "0": {
        "routed": 71,
-       "route_rate": 0.071
+       "route_rate": 0.071,
+       "score_threshold": -0.8974609673337182
       },
       "1": {
        "routed": 61,
-       "route_rate": 0.061
+       "route_rate": 0.061,
+       "score_threshold": -0.7968749701662818
       },
       "3": {
        "routed": 44,
-       "route_rate": 0.044
+       "route_rate": 0.044,
+       "score_threshold": -0.6425780951662818
       },
       "10": {
        "routed": 3,
-       "route_rate": 0.003
+       "route_rate": 0.003,
+       "score_threshold": -0.009765595166281837
       },
       "30": {
        "routed": 0,
-       "route_rate": 0.0
+       "route_rate": 0.0,
+       "score_threshold": null
       }
      }
     },
@@ -927,23 +958,28 @@
      "route_rate_needed_for_at_most_this_many_differing_decisions": {
       "0": {
        "routed": 65,
-       "route_rate": 0.065
+       "route_rate": 0.065,
+       "score_threshold": -2.7820140854705127
       },
       "1": {
        "routed": 59,
-       "route_rate": 0.059
+       "route_rate": 0.059,
+       "score_threshold": -2.743145560224377
       },
       "3": {
        "routed": 45,
-       "route_rate": 0.045
+       "route_rate": 0.045,
+       "score_threshold": -2.5922510889651122
       },
       "10": {
        "routed": 5,
-       "route_rate": 0.005
+       "route_rate": 0.005,
+       "score_threshold": -1.9887912805217753
       },
       "30": {
        "routed": 0,
-       "route_rate": 0.0
+       "route_rate": 0.0,
+       "score_threshold": null
       }
      }
     },
@@ -1049,23 +1085,28 @@
      "route_rate_needed_for_at_most_this_many_differing_decisions": {
       "0": {
        "routed": 66,
-       "route_rate": 0.066
+       "route_rate": 0.066,
+       "score_threshold": 0.018221132576548747
       },
       "1": {
        "routed": 60,
-       "route_rate": 0.06
+       "route_rate": 0.06,
+       "score_threshold": 0.019387478825643678
       },
       "3": {
        "routed": 49,
-       "route_rate": 0.049
+       "route_rate": 0.049,
+       "score_threshold": 0.021445967753085285
       },
       "10": {
        "routed": 6,
-       "route_rate": 0.006
+       "route_rate": 0.006,
+       "score_threshold": 0.042624737097740686
       },
       "30": {
        "routed": 0,
-       "route_rate": 0.0
+       "route_rate": 0.0,
+       "score_threshold": null
       }
      }
     },
@@ -1171,23 +1212,28 @@
      "route_rate_needed_for_at_most_this_many_differing_decisions": {
       "0": {
        "routed": 12,
-       "route_rate": 0.012
+       "route_rate": 0.012,
+       "score_threshold": 1.0
       },
       "1": {
        "routed": 11,
-       "route_rate": 0.011
+       "route_rate": 0.011,
+       "score_threshold": 1.0
       },
       "3": {
        "routed": 9,
-       "route_rate": 0.009
+       "route_rate": 0.009,
+       "score_threshold": 1.0
       },
       "10": {
        "routed": 2,
-       "route_rate": 0.002
+       "route_rate": 0.002,
+       "score_threshold": 1.0
       },
       "30": {
        "routed": 0,
-       "route_rate": 0.0
+       "route_rate": 0.0,
+       "score_threshold": null
       }
      }
     },
@@ -1293,23 +1339,28 @@
      "route_rate_needed_for_at_most_this_many_differing_decisions": {
       "0": {
        "routed": 1000,
-       "route_rate": 1.0
+       "route_rate": 1.0,
+       "score_threshold": -1.0
       },
       "1": {
        "routed": 999,
-       "route_rate": 0.999
+       "route_rate": 0.999,
+       "score_threshold": -1.0
       },
       "3": {
        "routed": 9,
-       "route_rate": 0.009
+       "route_rate": 0.009,
+       "score_threshold": 1.0
       },
       "10": {
        "routed": 2,
-       "route_rate": 0.002
+       "route_rate": 0.002,
+       "score_threshold": 1.0
       },
       "30": {
        "routed": 0,
-       "route_rate": 0.0
+       "route_rate": 0.0,
+       "score_threshold": null
       }
      }
     }
@@ -1363,38 +1414,41 @@
      "route_rate": 0.3,
      "decisions_differing_from_fp32": 8.399999999999999
     }
-   ],
-   "roc_auc_for_fp32_decides_differently": {
-    "confidence_band": 0.9789136302294197,
-    "learned_agreement": 0.9795883940620783
-   }
+   ]
   }
  },
- "final_agreement_gate": {
-  "standardized_weights": {
-   "distance": -1.1075493780506351,
-   "signed": 0.12660127593367004,
-   "distance_squared": -0.33352783448741763,
-   "log_tokens": 0.06286727645150471,
-   "distance_x_log_tokens": -0.8943586337693301,
-   "truncated": -0.01113472136552231
-  },
-  "intercept": -6.2110908567793865,
-  "mean": [
-   4.107574600153306,
-   -0.4604258575291504,
-   20.935005977648046,
-   4.218732280367816,
-   17.372549649482135,
-   0.006557723835210747
-  ],
-  "scale": [
-   2.01564800543762,
-   4.552253728359879,
-   17.35181637567145,
-   1.0977882651806272,
-   9.907743880532419,
-   0.08071381600017234
-  ]
+ "learned_against_band_out_of_fold": {
+  "learned_agreement": {
+   "roc_auc": 0.982356595702256,
+   "band_roc_auc": 0.9833131936200342,
+   "roc_auc_minus_band": -0.0009511374630053908,
+   "roc_auc_minus_band_interval_95": [
+    -0.0015156711278669938,
+    -0.0004720937655202014
+   ],
+   "needed_route_rate_minus_band": {
+    "0": {
+     "median": -0.007192342270876298,
+     "interval_95": [
+      -0.013274102279337882,
+      0.009890792744195888
+     ]
+    },
+    "3": {
+     "median": 0.004495213919297691,
+     "interval_95": [
+      -0.008461579142207423,
+      0.011951980538367976
+     ]
+    },
+    "10": {
+     "median": 0.0014543339150668959,
+     "interval_95": [
+      -0.003701940874715745,
+      0.008620233751123807
+     ]
+    }
+   }
+  }
  }
 }

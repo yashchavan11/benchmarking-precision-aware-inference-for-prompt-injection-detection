@@ -35,8 +35,6 @@ Route rate needed to leave at most this many decisions different from FP32:
 | 10 | 7.3% | 7.7% | 7.3% | 1.2% |
 | 30 | 4.4% | 4.6% | 4.6% | 1.1% |
 
-ROC-AUC for predicting that FP32 decides differently: confidence band 0.9833, learned agreement gate 0.9824.
-
 ## validation (1000 rows)
 
 Without escalation 12 decisions differ from FP32 (FP32 right on 10, the low model on 2). Accuracy: low model 0.8620, FP32 0.8700.
@@ -68,5 +66,10 @@ Route rate needed to leave at most this many decisions different from FP32:
 | 10 | 0.3% | 0.5% | 0.6% | 0.2% |
 | 30 | 0.0% | 0.0% | 0.0% | 0.0% |
 
-ROC-AUC for predicting that FP32 decides differently: confidence band 0.9789, learned agreement gate 0.9796.
+## Learned gates against the confidence band, out of fold
 
+Paired bootstrap within class, 1000 draws. Negative route-rate differences favor the learned gate.
+
+| Gate | ROC-AUC | Band ROC-AUC | Difference [95% interval] | Needed route rate for 0 / 3 / 10 differing, gate minus band, points [95% interval] |
+|---|---:|---:|---:|---|
+| learned_agreement | 0.9824 | 0.9833 | -0.0010 [-0.0015, -0.0005] | -0.72 [-1.33, +0.99]; +0.45 [-0.85, +1.20]; +0.15 [-0.37, +0.86] |

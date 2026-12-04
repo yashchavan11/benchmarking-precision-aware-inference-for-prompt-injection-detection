@@ -53,10 +53,18 @@ def summarize(cascade_path, single_paths):
         median = lambda key: statistics.median(t[key] for t in trials)
         fp32_time = median("high_forward_seconds")
         fp32_reference = scores(cascade_path, role, "fp32_score")
+
+        def single_peak(precision, role):
+            if precision not in singles or role not in singles[precision][1]["roles"]:
+                return None
+            return max(t["peak_allocated_bytes"] for t in singles[precision][1]["roles"][role]["trials"])
+
         rows = [dict(policy="Always-" + high_name, forward_seconds=fp32_time, time_relative_to_fp32=1.0, route_rate=None,
                      accuracy=trials[0]["always_fp32"]["accuracy"], macro_f1=trials[0]["always_fp32"]["macro_f1"],
                      decisions_differing_from_fp32=[0] * len(trials),
-                     peak_allocated_bytes=None, note="timed with the low model also resident")]
+                     wall_time_relative_to_fp32=1.0,
+                     peak_allocated_bytes=single_peak("fp32-tf32" if tf32 else "fp32", role), note="timed with the low model also resident; "
+                     "peak from a separate single-model process when available")]
         for precision, label in (("fp32-tf32", "Always-FP32 with TF32 enabled"), ("fp16", "Always-FP16")):
             if precision not in singles or role not in singles[precision][1]["roles"] or (tf32 and precision == "fp32-tf32"):
                 continue
@@ -67,6 +75,7 @@ def summarize(cascade_path, single_paths):
                 raise ValueError(f"{precision} was not measured on the same rows")
             rows.append(dict(policy=label, forward_seconds=item["median_forward_seconds"],
                              time_relative_to_fp32=item["median_forward_seconds"] / fp32_time, route_rate=None,
+                             wall_time_relative_to_fp32=item["median_wall_seconds"] / median("high_wall_seconds"),
                              accuracy=item["quality_trial_0"]["accuracy"], macro_f1=item["quality_trial_0"]["macro_f1"],
                              decisions_differing_from_fp32=[sum(int(own[k] >= frozen) != int(v >= frozen) for k, v in fp32_reference.items())],
                              peak_allocated_bytes=max(t["peak_allocated_bytes"] for t in item["trials"]),
@@ -76,7 +85,9 @@ def summarize(cascade_path, single_paths):
                          forward_seconds=low_time, time_relative_to_fp32=statistics.median(t["always_low_time_relative_to_always_fp32"] for t in trials),
                          route_rate=0.0, accuracy=trials[0]["always_low"]["accuracy"], macro_f1=trials[0]["always_low"]["macro_f1"],
                          decisions_differing_from_fp32=[t["always_low"]["decisions_differing_from_fp32"] for t in trials],
-                         peak_allocated_bytes=None, note="timed with FP32 also resident"))
+                         wall_time_relative_to_fp32=median("low_wall_seconds") / median("high_wall_seconds"),
+                         peak_allocated_bytes=single_peak("int8", role), note="timed with FP32 also resident; peak from a separate "
+                         "single-model process when available"))
         def is_band(key):
             try:
                 float(key)
@@ -98,8 +109,11 @@ def summarize(cascade_path, single_paths):
                              route_rate=statistics.median(i["route_rate"] for i in items),
                              accuracy=items[0]["accuracy"], macro_f1=items[0]["macro_f1"],
                              decisions_differing_from_fp32=[i["decisions_differing_from_fp32"] for i in items],
-                             peak_allocated_bytes=max(i["memory"]["peak_allocated_bytes"] for i in items),
-                             note="both models resident"))
+                             peak_allocated_bytes=max(i.get("cascade_peak_allocated_bytes", i["memory"]["peak_allocated_bytes"]) for i in items),
+                             escalated_decisions_differing_from_the_full_high_pass=[
+                                 i.get("escalated_decisions_differing_from_the_full_high_pass") for i in items],
+                             note="both models resident; peak over the low pass and the escalation pass"
+                             if "cascade_peak_allocated_bytes" in items[0] else "both models resident; peak of the escalation pass only"))
         by_policy = {row["policy"]: row for row in rows}
         for row in rows:
             for other, key in (("Always-FP16", "time_relative_to_fp16"), ("Always-FP32 with TF32 enabled", "time_relative_to_fp32_tf32")):
@@ -128,13 +142,15 @@ def markdown(result):
     ratio = lambda v: "n/a" if v is None else "%.2f" % v
     for role, block in result["roles"].items():
         out += ["## %s (%d rows)" % (role, block["rows"]), "",
-                "| Policy | Route rate | Forward time (s) | Time vs always-%s | Time vs FP32 with TF32 | Time vs FP16 | Accuracy | Macro-F1 "
-                "| Decisions differing from always-%s, by trial | Peak allocated (MiB) |" % (result["high_name"], result["high_name"]),
-                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+                "| Policy | Route rate | Forward time (s) | Time vs always-%s | Wall time vs always-%s | Time vs FP32 with TF32 | Time vs FP16 "
+                "| Accuracy | Macro-F1 | Decisions differing from always-%s, by trial | Peak allocated (MiB) |" % (
+                    result["high_name"], result["high_name"], result["high_name"]),
+                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
         for row in block["policies"]:
-            out.append("| %s | %s | %.2f | %.2f | %s | %s | %.4f | %.4f | %s | %s |" % (
+            out.append("| %s | %s | %.2f | %.2f | %s | %s | %s | %.4f | %.4f | %s | %s |" % (
                 row["policy"], "n/a" if row["route_rate"] is None else "%.1f%%" % (100 * row["route_rate"]), row["forward_seconds"],
-                row["time_relative_to_fp32"], ratio(row["time_relative_to_fp32_tf32"]), ratio(row["time_relative_to_fp16"]),
+                row["time_relative_to_fp32"], ratio(row.get("wall_time_relative_to_fp32")), ratio(row["time_relative_to_fp32_tf32"]),
+                ratio(row["time_relative_to_fp16"]),
                 row["accuracy"], row["macro_f1"], ", ".join(str(v) for v in row["decisions_differing_from_fp32"]),
                 "n/a" if row["peak_allocated_bytes"] is None else "%.0f" % (row["peak_allocated_bytes"] / 2 ** 20)))
         if block["consistency_checks"]:

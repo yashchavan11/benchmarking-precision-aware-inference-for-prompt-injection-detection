@@ -95,6 +95,20 @@ def timed_pass(model, tokens, ids, order_rows, token_budget, max_rows, hidden_ou
     return margins, scores, forward, time.perf_counter() - start, len(batches)
 
 
+def assemble(low_pred, routed, escalation_scores, escalation_margins, high_scores, high_margins, frozen):
+    """Final cascade decisions, and a row-level check of the escalation pass against the same trial's full high pass.
+
+    A routed row takes the decision of the escalation pass; every other row keeps the low decision. If escalated
+    results were attached to the wrong rows, the routed rows would disagree with the full pass, which is counted here.
+    """
+    final, mismatched, largest = list(low_pred), 0, 0.0
+    for i in routed:
+        final[i] = int(escalation_scores[i] >= frozen)
+        mismatched += int(final[i] != int(high_scores[i] >= frozen))
+        largest = max(largest, abs(escalation_margins[i] - high_margins[i]))
+    return final, mismatched, largest
+
+
 def decisions_quality(labels, final, reference):
     q = headroom.quality(labels, final)
     return dict(accuracy=q["accuracy"], macro_f1=q["macro_f1"], injection_recall=q["injection_recall"], fpr=q["fpr"],
@@ -126,7 +140,9 @@ def run(args):
                   batching=dict(token_budget=args.token_budget, max_rows=args.max_rows, policy="length-sorted, left-padded (score_batched.py)"),
                   trials=args.trials, limited_to_first_rows=args.limit or None, frozen_fp32_threshold=frozen,
                   cublas_workspace_config=os.environ.get("CUBLAS_WORKSPACE_CONFIG"), source_commit=os.environ.get("PAI_SOURCE_COMMIT"),
-                  script_sha256=file_hash(__file__), package_source_sha256=study_source.sources(), checkpoint=checkpoint, roles={})
+                  script_sha256=file_hash(__file__), package_source_sha256=study_source.sources(), checkpoint=checkpoint,
+                  supporting_script_sha256={name: file_hash(ROOT / "scripts" / name) for name in (
+                      "score_batched.py", "study_gate.py", "analyze_development_headroom.py")}, roles={})
     write_json(output / "cost.json", record)
     tokenizer, runtime = tokenizer_audit.load_native(args.assets, docs["config.json"])
     native_evidence.check_tokenizer(runtime)
@@ -143,21 +159,35 @@ def run(args):
 
     def load(precision):
         runner = TorchRunner("fp32" if precision == "fp32-tf32" else precision, Path(args.checkpoint).parent, args.device)
+        name = runner.environment()[0]["gpu_name"]
+        if not any(part == "A100" or part.startswith("A100-") for part in name.split()):
+            raise ValueError("Observed GPU is outside the A100 family used for Part 1")
         return score_batched.BatchedModel(runner), runner
+
+    def set_outlier_threshold(model):
+        changed = model.set_int8_threshold(args.int8_threshold)
+        if changed != 196:
+            raise ValueError(f"Expected to set the outlier threshold on 196 quantized layers, set {changed}")
+        return changed
+
+    def warm_up(model, block):
+        # Every eighth row in length order: the batches have the shapes of the real plan, at an eighth of its cost.
+        rows = sorted(range(len(block["ids"])), key=lambda i: len(block["tokens"][i]))[::8]
+        timed_pass(model, block["tokens"], block["ids"], rows, args.token_budget, args.max_rows)
 
     if args.mode == "single":
         model, runner = load(args.precision)
         if args.precision == "fp32-tf32":
             torch.backends.cuda.matmul.allow_tf32 = True
             torch.backends.cudnn.allow_tf32 = True
-        if args.precision == "int8":
-            model.set_int8_threshold(args.int8_threshold)
+        changed = set_outlier_threshold(model) if args.precision == "int8" else None
         record.update(precision=args.precision, int8_outlier_threshold=args.int8_threshold if args.precision == "int8" else None,
+                      int8_modules_set=changed,
                       tf32_matmul=torch.backends.cuda.matmul.allow_tf32, environment=runner.environment()[0],
                       memory_after_loading=memory(torch, device))
         for role, block in data.items():
             everything = list(range(len(block["ids"])))
-            timed_pass(model, block["tokens"], block["ids"], everything[:min(len(everything), 256)], args.token_budget, args.max_rows)
+            warm_up(model, block)
             trials = []
             for trial in range(args.trials):
                 torch.cuda.reset_peak_memory_stats(device)
@@ -174,7 +204,7 @@ def run(args):
             write_json(output / "cost.json", record)
     else:
         low, low_runner = load("int8")
-        low.set_int8_threshold(args.int8_threshold)
+        changed = set_outlier_threshold(low)
         after_low = memory(torch, device)
         high, high_runner = load("fp32")
         if args.high_tf32:
@@ -189,8 +219,9 @@ def run(args):
             gate_thresholds = {"gate<=%d" % r: gate["thresholds_from_out_of_fold_scores"][str(r)]["score_threshold"]
                                for r in args.gate_residuals}
             low.keep_hidden = gate["hidden_pca"] is not None
-        record.update(low=dict(precision="int8", int8_outlier_threshold=args.int8_threshold, operating_threshold=args.low_threshold,
-                               operating_logit=center), high=dict(precision="fp32", tf32_matmul=bool(args.high_tf32)),
+        record.update(low=dict(precision="int8", int8_outlier_threshold=args.int8_threshold, int8_modules_set=changed,
+                               operating_threshold=args.low_threshold, operating_logit=center),
+                      high=dict(precision="fp32", tf32_matmul=bool(args.high_tf32)),
                       bands_logits=list(args.bands), environment=high_runner.environment()[0],
                       gate=None if gate is None else dict(file_sha256=file_hash(args.gate), name=args.gate_name, features=gate["features"],
                                                           score_thresholds=gate_thresholds),
@@ -199,9 +230,8 @@ def run(args):
             ids, tokens, labels, truncated = block["ids"], block["tokens"], block["labels"], block["truncated"]
             lengths = [len(row) for row in tokens]
             everything = list(range(len(ids)))
-            warm = everything[:min(len(everything), 256)]
-            timed_pass(low, tokens, ids, warm, args.token_budget, args.max_rows)
-            timed_pass(high, tokens, ids, warm, args.token_budget, args.max_rows)
+            warm_up(low, block)
+            warm_up(high, block)
             bands = sorted(set(args.bands) | (set(CHECK_BANDS) if role == "eligible_validation" else set()))
             policies = [repr(band) for band in bands] + list(gate_thresholds)
             trials = []
@@ -212,9 +242,9 @@ def run(args):
                     torch.cuda.reset_peak_memory_stats(device)
                     margins, scores, forward, wall, batches = timed_pass(high, tokens, ids, everything, args.token_budget, args.max_rows)
                     entry.update(high_forward_seconds=forward, high_wall_seconds=wall, high_batches=batches, high_memory=memory(torch, device))
-                    return scores
+                    return scores, margins
 
-                high_scores = high_pass() if trial % 2 else None
+                high_scores, high_margins = high_pass() if trial % 2 else (None, None)
                 torch.cuda.reset_peak_memory_stats(device)
                 hidden = {} if low.keep_hidden else None
                 low_margins, low_scores, forward, wall, batches = timed_pass(low, tokens, ids, everything, args.token_budget, args.max_rows, hidden)
@@ -231,24 +261,32 @@ def run(args):
                     else:
                         routed = [i for i in everything if abs(low_margins[i] - center) <= float(policy)]
                     selection = time.perf_counter() - start
-                    _, scores, forward, wall, batches = timed_pass(high, tokens, ids, routed, args.token_budget, args.max_rows)
-                    escalated[policy] = (routed, scores)
+                    margins, scores, forward, wall, batches = timed_pass(high, tokens, ids, routed, args.token_budget, args.max_rows)
+                    escalated[policy] = (routed, scores, margins)
                     entry["bands"][policy] = dict(
                         routed=len(routed), route_rate=len(routed) / len(everything), selection_seconds=selection,
                         escalation_forward_seconds=forward, escalation_wall_seconds=wall, escalation_batches=batches,
                         cascade_forward_seconds=entry["low_forward_seconds"] + selection + forward,
                         cascade_wall_seconds=entry["low_wall_seconds"] + selection + wall, memory=memory(torch, device))
+                    entry["bands"][policy]["cascade_peak_allocated_bytes"] = max(
+                        entry["low_memory"]["peak_allocated_bytes"], entry["bands"][policy]["memory"]["peak_allocated_bytes"])
                 if high_scores is None:
-                    high_scores = high_pass()
+                    high_scores, high_margins = high_pass()
                 high_pred = [int(high_scores[i] >= frozen) for i in everything]
                 entry["always_low"] = decisions_quality(labels, low_pred, high_pred)
                 entry["always_fp32"] = decisions_quality(labels, high_pred, high_pred)
-                for policy, (routed, scores) in escalated.items():
-                    final = list(low_pred)
-                    for i in routed:
-                        final[i] = int(scores[i] >= frozen)
+                for policy, (routed, scores, margins) in escalated.items():
+                    final, mismatched, largest = assemble(low_pred, routed, scores, margins, high_scores, high_margins, frozen)
                     item = entry["bands"][policy]
                     item.update(decisions_quality(labels, final, high_pred))
+                    item.update(escalated_decisions_differing_from_the_full_high_pass=mismatched,
+                                largest_escalated_margin_difference_from_the_full_high_pass=largest)
+                    # Strict FP32 is batch-invariant to 1e-4 logits (V-063), so any disagreement means a wrong row mapping.
+                    # With TF32 the tolerance is looser, but a mapping error would still show as widespread disagreement.
+                    if (not args.high_tf32 and (mismatched or largest > 1e-3)) or mismatched > max(2, 0.005 * len(routed)):
+                        record["roles"][role] = dict(rows=len(everything), trials=trials + [entry])
+                        write_json(output / "cost.json", record)
+                        raise ValueError(f"Escalation pass disagrees with the full high pass on routed rows ({policy}: {mismatched}, {largest})")
                     item["time_relative_to_always_fp32"] = item["cascade_forward_seconds"] / entry["high_forward_seconds"]
                     item["wall_time_relative_to_always_fp32"] = item["cascade_wall_seconds"] / entry["high_wall_seconds"]
                 entry["always_low_time_relative_to_always_fp32"] = entry["low_forward_seconds"] / entry["high_forward_seconds"]
@@ -281,7 +319,8 @@ def run(args):
                     wall_time_relative_to_always_fp32=statistics.median(i["wall_time_relative_to_always_fp32"] for i in items),
                     decisions_differing_from_fp32=[i["decisions_differing_from_fp32"] for i in items],
                     accuracy=[i["accuracy"] for i in items],
-                    peak_allocated_bytes=max(i["memory"]["peak_allocated_bytes"] for i in items))
+                    escalated_decisions_differing_from_the_full_high_pass=[i["escalated_decisions_differing_from_the_full_high_pass"] for i in items],
+                    cascade_peak_allocated_bytes=max(i["cascade_peak_allocated_bytes"] for i in items))
             record["roles"][role]["summary"] = summary
             write_json(output / "cost.json", record)
     record.update(status="complete", completed_at_utc=datetime.now(timezone.utc).isoformat())
@@ -307,7 +346,7 @@ def main(argv=None):
     parser.add_argument("--roles", nargs="+", default=list(score_batched.ROLES))
     parser.add_argument("--token-budget", type=int, default=16384)
     parser.add_argument("--max-rows", type=int, default=1024)
-    parser.add_argument("--trials", type=int, default=3)
+    parser.add_argument("--trials", type=int, default=4, help="an even number balances low-first and high-first trials")
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--limit", type=int, default=0)
     args = parser.parse_args(argv)

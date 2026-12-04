@@ -13,15 +13,21 @@
 # Integrated cascade cost on development rows (scripts/measure_cascade_cost.py). Same
 # allocation shape and thread settings as scripts/run_part1.sbatch, including the cuBLAS
 # workspace setting (D-016). Submit with --chdir=<exported code directory>. Arguments:
-#   environment checkpoint assets access partitions raw-dir output part low-threshold
-# part is "smoke", "a" (16,384-token batches: cascade, FP16 alone, FP32 with TF32 alone)
-# or "b" (4,096-token batches and batch one: where the cascade is expected to lose).
+#   environment checkpoint assets access partitions raw-dir output part low-threshold [gate.json]
+# Parts with the confidence band as the only routing rule (first measurement):
+#   "smoke"; "a" (16,384-token batches: cascade, FP16 alone, FP32 with TF32 alone);
+#   "b" (4,096-token batches and batch one: where the cascade is expected to lose).
+# Parts with the learned gate of gate.json as the routing rule and the band as baseline:
+#   "smoke2"; "c" (escalation to strict FP32, INT8 alone, and an exact-length pass of the
+#   low model); "d" (escalation to FP32 with TF32 enabled, and strict FP32 alone).
 set -uo pipefail
 test -n "${SLURM_JOB_ID:-}"
-test "$#" -eq 9 || { echo 'Expected 9 arguments.' >&2; exit 2; }
+test "$#" -eq 9 || test "$#" -eq 10 || { echo 'Expected 9 or 10 arguments.' >&2; exit 2; }
 readonly run_root="$(pwd -P)"
 readonly python="$1/bin/python" checkpoint="$2" assets="$3" access="$4" partitions="$5" raw="$6" output="$7" part="$8" low="$9"
-case "$part" in smoke|a|b) ;; *) echo 'part must be smoke, a or b' >&2; exit 2 ;; esac
+readonly gate="${10:-}"
+case "$part" in smoke|a|b) ;; smoke2|c|d) test -f "$gate" || { echo 'This part needs a gate file.' >&2; exit 2; } ;;
+  *) echo 'part must be smoke, a, b, smoke2, c or d' >&2; exit 2 ;; esac
 for path in "$1" "$checkpoint" "$assets" "$access" "$partitions" "$raw" "$output"; do
   [[ "$path" = /* ]] || { echo 'Use absolute paths.' >&2; exit 2; }
 done
@@ -70,6 +76,19 @@ case "$part" in
     measure cascade-batch-one --mode cascade --trials 2 --max-rows 1 --roles eligible_validation
     measure fp32-tf32-4096 --mode single --precision fp32-tf32 --trials 2 --token-budget 4096
     measure fp16-4096 --mode single --precision fp16 --trials 2 --token-budget 4096 ;;
+  smoke2)
+    measure cascade-gate-16384 --mode cascade --limit 96 --trials 2 --gate "$gate" --bands 1.5
+    measure cascade-gate-tf32-16384 --mode cascade --limit 96 --trials 2 --gate "$gate" --bands 1.5 --high-tf32
+    measure int8-16384 --mode single --precision int8 --limit 96 --trials 1 ;;
+  c)
+    measure cascade-gate-16384 --mode cascade --trials 4 --gate "$gate" --bands 1.5
+    measure int8-16384 --mode single --precision int8 --trials 3
+    echo "$(date -u +%FT%TZ) start int8-exact-length" >> "$output/sequence.txt"
+    "$python" scripts/score_batched.py --precision int8 --output "$output/int8-exact-length" --assets "$assets"       --checkpoint "$checkpoint" --access "$access" --partitions "$partitions" --raw-dir "$raw" --passes 0:0:0       > "$output/int8-exact-length.log" 2>&1 || status=1
+    echo "$(date -u +%FT%TZ) end int8-exact-length" >> "$output/sequence.txt" ;;
+  d)
+    measure cascade-gate-tf32-16384 --mode cascade --trials 4 --gate "$gate" --bands 1.5 --high-tf32
+    measure fp32-16384 --mode single --precision fp32 --trials 2 ;;
 esac
 uptime > "$output/uptime-at-end.txt" 2>&1
 sacct -j "$SLURM_JOB_ID" -X --format=JobID,Partition,NodeList,AllocTRES%60,Elapsed,State > "$output/accounting-at-end.txt" 2>&1
