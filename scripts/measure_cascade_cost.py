@@ -281,9 +281,11 @@ def run(args):
                     item.update(decisions_quality(labels, final, high_pred))
                     item.update(escalated_decisions_differing_from_the_full_high_pass=mismatched,
                                 largest_escalated_margin_difference_from_the_full_high_pass=largest)
-                    # Strict FP32 is batch-invariant to 1e-4 logits (V-063), so any disagreement means a wrong row mapping.
-                    # With TF32 the tolerance is looser, but a mapping error would still show as widespread disagreement.
-                    if (not args.high_tf32 and (mismatched or largest > 1e-3)) or mismatched > max(2, 0.005 * len(routed)):
+                    # Strict FP32 is batch-invariant to 1e-4 logits (V-063), so a larger margin difference means a wrong
+                    # row mapping. A decision can still differ for a row that sits on the threshold itself: the frozen
+                    # threshold equals one validation row's batch-one score (V-066). With TF32 the margin tolerance is
+                    # looser, but a mapping error would still show as widespread disagreement.
+                    if (not args.high_tf32 and largest > 1e-3) or mismatched > max(2, 0.005 * len(routed)):
                         record["roles"][role] = dict(rows=len(everything), trials=trials + [entry])
                         write_json(output / "cost.json", record)
                         raise ValueError(f"Escalation pass disagrees with the full high pass on routed rows ({policy}: {mismatched}, {largest})")
