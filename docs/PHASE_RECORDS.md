@@ -7,10 +7,10 @@ session state and the next task are summarized in [STATUS.md](STATUS.md).
 
 ## Completion ledger
 
-Part 1 is complete through P1-E. Part 2 is complete through P2-E on branch
-`yash/part2-gate-study`, with automated review only: no teammate has yet reviewed the
-Part 2 code or results. A blank closeout reference means no completion evidence is
-recorded, not that the requirements have passed.
+Part 1 is complete through P1-E. Part 2 is complete through P2-E and was merged into
+`main` on December 5 (D-020), with automated review only: no teammate has yet reviewed
+the Part 2 code or results. Phase F is ready for submission. A blank closeout reference
+means no completion evidence is recorded, not that the requirements have passed.
 
 | Phase and authoritative plan | Status | Closeout / evidence reference |
 |---|---|---|
@@ -24,7 +24,7 @@ recorded, not that the requirements have passed.
 | [P2-C — Learned-gate development](ROADMAP.md#p2-c--learned-gate-and-diagnostic-iterations) | Complete, 2026-12-04 | Part 2 closeout below; RES-019, D-018, V-064, V-065 |
 | [P2-D — System and final freeze](ROADMAP.md#p2-d--integrated-system-full-cost-measurement-and-policy-freeze) | Complete, 2026-12-04 | Part 2 closeout below; RES-020, D-019 with Amendment A1, `freeze-02.json`, V-066 through V-068 |
 | [P2-E — Confirmation](ROADMAP.md#p2-e--confirmatory-evaluation-and-tradeoff-interpretation) | Complete, 2026-12-04; human review pending | Part 2 closeout below; R-P2-E-20261204-04, RES-021, V-069, EXP-014 |
-| [F — Final delivery](ROADMAP.md#f--reproducibility-and-final-delivery) | Not started | None recorded |
+| [F — Final delivery](ROADMAP.md#f--reproducibility-and-final-delivery) | Ready for submission, 2026-12-05; submission and human review open | Phase F record below; V-070, D-020 |
 
 ## Phase closeout template
 
@@ -260,3 +260,25 @@ seen data. Test-B has not been read.
 - **Completion decision:** the five gates are met on the evidence above, under
   automated review. Human review of the Part 2 code and results is a condition that
   remains open.
+
+## Phase F - reproducibility and final delivery, December 5
+
+- **Owner / reviewer / date:** Yash directed session S-20261203-01, with Claude Code
+  assistance; December 5, 2026. Checks were automated (V-070). No teammate has reviewed
+  the Part 2 code, RES-021, the report or the deck.
+- **Status:** the repository, the report and the deck are ready; the submission itself
+  and the teammates' confirmation of the contribution statement are open (STATUS).
+
+| Completion gate (ROADMAP) | What satisfies it |
+|---|---|
+| Reported claims trace to valid evidence | 113 claims in the slides, the report and the speaker script recomputed from the primary evidence files: V-070, `docs/evidence/final-check-20261205/claims-output.txt`. README tables checked against the same sources. |
+| Analysis can be reproduced | In a fresh clone, every result table with a documented offline command regenerates from the committed evidence, Part 1 and Part 2: V-070, `verify-output.txt`. Commands: README, USAGE and the evidence READMEs. |
+| Method and limitations are understandable without earlier chats | README (design, findings, limits), RES-021 and its limits, the Part 2 closeout above, REPORTING. |
+| Course requirements in REPORTING are satisfied | Public repository with README.md, `precision_benchmark/__init__.py`, modules and unit tests; report of four pages with the required sections; deck of nine slides. Submission is by the team. |
+
+- **Merge:** `yash/part2-gate-study` was merged into `main` on December 5 (D-020).
+- **Test-A and Test-B kept apart:** the report, the deck and the README present Part 1
+  on Test-A and Part 2 on Test-B in separate tables and compare policies only within
+  one population.
+- **Residual limitations:** those of RES-021 and RES-009. The Part 2 results have had
+  automated checks only.

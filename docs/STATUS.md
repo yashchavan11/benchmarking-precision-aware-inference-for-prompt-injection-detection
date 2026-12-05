@@ -1,10 +1,10 @@
 # Current project state and handoff
 
-## Current state - Part 2 complete through the Test-B evaluation, December 4
+## Current state - both parts complete, Part 2 merged into `main`, December 5
 
-**Snapshot.** Prepared December 4, 2026, about 21:15 US Eastern, session S-20261203-01,
-Yash directing with Claude Code assistance. All of this work is on branch
-`yash/part2-gate-study`; `main` is unchanged at the Part 1 state, and no Part 1 result,
+**Snapshot.** Prepared December 5, 2026, session S-20261203-01, Yash directing with
+Claude Code assistance. The Part 2 work was done on branch `yash/part2-gate-study` and
+was merged into `main` on December 5 at Yash's direction (D-020). No Part 1 result,
 threshold or evidence file was modified. Read RES-021 (the Test-B result), D-019 with
 its Amendment A1 (the freeze) and the Part 2 closeout in PHASE_RECORDS first; D-015 to
 D-018 give the working rules, scenario, low model and gate.
@@ -81,15 +81,26 @@ inputs with the release marker (`inputs/`, EXP-014). A100 time used by this sess
 [rehearsal](evidence/part2-freeze-20261204/slurm-accounting.txt),
 [release](evidence/part2-freeze-20261204/release-01/slurm-accounting.txt)).
 
+**Final check.** V-070, December 5: in a fresh clone the 303 unit tests pass, every
+result table with a documented offline command regenerates from the committed evidence,
+and 113 claims in the slides, the report and the speaker script agree with the primary
+evidence files. Scripts and outputs are in `docs/evidence/final-check-20261205/`.
+
+**Deliverables.** The report (four pages on export) and the nine-slide deck are in
+Yash's Claude account; REPORTING lists their sections, slides and sources. The checked
+text of both is in `docs/evidence/final-check-20261205/deliverables/`. The repository
+has the items the course sheet asks for: README.md, the package with its `__init__.py`,
+modules and unit tests.
+
 **Not reviewed by a teammate.** The Part 2 code, the freeze's release path and RES-021
-have had automated review and recomputation only. The branch needs a human review
-before it is merged into `main` or its result goes into the submission.
+have had automated review and recomputation only (V-069, V-070). Yash merged the branch
+on December 5 (D-020). A teammate review is still open and is not implied by the merge.
 
 | Order | Next bounded task | Recognizable completion condition |
 |---|---|---|
-| 1 | A teammate reviews the Part 2 branch: RES-021 with V-069, the freeze (D-019), and the release evidence. | A review recorded in CONTRIBUTIONS and VALIDATION_LOG with what was examined, or findings to fix. |
-| 2 | Final report (at most four pages, per the course's instruction sheet) and slides (5 to 10), due December 9. Part 2 inputs are in REPORTING, "December 4 Part 2 result for the final report and slides". Drafts of both exist in Yash's Claude account (REPORTING, "Final presentation draft, December 4" and "Final report draft, December 5"). The deck's cover lists the four authors, and the report exports to four pages (checked December 5). The team reviews both, confirms the contribution statements and rehearses the talk to five minutes. | Tables and wording follow that section and D-019 item 9; every number traces to RES-009 or RES-021. |
-| 3 | Decide whether and how `yash/part2-gate-study` is merged into `main` (Yash and the team). | A recorded decision; no push to `main` without it. |
+| 1 | Submit by December 9: export the report as PDF and the deck as PowerPoint or PDF from Yash's Claude account, and submit them with the repository link. | The submitted files are the checked versions (REPORTING, V-070), and the report is at most four pages. |
+| 2 | Each teammate confirms the sentence about their own contribution in the report. | Confirmed, or corrected in the report before submission. |
+| 3 | A teammate reviews the Part 2 code and RES-021, with V-069, V-070 and the freeze (D-019). | A review recorded in CONTRIBUTIONS and VALIDATION_LOG with what was examined, or findings to fix. |
 
 ## December 1 snapshot - Part 1 complete
 

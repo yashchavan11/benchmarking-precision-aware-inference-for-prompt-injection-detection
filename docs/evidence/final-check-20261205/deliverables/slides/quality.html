@@ -1,0 +1,40 @@
+<section id="quality" class="s" data-transition="fade">
+<p class="eyebrow">TEST-B · DETECTION QUALITY</p>
+<h2 class="title">On held-out Test-B, the gated cascade matches FP32</h2>
+<div class="hero">
+<div class="hero-part" style="width:420px">
+<p class="label">THE ONE PRE-DECLARED TEST</p>
+<p class="mid">+0.000 points</p>
+<p class="note">macro-F1, gated minus always-FP32</p>
+</div>
+<div class="plot" style="width:560px; height:130px; margin-top:0">
+<svg class="plot-svg" width="560" height="130" viewBox="0 0 560 130" aria-label="The 95 percent interval of the macro-F1 difference runs from minus 0.024 to plus 0.024 points around zero, well to the right of the non-inferiority margin at minus 0.10.">
+<path d="M20 64 H540" stroke="#9AA5B4" stroke-width="2" fill="none"/>
+<path d="M366.7 52 V76" stroke="#9AA5B4" stroke-width="2" fill="none"/>
+<path d="M77.8 36 V92" stroke="#0F1B2D" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M296.1 64 H437.1" stroke="#6A4CE2" stroke-width="10" fill="none" stroke-linecap="round"/>
+<circle cx="366.7" cy="64" r="11" fill="#6A4CE2" stroke="#FCFDFE" stroke-width="3"/>
+</svg>
+<p class="anno" style="left:187px; top:0; width:360px; text-align:center">95% interval of the difference</p>
+<p class="anno" style="left:0; top:98px; width:170px; text-align:center">margin −0.10</p>
+<p class="anno" style="left:237px; top:98px; width:120px; text-align:center">−0.024</p>
+<p class="anno" style="left:376px; top:98px; width:120px; text-align:center">+0.024</p>
+</div>
+<div class="hero-part fill">
+<p class="mid">2 of 11,758</p>
+<p class="note">decisions differ from FP32, one each way. Non-inferiority within 0.10 points is shown.</p>
+</div>
+</div>
+<table class="tbl" style="margin-top:20px">
+<tr class="thead"><th class="th" style="width:24%">Policy</th><th class="thr" style="width:9.5%">Precision</th><th class="thr" style="width:9.5%">Recall</th><th class="thr" style="width:9.5%">FPR</th><th class="thr" style="width:9.5%">False positives</th><th class="thr" style="width:9.5%">Missed injections</th><th class="thr" style="width:9.5%">Macro-F1</th><th class="thr" style="width:9.5%">Accuracy</th><th class="thr" style="width:9.5%">Differ from FP32</th></tr>
+<tr><td class="td">Always FP32, strict</td><td class="num">0.6167</td><td class="num">0.6411</td><td class="num">0.1517</td><td class="num">1,292</td><td class="num">1,164</td><td class="num">0.7417</td><td class="num">0.7911</td><td class="num">0</td></tr>
+<tr><td class="td">Always INT8, outlier path off</td><td class="num">0.6053</td><td class="num">0.6053</td><td class="num">0.1503</td><td class="num">1,280</td><td class="num">1,280</td><td class="num">0.7275</td><td class="num">0.7823</td><td class="num">354</td></tr>
+<tr class="hl"><td class="td">Gated, learned gate</td><td class="num">0.6167</td><td class="num">0.6411</td><td class="num">0.1517</td><td class="num">1,292</td><td class="num">1,164</td><td class="num">0.7417</td><td class="num">0.7911</td><td class="num">2</td></tr>
+<tr><td class="td">Gated, confidence band</td><td class="num">0.6164</td><td class="num">0.6411</td><td class="num">0.1520</td><td class="num">1,294</td><td class="num">1,164</td><td class="num">0.7415</td><td class="num">0.7910</td><td class="num">2</td></tr>
+<tr><td class="td">Always FP32, TF32 enabled</td><td class="num">0.6168</td><td class="num">0.6408</td><td class="num">0.1516</td><td class="num">1,291</td><td class="num">1,165</td><td class="num">0.7416</td><td class="num">0.7911</td><td class="num">2</td></tr>
+<tr><td class="td">Always FP16</td><td class="num">0.6160</td><td class="num">0.6401</td><td class="num">0.1520</td><td class="num">1,294</td><td class="num">1,167</td><td class="num">0.7411</td><td class="num">0.7907</td><td class="num">5</td></tr>
+</table>
+<p class="note" style="margin-top:12px">Test-B has 8,515 benign and 3,243 injection prompts. INT8 alone is 1.42 macro-F1 points below FP32 [−1.86, −0.99], with 116 more missed injections; the gate escalated 352 of the 354 prompts on which the two models disagree.</p>
+<p class="src">RES-021, one frozen release · precision and the two counts were added after the outcomes were seen (descriptive)</p>
+<div class="pg"></div>
+</section>

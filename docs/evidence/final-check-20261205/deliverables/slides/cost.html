@@ -1,0 +1,46 @@
+<section id="cost" class="s" data-transition="fade">
+<p class="eyebrow">TEST-B · COST</p>
+<h2 class="title">The cascade takes 62% of strict FP32’s time</h2>
+<div class="cg">
+<div class="cg-h"><p class="cg-ht cg-ht-left">Policy</p></div>
+<div class="cg-h"><div class="lg-row"><div class="lg"><div class="sw bar-int8"></div><p class="lg-t">INT8</p></div><div class="lg"><div class="sw bar-fp32"></div><p class="lg-t">FP32</p></div><div class="lg"><div class="sw bar-fp16"></div><p class="lg-t">FP16</p></div></div></div>
+<div class="cg-h"><p class="cg-ht">Time (s)</p></div>
+<div class="cg-h"><p class="cg-ht">vs strict FP32</p></div>
+<div class="cg-h"><p class="cg-ht">Sent to FP32</p></div>
+<div class="cg-h"><p class="cg-ht">Prompts per second</p></div>
+<div class="cg-h"><p class="cg-ht">Peak GPU MiB</p></div>
+<div class="cg-h"><p class="cg-ht">Differ from FP32</p></div>
+
+<p class="cg-c cg-name">Always FP32, strict</p>
+<div class="cg-bars"><div class="cbar-h bar-fp32" style="width:400px"></div></div>
+<p class="cg-c">132.1</p><p class="cg-c">1.00</p><p class="cg-c">all</p><p class="cg-c">89</p><p class="cg-c">5,138</p><p class="cg-c">0</p>
+
+<p class="cg-c cg-name cg-hl">Gated, learned gate</p>
+<div class="cg-bars cg-hl"><div class="cbar-h cbar-first bar-int8" style="width:118px"></div><div class="cbar-h bar-fp32" style="width:129px"></div></div>
+<p class="cg-c cg-hl">81.6</p><p class="cg-c cg-hl">0.62</p><p class="cg-c cg-hl">24.1%</p><p class="cg-c cg-hl">144</p><p class="cg-c cg-hl">5,885</p><p class="cg-c cg-hl">2</p>
+
+<p class="cg-c cg-name">Gated, confidence band</p>
+<div class="cg-bars"><div class="cbar-h cbar-first bar-int8" style="width:118px"></div><div class="cbar-h bar-fp32" style="width:141px"></div></div>
+<p class="cg-c">85.6</p><p class="cg-c">0.65</p><p class="cg-c">25.8%</p><p class="cg-c">137</p><p class="cg-c">5,885</p><p class="cg-c">2</p>
+
+<p class="cg-c cg-name">Always FP32, TF32 enabled</p>
+<div class="cg-bars"><div class="cbar-h bar-fp32" style="width:134px"></div></div>
+<p class="cg-c">44.1</p><p class="cg-c">0.33</p><p class="cg-c">all</p><p class="cg-c">266</p><p class="cg-c">5,138</p><p class="cg-c">2</p>
+
+<p class="cg-c cg-name">Always INT8, outlier path off</p>
+<div class="cg-bars"><div class="cbar-h bar-int8" style="width:117px"></div></div>
+<p class="cg-c">38.6</p><p class="cg-c">0.29</p><p class="cg-c">none</p><p class="cg-c">304</p><p class="cg-c">3,219</p><p class="cg-c">354</p>
+
+<p class="cg-c cg-name">Always FP16</p>
+<div class="cg-bars"><div class="cbar-h bar-fp16" style="width:101px"></div></div>
+<p class="cg-c">33.4</p><p class="cg-c">0.25</p><p class="cg-c">none</p><p class="cg-c">352</p><p class="cg-c">3,609</p><p class="cg-c">5</p>
+</div>
+<div class="spacer"></div>
+<div class="facts">
+<p class="note"><b class="ink">Why 0.62, not development’s 0.39.</b> Test-B has about twice as many prompts near the threshold: the gate escalated 24.1% of them, against 12.4%.</p>
+<p class="note"><b class="ink">Two single models are cheaper.</b> FP32 with TF32 enabled (0.33) and FP16 (0.25) run faster and stay within 5 decisions of strict FP32.</p>
+<p class="note"><b class="ink">Where the cascade loses.</b> At batch one it takes 1.56 to 1.65 times strict FP32’s time (development), and it keeps both models in memory.</p>
+</div>
+<p class="src">Forward time over 120 batches of up to 16,384 tokens, median of 4 trials; strict = TF32 disabled (RES-021)</p>
+<div class="pg"></div>
+</section>

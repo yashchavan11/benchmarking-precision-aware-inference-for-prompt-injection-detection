@@ -145,6 +145,14 @@ title and the sentence about AI coding assistance were removed. Open points: eac
 teammate should confirm the sentence about their own contribution; references 3, 4 and
 6 to 9 give the first author only. No teammate has reviewed the draft.
 
+**Final check, December 5 (V-070).** Every number in the deck and the report was
+checked against the primary evidence files by script (113 claims, the charts' geometry
+included), and all agree. The interval bar on slide 7 was redrawn about one pixel wider
+to match the exact bounds; no number changed. The checked text of the deck and the
+report, the check scripts and their outputs are in
+`docs/evidence/final-check-20261205/`. A timed speaker script for slides 3 to 9 exists
+as a local file and is not in the repository.
+
 ## December 1 Part 1 evidence for presentation and final reporting
 
 Use the [Test-A handoff](evidence/part1-20261201/README.md) for held-out quality,

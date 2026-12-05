@@ -1,0 +1,98 @@
+Benchmarking Precision-Aware Inference 
+for Prompt Injection Detection
+Authors: Shreyas Shukla, Viraj Paradkar, Yash Chavan, Hareeshwar Muthu Kumaran
+Code: github.com/yashchavan11/benchmarking-precision-aware-inference-for-prompt-
+injection-detection
+Summary
+A learned gate lets an 8-bit copy of a prompt-injection detector handle most prompts and
+still reproduce full-precision (FP32) decisions on held-out data, at 62% of the time of FP32
+with TF32 disabled.
+We studied how numerical precision changes the quality and cost of one frozen classifier,
+Sentinel v2 (0.6B parameters) [1, 2], on the PromptShield dataset [3], using one NVIDIA
+A100 GPU. Part 1 compared 32-bit (FP32), 16-bit (FP16) and 8-bit (INT8, LLM.int8 [4])
+execution: detection quality was equal, but INT8 was 3.4 times slower. Part 2 traced the
+slowdown to LLM.int8's outlier handling, turned it off, and added a gate that sends
+uncertain prompts to FP32. On 11,758 held-out prompts the gated detector differed from
+FP32 on 2 decisions.
+Architecture and method
+The system is a two-stage cascade: INT8 scores every prompt, a small learned gate picks
+the prompts where FP32 would probably decide differently, and FP32 scores only those.
+The cascade: two stages and one gate
+Page 1 of 4
+Data. All development used PromptShield's official training and validation splits (18,909
+and 1,000 prompts). The official test split was divided by groups of identical text into Test-
+A for Part 1 and Test-B for Part 2, 11,758 prompts each. Each was scored once, after all
+settings were frozen. The decision threshold maximizes macro-F1, the primary metric, on
+the validation prompts.
+Precision treatments. FP32 (TF32 disabled, called strict FP32), FP16 and INT8 run the
+same checkpoint with PyTorch and Transformers [6, 7]. INT8 is the bitsandbytes LLM.int8
+quantization [4, 5] of the model's 196 projection layers. LLM.int8 keeps weights in 8 bits
+but, in every layer, finds the activation columns with values above 6.0 and multiplies them
+separately in 16-bit. Setting that threshold to 0 turns this outlier path off, and the
+cascade's first stage uses that setting.
+Gate. A regularized logistic regression, fitted with NumPy [8] on the training prompts,
+predicts whether FP32 will decide differently from INT8. Its six features come from the
+INT8 pass: the score's distance from the threshold and its square, the signed score, log
+prompt length, distance times log length, and a truncation flag. Prompts above the gate
+threshold are re-scored in FP32, and FP32's decision replaces INT8's. All settings and one
+test were frozen before Test-B was read: the cascade matches FP32 if the 95% interval of
+their macro-F1 difference stays above −0.10 points.
+Results
+Part 1. Quality was equal and INT8 was the slowest. FP32, FP16 and INT8 scored macro-F1
+0.7327, 0.7327 and 0.7333 on Test-A. On single requests they served 31.5, 31.3 and 9.3
+requests per second and used 2,483, 1,321 and 932 MiB of GPU memory.
+Why INT8 was slow. INT8 stayed 71 to 82 ms slower than FP16 at every prompt length from
+16 to 1,024 tokens, so the cost is fixed per layer and is not arithmetic. Outlier handling
+accounts for 50% of that gap, outlier detection for 29% and the plain 8-bit path for 20%;
+the 8-bit multiply itself takes 1.6 ms of a 104 ms pass. The LLM.int8 paper reports
+slowdowns below 6.7B parameters [4], and SmoothQuant attributes them to the same
+mixed-precision overhead [9]. With the outlier path off, batched INT8 ran 1.5 times faster
+but disagreed with FP32 more often: 232 against 151 of 18,909 training decisions.
+Page 2 of 4
+Part 2 on Test-B. The gated cascade matched FP32 at 0.62 of strict FP32's time.
+Time is forward time relative to strict FP32, which took 132.1 s for the 11,758 prompts. The
+pre-declared test passed: the gated-minus-FP32 macro-F1 difference was +0.000 points
+(95% interval −0.024 to +0.024). The gate sent 24.1% of prompts to FP32, including 352 of
+the 354 on which the two models disagree. INT8 alone was 1.42 macro-F1 points lower and
+missed 116 more injections. The learned gate did about what a fixed confidence band did.
+Limits. The results hold for one model, one dataset, one GPU and bulk batched scoring,
+and count forward time only. FP16 and FP32 with TF32 enabled were cheaper than the
+cascade and within 5 decisions of strict FP32. The gate reproduces FP32, errors included.
+Precision and false positives were added after the outcomes were seen.
+Development diagnostic on one A100: 3 treatments at 6 prompt lengths
+Policy Precision Recall False positives Macro-F1 Differ from FP32 Time
+FP32, strict 0.6167 0.6411 1,292 0.7417 0 1.00
+INT8, path off 0.6053 0.6053 1,280 0.7275 354 0.29
+Gated, learned gate 0.6167 0.6411 1,292 0.7417 2 0.62
+Gated, confidence band 0.6164 0.6411 1,294 0.7415 2 0.65
+FP32, TF32 enabled 0.6168 0.6408 1,291 0.7416 2 0.33
+FP16 0.6160 0.6401 1,294 0.7411 5 0.25
+Page 3 of 4
+Statement of contributions
+Shreyas Shukla: the evaluator package and its tests, the Part 1 implementation,
+qualitative error cases, and review of the decision threshold and the Part 2 freeze.
+Viraj Paradkar: dataset and preprocessing: the shared preprocessing module, its
+checks, and input verification for Part 1.
+Yash Chavan: data and model audits, the test partitions, all cluster runs, the INT8
+slowdown study, the gate, the Test-B evaluation, and the presentation.
+Hareeshwar Muthu Kumaran: runtime and resource analysis: the resource-summary
+module and its tests, and an independent recomputation of the profiling results.
+References
+1. Rogue Security. prompt-injection-jailbreak-sentinel-v2, model card. Hugging Face.
+2. D. Ivry and O. Nahum. Sentinel: SOTA model to protect against prompt injections.
+arXiv:2506.05446, 2025.
+3. D. Jacob et al. PromptShield: Deployable Detection for Prompt Injection Attacks. ACM
+CODASPY 2025. Dataset: hendzh/PromptShield.
+4. T. Dettmers et al. LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale.
+NeurIPS 2022.
+5. bitsandbytes, version 0.48.2.
+6. A. Paszke et al. PyTorch: An Imperative Style, High-Performance Deep Learning Library.
+NeurIPS 2019. Version 2.9.1.
+7. T. Wolf et al. Transformers: State-of-the-Art Natural Language Processing. EMNLP
+2020. Version 4.57.1, with accelerate, tokenizers and huggingface-hub.
+8. C. R. Harris et al. Array programming with NumPy. Nature, 2020.
+9. G. Xiao et al. SmoothQuant: Accurate and Efficient Post-Training Quantization for
+Large Language Models. ICML 2023.
+10. J. D. Hunter. Matplotlib: A 2D Graphics Environment. Computing in Science and
+Engineering, 2007.
+Page 4 of 4

@@ -225,3 +225,16 @@ results, the release code and the rehearsal (V-065, V-067, V-068). The Test-B re
 the release (V-069). These are automated checks. No teammate review of the Part 2 code
 or of RES-021 is recorded yet, and none is credited.
 
+## December 5 - Final report, presentation, final check and merge
+
+Yash directed the rest of session S-20261203-01. He asked for the final presentation
+and the final report, set their content and order, corrected them (length, byline,
+authors on the cover), decided to keep the repository's records public, asked for the
+final check and decided the merge into `main` (D-020). He chose to present the
+introduction and the overall explanation himself.
+
+The deck, the report, the speaker script, the README and USAGE updates, the final check
+(V-070) and the records were Claude Code-assisted. The report's statement of
+contributions describes the four members' work; the assistance is documented in this
+record. No teammate review of the report, the deck or the Part 2 results is recorded,
+and none is credited.

@@ -1,0 +1,22 @@
+<section id="claims" class="s-night">
+<p class="eyebrow eyebrow-night">CLAIMS AND LIMITS</p>
+<h2 class="title title-night">What the results establish, and what they do not</h2>
+<div class="row fill" style="gap:72px">
+<div class="col fill">
+<div class="col-head"><x-icon name="CheckCircle" class="ico"></x-icon><h3 class="col-title">Established</h3></div>
+<div class="item"><p class="claim">The gated cascade matches FP32 on held-out data</p><p class="support">Confirmatory test: macro-F1 difference +0.000 points [−0.024, +0.024], inside the 0.10 margin.</p></div>
+<div class="item"><p class="claim">Faster than strict FP32, better than INT8 alone</p><p class="support">0.62 of strict FP32’s forward time; +1.42 macro-F1 points over INT8 [+1.00, +1.85].</p></div>
+<div class="item"><p class="claim">The gate finds the disagreements</p><p class="support">It escalated 352 of the 354 prompts on which INT8 and FP32 decide differently.</p></div>
+<div class="item"><p class="claim">INT8’s slowness is the outlier path, not arithmetic</p><p class="support">About 80% of its gap to FP16 at batch one. With the path off, INT8 runs 1.5 times faster.</p></div>
+</div>
+<div class="col fill">
+<div class="col-head"><x-icon name="Warning" class="ico"></x-icon><h3 class="col-title">Not established</h3></div>
+<div class="item"><p class="claim">That the cascade is the cheapest way to match FP32</p><p class="support">FP32 with TF32 enabled (0.33) and FP16 (0.25) are cheaper on this GPU.</p></div>
+<div class="item"><p class="claim">That a gate can beat FP32</p><p class="support">It copies FP32, errors included: both models are wrong on 19.8% of Test-B.</p></div>
+<div class="item"><p class="claim">That learning beats a simple confidence band</p><p class="support">Both leave 2 decisions different; the learned gate takes 0.62 of the time, the band 0.65.</p></div>
+<div class="item"><p class="claim">That it holds beyond this setup</p><p class="support">One model, one dataset, one GPU. At batch one the cascade takes 1.56 to 1.65 times strict FP32’s time in development.</p></div>
+</div>
+</div>
+<p class="src src-night">Scope: one checkpoint, one dataset, one A100, bulk batched scoring; times relative to strict FP32 (TF32 disabled)</p>
+<div class="pg pg-night"></div>
+</section>

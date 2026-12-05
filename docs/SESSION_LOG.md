@@ -198,8 +198,21 @@ PDF export was counted and read page by page. At his request the date and name l
 under the title and the sentence about AI coding assistance were removed from the
 report, and the four authors were added to the deck's cover.
 
+**December 5: final check and merge.** Yash asked for a final check of everything, a
+merge of the branch into `main` and all records brought up to date. The check is V-070:
+a fresh clone passes the 303 unit tests; every result table with a documented offline
+command regenerates from the committed evidence; 113 claims in the slides, the report
+and the speaker script were recomputed from the primary evidence files and agree. It
+found one thing to correct in the deliverables, a one-pixel offset of the interval bar
+on slide 7. It also found that the README still described the study as planned and had
+no Part 2 commands. The README was rewritten for the completed study, USAGE gained a
+Part 2 section, and the Part 2 evidence README now explains why the regenerated
+development cost summary has more columns than the committed one. A timed speaker
+script for slides 3 to 9 was written to a local file at Yash's request and is not in
+the repository. Yash decided the merge (D-020); `main` had not moved since December 1.
+
 Unresolved: no teammate has reviewed the Part 2 code, RES-021, the slide deck or the
-report draft; the branch is not merged. No job is running.
+report. The report and the deck are not yet submitted. No job is running.
 
 ## S-20261201-03 - Presentation evidence and Windows analysis maintenance
 

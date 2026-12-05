@@ -56,6 +56,15 @@ and b; `cost/cascade-cost-02.tgz`, parts c and d):
 python scripts/summarize_cascade_cost.py --cascade <cost-02>/part-c-01/cascade-gate-16384 --single <cost-01>/part-a-01/fp16-16384 <cost-01>/part-a-01/fp32-tf32-16384 <cost-02>/part-c-01/int8-16384 <cost-02>/part-d-01/fp32-16384 --output outputs/cost-summary-new
 ```
 
+The committed summaries in `cost/` were written by an earlier version of this script.
+The current version, the one frozen for the Test-B evaluation, prints two more columns
+(the per-trial range and the escalation check) and separate rows for single models
+timed in their own process. So its output is not byte-identical to the committed
+summary. Every cell the two tables share is the same: on December 5, 2026 all 160 cells
+of `cost/summary-learned-gate-strict-fp32/cascade_cost.md` were compared with the
+regenerated table and none differed (V-070). Every other command in this section
+reproduces its committed files byte for byte.
+
 ## Reading the latency records
 
 - Each `r1-*.json` is one variant in a fresh process: `grid` (batch and length sweep),

@@ -1,0 +1,51 @@
+A. Test-B archive SHA-256 against the receipt                               MATCH
+      252a24be17332b92
+A. archive members against the checksum list                                33 of 33 match
+A. frozen analysis: frozen_evaluation.json                                  IDENTICAL
+A. frozen analysis: frozen_evaluation.md                                    IDENTICAL
+A. cost summary: cascade_cost.json                                          IDENTICAL
+A. cost summary: cascade_cost.md                                            IDENTICAL
+A. cost summary (TF32 cascade): cascade_cost.json                           IDENTICAL
+A. cost summary (TF32 cascade): cascade_cost.md                             IDENTICAL
+A. independent recomputation (recompute_testb.py)                           IDENTICAL to committed output
+A. written-table check (md_check_testb.py)                                  IDENTICAL to committed output
+A. per-trial extras (release_extras.py)                                     IDENTICAL to committed output
+A. confusion counts and precision (extra_metrics.py)                        IDENTICAL to committed output
+A. independent bootstrap, all intervals (boot_all_testb.py)                 IDENTICAL to committed output
+B. RES-010/011 latency summary, run 01: grid.csv                            IDENTICAL
+B. RES-010/011 latency summary, run 01: latency_diagnostic.json             IDENTICAL
+B. RES-010/011 latency summary, run 01: latency_diagnostic.md               IDENTICAL
+B. latency summary, run 02: grid.csv                                        IDENTICAL
+B. latency summary, run 02: latency_diagnostic.json                         IDENTICAL
+B. latency summary, run 02: latency_diagnostic.md                           IDENTICAL
+B. RES-010/015 INT8 mechanism summary: int8_mechanism.json                  IDENTICAL
+B. RES-010/015 INT8 mechanism summary: int8_mechanism.md                    IDENTICAL
+B. RES-012 operating point: operating_point.json                            IDENTICAL
+B. RES-012 operating point: operating_point.md                              IDENTICAL
+B. RES-014 CPU probe: cpu_probe.json                                        IDENTICAL
+B. RES-014 CPU probe: cpu_probe.md                                          IDENTICAL
+B. RES-013 development headroom: development_headroom.json                  IDENTICAL
+B. RES-013 development headroom: development_headroom.md                    IDENTICAL
+B. RES-013 benefit signal: benefit_signal.json                              IDENTICAL
+B. RES-013 benefit signal: benefit_signal.md                                IDENTICAL
+B. RES-018 batched scores: batched_scores.json                              IDENTICAL
+B. RES-018 batched scores: batched_scores.md                                IDENTICAL
+B. RES-019 gate study and the fitted gate: gate.json                        IDENTICAL
+B. RES-019 gate study and the fitted gate: gate_study.json                  IDENTICAL
+B. RES-019 gate study and the fitted gate: gate_study.md                    IDENTICAL
+B. regenerated gate.json SHA-256 is the one the freeze names                YES
+      3d87eecb9e899b0e
+B. RES-020 development cost summary: cells shared with the committed table  IDENTICAL
+      160 cells compared, 0 differ; the current script adds columns and rows, so the files are not byte-identical
+C. RES-009 Test-A analysis pack: paired_intervals.csv                       IDENTICAL
+C. RES-009 Test-A analysis pack: quality\paired.csv                         IDENTICAL
+C. RES-009 Test-A analysis pack: quality\quality.csv                        IDENTICAL
+C. RES-009 Test-A analysis pack: reliability_bins.csv                       IDENTICAL
+C. RES-009 Test-A analysis pack: truncation_groups.csv                      IDENTICAL
+C. RES-009 Test-A analysis pack: validation_resources.csv                   IDENTICAL
+C. RES-007/008 development packet (verify_part1_development.py)             exit 0
+      }
+C. RES-008 resource receipt recheck                                         exit 0
+      81 checks passed. Recomputed evidence matches part1-resource-recheck-20261201.json.
+
+checks: 44, not clean: 0

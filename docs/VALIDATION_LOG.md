@@ -1,5 +1,63 @@
 # Correctness and validity evidence
 
+### V-070 - Final check before the merge: regeneration, claims in the deliverables, repository
+
+S-20261203-01, December 5. Branch `yash/part2-gate-study`, cloned fresh from GitHub at
+commit `a521ad1` and then rerun on the working tree that was committed with this entry.
+Python 3.11.9 with NumPy 2.4.6 on a Windows workstation; no GPU, model or dataset file
+was used. Scripts, outputs and the checked text of the deliverables:
+`docs/evidence/final-check-20261205/`.
+
+- **Unit tests.** `python -m unittest discover -s tests` in the fresh clone: 303 tests,
+  all pass, 1 skipped (the optional plotting test). Without NumPy 247 tests run and three
+  Part 2 test modules fail to import; README and USAGE now say that NumPy is needed.
+- **Test-B (RES-021).** The archive has the SHA-256 of the receipt and all 33 members
+  match the checksum list. The frozen analysis and both cost summaries, regenerated with
+  the receipt's commands, are identical to the committed files. The five recomputation
+  scripts reproduce their committed outputs, the independent bootstrap of all 144
+  interval numbers included. The frozen analysis verified the freeze, its pin and the
+  frozen script hashes on this checkout, so no frozen file has changed.
+- **Part 2 development (RES-010 to RES-020).** The commands of the evidence README were
+  rerun. The latency summaries of both runs, the mechanism summary, the operating-point
+  analysis, the CPU probe, the development headroom, the benefit signal, the batched
+  scores and the gate study reproduce their committed files exactly, and the regenerated
+  `gate.json` has the SHA-256 that the freeze names. The development cost summary
+  differs in layout only: the script was extended before the freeze and now prints two
+  more columns and own-process rows. All 160 cells of the committed table equal the
+  regenerated ones. The evidence README now says so.
+- **Part 1 (RES-007 to RES-009).** `stage_part1_evidence.py` restored the published
+  archives. `part1_analysis_pack.py` reproduced the six committed tables (quality,
+  paired counts, paired intervals, reliability bins, truncation groups, validation
+  resources). `verify_part1_development.py` exited 0, and the resource receipt recheck
+  passed its 81 checks.
+- **Deliverables against the evidence.** `claims_check.py` recomputed 113 claims made in
+  the nine slides, the report (text extracted from its exported PDF) and the speaker
+  script. It reads the primary evidence files, not prose: the Part 1 tables, the latency
+  grid, the 64-token detail, the outlier breakdown, the threshold sweep, the gate study
+  table, the frozen analysis and the archived cost record. It also recomputes the
+  geometry of every chart in the slides (bar widths, column heights, line points). All
+  113 agree. Two numbers that no summary file stores were recomputed from raw records:
+  the int8 multiply kernel time (8,224 microseconds over 5 profiled forwards, 1.6 ms
+  each, from `latency/run-01/r1-int8.json`) and the INT8 decisions that change between
+  two batch orders (111 with the outlier threshold at 6.0, 3 with the path off, from the
+  batched score archive).
+- **One correction.** On slide 7 the interval bar had been drawn from the rounded bounds
+  of plus and minus 0.024 and sat about one pixel from the exact bounds (-0.0244,
+  +0.0244). It was redrawn. No number on any slide or in the report changed.
+- **README.** Rewritten to describe the completed study. Its two result tables were
+  compared by script with the Part 1 CSV files and the report tables in REPORTING, and
+  its quickstart commands were run as written in the fresh clone; the Test-B replay
+  reproduces the committed analysis.
+- **Links and course items.** All 413 relative links in the 61 markdown files resolve.
+  The repository has what the course sheet lists: README.md with purpose, organization
+  and usage examples, `precision_benchmark/__init__.py`, modules and unit tests.
+- **Report and deck.** The report's PDF export has four pages. The deck has nine slides.
+
+**Limits.** Automated, and run by the session that produced the deliverables; it is not
+a human review. The checks rebuild tables from stored records. They do not run the
+detector again, so no time or score was re-measured. The release directory on the
+cluster was not inspected again.
+
 ### V-069 - The Test-B release: completeness, identity and recomputation
 
 S-20261203-01, December 4. R-P2-E-20261204-04, job 12412893, node d3233, one NVIDIA A100

@@ -1,0 +1,38 @@
+<section id="outlier" class="s" data-transition="fade">
+<p class="eyebrow">THE MECHANISM</p>
+<h2 class="title">The outlier path is a second, 16-bit multiply in each layer</h2>
+<p class="txt" style="width:1560px">LLM.int8 stores weights in 8 bits. A few activation columns carry values too large to round safely, so every layer pulls those “outlier” columns out and multiplies them in 16-bit instead.</p>
+<div class="flow" style="margin-top:24px">
+<div class="node" style="width:200px"><p class="node-k">INPUT</p><p class="node-t">Activations, 16-bit</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="node" style="width:300px"><p class="node-k">1 · DETECT</p><p class="node-t">Any value above 6.0? The answer is read back to the CPU.</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="lanes" style="width:660px">
+<div class="node node-int8"><p class="node-k">2 · REGULAR COLUMNS</p><p class="node-t">Quantize → int8 multiply → dequantize</p></div>
+<div class="node node-fp16"><p class="node-k">3 · OUTLIER COLUMNS</p><p class="node-t">Gather, dequantize weights → 16-bit multiply</p></div>
+</div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="node" style="width:200px"><p class="node-k">4 · ADD</p><p class="node-t">Sum of both results</p></div>
+</div>
+<div class="spacer"></div>
+<p class="label">WHERE 104.5 MS GOES: ONE INT8 FORWARD PASS, 64 TOKENS, BATCH ONE</p>
+<div class="seg-row" style="margin-top:10px">
+<div class="seg seg-a" style="width:484px"><p class="seg-t">30.6 ms</p></div>
+<div class="seg seg-b" style="width:237px"><p class="seg-t">+15.0 ms</p></div>
+<div class="seg seg-c" style="width:340px"><p class="seg-t">+21.5 ms</p></div>
+<div class="seg seg-d" style="width:591px"><p class="seg-t seg-t-light">+37.3 ms</p></div>
+</div>
+<div class="seg-row" style="margin-top:10px">
+<p class="seg-cap" style="width:484px">What the same pass costs in FP16</p>
+<p class="seg-cap" style="width:237px">Plain 8-bit path: 20% of the gap</p>
+<p class="seg-cap" style="width:340px">Detecting outliers, with the CPU readback: 29%</p>
+<p class="seg-cap" style="width:591px">Handling outliers: gather, dequantize, second multiply, add: 50%</p>
+</div>
+<div class="facts" style="margin-top:26px">
+<p class="note"><b class="ink">Outliers are the common case.</b> 167 to 180 of the 196 layers take this path on real prompts.</p>
+<p class="note"><b class="ink">Every layer waits on the CPU.</b> 749 device-to-host copies per forward, against 1 for FP16.</p>
+<p class="note"><b class="ink">It is built for large models.</b> The paper reports slowdowns below 6.7B parameters; this model has 0.6B.</p>
+</div>
+<p class="src">RES-010 and its follow-up (V-060) · LLM.int8: Dettmers et al., 2022</p>
+<div class="pg"></div>
+</section>

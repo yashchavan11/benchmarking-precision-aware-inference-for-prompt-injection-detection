@@ -28,6 +28,7 @@ experimental validation.
 | D-017 | Part 2 low model: INT8 with the LLM.int8 outlier path off | Yash's decision on December 4: the cascade's first stage is the Part 1 INT8 quantization with the outlier threshold set to 0. It is a different INT8 treatment from Part 1's and is labeled as such. | Detailed record below; RES-010, RES-018, RES-019. |
 | D-018 | Part 2 gate: the learned agreement gate on score and length features | Yash's decision on December 4: the cascade's routing rule is the iteration-1 learned gate; the hidden-state gate is not pursued; the confidence band is reported as a baseline. | Detailed record below; RES-019. |
 | D-019 | Part 2 freeze for the single Test-B evaluation | Every setting of the Test-B evaluation: outlier-off INT8 first, strict FP32 on escalation, the learned gate at its zero-differences threshold, confidence and random baselines, macro-F1 as the primary endpoint with a 0.10-point non-inferiority margin. Yash reported Shreyas's review and acceptance on December 4. | Detailed record below; RES-018 to RES-020; machine-readable freeze under `docs/evidence/part2-freeze-20261204/`. |
+| D-020 | Merge of the Part 2 branch into `main` | Yash's decision on December 5: `yash/part2-gate-study` is merged into `main` with a merge commit after the final check V-070. No teammate review of the Part 2 code or of RES-021 is recorded, and the merge does not imply one. | Detailed record below. |
 
 At adoption, D-006 proposed the sequential holdout design without a selected allocation.
 D-008 now records Yash's concrete choice and SPLIT-001 through SPLIT-004 retain checked review-ready
@@ -571,3 +572,24 @@ record and this authorization.
 **Unchanged.** D-001 through D-018, every Part 1 result and its evidence, and the
 frozen Part 1 threshold.
 
+### D-020 — Merge `yash/part2-gate-study` into `main`, December 5
+
+**Authority.** Yash, December 5, 2026, session S-20261203-01: "Merge the branch we
+created into main."
+
+**Decided.** The Part 2 branch is merged into `main` with a merge commit. The default
+branch of the public repository then holds the Part 2 code, evidence and records that
+the final report links to. The branch's commits stay in the history as they are.
+
+**State at the merge.** `main` had not moved since the branch was created (commit
+`9612119`, December 1), so there is no conflict. Against `main` the branch adds files
+under `scripts/`, `tests/` and `docs/`, and changes README, `.gitattributes` and
+records under `docs/`. It changes no file in `precision_benchmark/` and no existing
+script or test. The final check V-070 passed before the merge.
+
+**What the merge does not establish.** No teammate review of the Part 2 code or of
+RES-021 is recorded. That review stays open (STATUS) and is not implied by the merge.
+
+**Unchanged.** D-001 through D-019, every result and its evidence, and the freeze. For
+later work the rule stays: work on a branch, and no direct push to `main` without a
+decision.
