@@ -2,7 +2,7 @@
 
 ## Current state - Part 2 complete through the Test-B evaluation, December 4
 
-**Snapshot.** Prepared December 4, 2026, about 22:00 US Eastern, session S-20261203-01,
+**Snapshot.** Prepared December 4, 2026, about 21:15 US Eastern, session S-20261203-01,
 Yash directing with Claude Code assistance. All of this work is on branch
 `yash/part2-gate-study`; `main` is unchanged at the Part 1 state, and no Part 1 result,
 threshold or evidence file was modified. Read RES-021 (the Test-B result), D-019 with

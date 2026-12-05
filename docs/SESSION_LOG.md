@@ -162,6 +162,12 @@ Q-017 marked resolved by D-016 to D-019, the Part 2 section of REPORTING, STATUS
 CONTRIBUTIONS. Post hoc observations in RES-021 (the two rows the gate missed, why the
 route rate is higher) are labeled as such and select nothing.
 
+Later the same evening Yash asked for recall, precision and false positives in the
+table. RES-021 gained a table of confusion counts and precision, and REPORTING's
+report table was split into a quality table with those columns and a cost table. They
+are computed from the same decisions, were added after the outcomes were seen, and are
+labeled descriptive; nothing was selected with them.
+
 Unresolved: no teammate has reviewed the Part 2 code or RES-021; the branch is not
 merged; the report and slides are not written. No job is running.
 

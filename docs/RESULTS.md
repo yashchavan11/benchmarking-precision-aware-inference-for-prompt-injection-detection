@@ -1180,6 +1180,31 @@ bootstrap; 2,000 draws; seed 20261205). Only the gated row's interval is confirm
 | Always-FP16 | | 0.7907 | 0.7411 | 0.6401 | 0.1520 | 0.8554 | 5 (5 / 0) | -0.055 [-0.113, -0.013] |
 | Always-FP32 with TF32 enabled | | 0.7911 | 0.7416 | 0.6408 | 0.1516 | 0.8553 | 2 (1 / 1) | -0.005 [-0.039, +0.024] |
 
+**Confusion counts and precision.** Added on December 4 at Yash's request, after the
+outcomes were seen. D-019 item 7 did not list precision, so this table is descriptive
+and outside the frozen analysis; it is computed from the same decisions
+(`recomputation/extra_metrics.py`, which reproduces the stored accuracy, macro-F1,
+recall and FPR exactly). Test-B has 8,515 benign and 3,243 injection prompts.
+
+| Policy | Correct benign (TN) | False positives (FP) | Missed injections (FN) | Caught injections (TP) | Precision | Recall | FPR | Injection-class F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Always-FP32, strict (reference) | 7,223 | 1,292 | 1,164 | 2,079 | 0.6167 | 0.6411 | 0.1517 | 0.6287 |
+| Always-INT8, outlier path off | 7,235 | 1,280 | 1,280 | 1,963 | 0.6053 | 0.6053 | 0.1503 | 0.6053 |
+| Gated, learned gate | 7,223 | 1,292 | 1,164 | 2,079 | 0.6167 | 0.6411 | 0.1517 | 0.6287 |
+| Gated, confidence band of 1.5 logits (baseline) | 7,221 | 1,294 | 1,164 | 2,079 | 0.6164 | 0.6411 | 0.1520 | 0.6285 |
+| Gated, confidence routing at the gate's coverage (baseline, rebuilt) | 7,220 | 1,295 | 1,164 | 2,079 | 0.6162 | 0.6411 | 0.1521 | 0.6284 |
+| Always-FP32 with TF32 enabled | 7,224 | 1,291 | 1,165 | 2,078 | 0.6168 | 0.6408 | 0.1516 | 0.6286 |
+| Always-FP16 | 7,221 | 1,294 | 1,167 | 2,076 | 0.6160 | 0.6401 | 0.1520 | 0.6279 |
+
+The gated policy has exactly FP32's four counts: its two differing decisions are both
+on benign prompts, one false positive removed and one added. INT8 alone raises 12 fewer
+false positives than FP32 and misses 116 more injections. Its precision equals its
+recall because it happens to flag 3,243 prompts, the number of injections in Test-B.
+Every policy flags about four benign prompts for every six injections it catches
+(precision 0.61 to 0.62). That is the detector's own limit at this threshold; it is
+the same whether the model runs in FP32, FP16 or INT8. "Precision" in this table is
+the classification metric TP / (TP + FP), not the numeric precision of the model.
+
 **Cost.** Summed synchronized forward time over the 120 batches of Test-B (up to 16,384
 tokens and 1,024 rows), median of four trials in balanced order. A gated time includes
 the INT8 pass, the gate and the escalation pass. Single-model rows were timed in their

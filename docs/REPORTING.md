@@ -21,17 +21,37 @@ forward time of strict FP32 (TF32 disabled); INT8 alone took 0.29 but was 1.42 m
 points worse. It is not the cheapest option on this GPU: FP32 with TF32 enabled took
 0.33 and FP16 took 0.25, each alone and each within 5 decisions of strict FP32.
 
-**Table for the report and one slide** (Test-B, 11,758 prompts: 8,515 benign and 3,243
-injection; one NVIDIA A100 80GB; batches of up to 16,384 tokens; median of four trials):
+**Tables for the report and slides** (Test-B, 11,758 prompts: 8,515 benign and 3,243
+injection; one NVIDIA A100 80GB; batches of up to 16,384 tokens; median of four trials).
+The two tables have the same rows and can be merged where the page allows.
 
-| Policy | Prompts sent to FP32 | Macro-F1 | Accuracy | Decisions differing from FP32 | Time relative to strict FP32 (TF32 disabled) | Peak GPU memory (MiB) |
-|---|---:|---:|---:|---:|---:|---:|
-| Always-FP32, strict (reference) | all | 0.7417 | 0.7911 | 0 | 1.00 | 5,138 |
-| Always-INT8, outlier path off | none | 0.7275 | 0.7823 | 354 | 0.29 | 3,219 |
-| Gated, learned gate | 24.1% | 0.7417 | 0.7911 | 2 | 0.62 | 5,885 |
-| Gated, confidence band of 1.5 logits (baseline) | 25.8% | 0.7415 | 0.7910 | 2 | 0.65 | 5,885 |
-| Always-FP32 with TF32 enabled | all | 0.7416 | 0.7911 | 2 | 0.33 | 5,138 |
-| Always-FP16 | none | 0.7411 | 0.7907 | 5 | 0.25 | 3,609 |
+Detection quality:
+
+| Policy | Precision | Recall | FPR | False positives | Missed injections | Macro-F1 | Accuracy | Decisions differing from FP32 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Always-FP32, strict (reference) | 0.6167 | 0.6411 | 0.1517 | 1,292 | 1,164 | 0.7417 | 0.7911 | 0 |
+| Always-INT8, outlier path off | 0.6053 | 0.6053 | 0.1503 | 1,280 | 1,280 | 0.7275 | 0.7823 | 354 |
+| Gated, learned gate | 0.6167 | 0.6411 | 0.1517 | 1,292 | 1,164 | 0.7417 | 0.7911 | 2 |
+| Gated, confidence band of 1.5 logits (baseline) | 0.6164 | 0.6411 | 0.1520 | 1,294 | 1,164 | 0.7415 | 0.7910 | 2 |
+| Always-FP32 with TF32 enabled | 0.6168 | 0.6408 | 0.1516 | 1,291 | 1,165 | 0.7416 | 0.7911 | 2 |
+| Always-FP16 | 0.6160 | 0.6401 | 0.1520 | 1,294 | 1,167 | 0.7411 | 0.7907 | 5 |
+
+Precision here is the classification metric, not the numeric precision of the model:
+the share of flagged prompts that are injections. Recall is the share of the 3,243
+injections that are flagged, and FPR the share of the 8,515 benign prompts that are
+flagged. Precision and the two counts were added after the outcomes were
+seen and are descriptive; macro-F1 is the declared endpoint.
+
+Cost:
+
+| Policy | Prompts sent to FP32 | Time relative to strict FP32 (TF32 disabled) | Prompts per second | Peak GPU memory (MiB) |
+|---|---:|---:|---:|---:|
+| Always-FP32, strict (reference) | all | 1.00 | 89 | 5,138 |
+| Always-INT8, outlier path off | none | 0.29 | 304 | 3,219 |
+| Gated, learned gate | 24.1% | 0.62 | 144 | 5,885 |
+| Gated, confidence band of 1.5 logits (baseline) | 25.8% | 0.65 | 137 | 5,885 |
+| Always-FP32 with TF32 enabled | all | 0.33 | 266 | 5,138 |
+| Always-FP16 | none | 0.25 | 352 | 3,609 |
 
 Caption: "Frozen Part 2 evaluation on Test-B (freeze D-019, one release, job 12412893).
 Time is summed forward time, gate included, relative to FP32 with TF32 disabled.
@@ -44,7 +64,11 @@ cluster-bootstrap interval [-0.024, +0.024], inside the predeclared 0.10-point m
   INT8 and FP32 decide differently while re-scoring a quarter of the data.
 - It reproduces FP32; it does not beat it. FP32 is right on 229 of those 354 prompts
   and INT8 on 125, and both models are wrong on 2,331 prompts that no routing fixes.
-- INT8 alone loses recall (60.5% against 64.1%), which is what the gate restores.
+- INT8 alone loses recall (60.5% against 64.1%: 116 more missed injections, for 12
+  fewer false positives), which is what the gate restores.
+- Every policy flags injections with precision near 0.62 and recall near 0.64. Those
+  are the detector's limits on this data at the frozen threshold; running it in FP32,
+  FP16 or INT8 barely moves them.
 - The learned gate does about what a confidence band does: 193 fewer escalations for
   the same number of differing decisions. We report that as it is.
 - The saving is real only against FP32 with TF32 disabled. Turning TF32 on, or using

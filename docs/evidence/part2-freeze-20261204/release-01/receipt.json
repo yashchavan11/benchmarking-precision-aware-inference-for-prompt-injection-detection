@@ -82,7 +82,7 @@
   "cost-tf32/cascade_cost.json, cost-tf32/cascade_cost.md": "the same script on the cascade record that escalates to FP32 with TF32 enabled, with the same four single-model records",
   "slurm-accounting.txt": "sacct for job 12412893 after it ended",
   "node-jobs-during-release.txt": "the jobs that ran on node d3233 during the release job, without user names",
-  "recomputation/": "Scripts that recompute the reported numbers without importing the analysis or summary code, and their outputs (V-069). recompute_testb.py, boot_all_testb.py and md_check_testb.py are the rehearsal reviewer's scripts (V-068) with the role changed to test_b; release_extras.py prints per-trial times and group sizes; membership-output.txt compares the scored identities with Test-A, training and validation."
+  "recomputation/": "Scripts that recompute the reported numbers without importing the analysis or summary code, and their outputs (V-069). recompute_testb.py, boot_all_testb.py and md_check_testb.py are the rehearsal reviewer's scripts (V-068) with the role changed to test_b; release_extras.py prints per-trial times and group sizes; extra_metrics.py prints confusion counts, precision and injection-class F1 for every policy (added after the outcomes were seen, descriptive); membership-output.txt compares the scored identities with Test-A, training and validation."
  },
  "regenerate": [
   "tar -xzf docs/evidence/part2-freeze-20261204/release-01/release-01.tgz -C <new empty directory>",

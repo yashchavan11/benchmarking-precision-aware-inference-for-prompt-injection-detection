@@ -59,6 +59,12 @@ for every point: `docs/evidence/part2-freeze-20261204/release-01/`.
   batches), and no decision changes.
 - **Regeneration.** The analysis and both cost summaries were regenerated from the
   committed archive in a new directory and are byte-identical to the stored outputs.
+- **Written tables.** Every cell of RES-021's quality and cost tables was compared by
+  script with the stored analysis and cost outputs: no difference. The confusion
+  counts and precision added later the same evening come from
+  `recomputation/extra_metrics.py`, which imports no project code and reproduces the
+  stored accuracy, macro-F1, recall, FPR and predicted-positive counts of all seven
+  policies exactly.
 - **Timing conditions.** All six processes ran on one card in one job. Per-trial
   ratios of the gated policy range from 0.613 to 0.618. Other users' jobs ran on the
   node's other two cards throughout (`node-jobs-during-release.txt`).
