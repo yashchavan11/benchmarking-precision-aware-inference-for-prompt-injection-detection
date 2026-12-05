@@ -107,6 +107,27 @@ cluster-bootstrap interval [-0.024, +0.024], inside the predeclared 0.10-point m
 | System resource table | RES-021; `release-01/cost/cascade_cost.md` and `release-01/cost-tf32/cascade_cost.md` |
 | Claims and limitations | RES-021, "What this supports" and "Limits" |
 
+**Final presentation draft, December 4.** A nine-slide deck for the five-minute final
+presentation was drafted in session S-20261203-01 at Yash's request. It covers only
+what is new since the December 2 presentation. The deck is in Yash's Claude account and
+is private until he shares or exports it (PowerPoint or PDF); it is not stored in this
+repository. The team names on the cover are a placeholder, and the deck has no speaker
+notes. The numbers on slides 7 and 8 were compared by script with the two tables above
+and the RES-021 cost table (no cell differs); the other slides were checked by reading
+them against the results they cite. No teammate has reviewed the deck.
+
+| Slide | Title | Source |
+|---|---|---|
+| 1 | Why INT8 was slow, and a gate that makes it useful | Cover |
+| 2 | Part 1 left INT8 as the slowest precision | RES-008, RES-009 |
+| 3 | The slowdown is a fixed cost in every quantized layer | RES-010, RES-011 |
+| 4 | The outlier path is a second, 16-bit multiply in each layer | RES-010 with its follow-up (V-060); the LLM.int8 paper in SOURCES |
+| 5 | Turning the outlier path off: faster, but further from FP32 | RES-018, RES-019, RES-020; D-017 |
+| 6 | A learned gate sends the uncertain prompts to FP32 | RES-019; D-018, D-019 |
+| 7 | On held-out Test-B, the gated cascade matches FP32 | RES-021, quality table and confusion counts |
+| 8 | The cascade takes 62% of strict FP32's time | RES-021, cost table; RES-020 for batch one |
+| 9 | What the results establish, and what they do not | RES-021, "What this supports" and "Limits" |
+
 ## December 1 Part 1 evidence for presentation and final reporting
 
 Use the [Test-A handoff](evidence/part1-20261201/README.md) for held-out quality,

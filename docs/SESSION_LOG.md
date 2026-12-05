@@ -168,8 +168,19 @@ report table was split into a quality table with those columns and a cost table.
 are computed from the same decisions, were added after the outcomes were seen, and are
 labeled descriptive; nothing was selected with them.
 
-Unresolved: no teammate has reviewed the Part 2 code or RES-021; the branch is not
-merged; the report and slides are not written. No job is running.
+Late on December 4 Yash asked for the final presentation: at most ten slides, strictly
+five minutes, covering only what is new since the December 2 presentation, in the order
+Part 1's low INT8 throughput, the slowdown study, the outlier path, the choice to turn
+it off, the gate and its training, and the results with what they do and do not
+establish. A nine-slide deck was drafted in his Claude account; REPORTING lists each
+slide with its source. The charts are drawn from the recorded numbers (RES-008, RES-010,
+RES-011, RES-018, RES-019, RES-021). The numbers on the two result slides were compared
+by script with the report tables and the RES-021 cost table, with no difference. The
+wording follows D-019 item 9. The deck is not in the repository, has no speaker notes,
+and carries a placeholder for the team names.
+
+Unresolved: no teammate has reviewed the Part 2 code, RES-021 or the slide deck; the
+branch is not merged; the report is not written. No job is running.
 
 ## S-20261201-03 - Presentation evidence and Windows analysis maintenance
 
