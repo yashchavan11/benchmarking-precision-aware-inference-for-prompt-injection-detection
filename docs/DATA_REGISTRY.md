@@ -29,7 +29,7 @@ here; raw prompt collections and credentials do not.
 | Eligible training | SPLIT-001; `eligible-training.jsonl` in current partition directory | ASSET-001 | 18,909 rows/groups; 9,457 benign / 9,452 injection | D-008/V-021; D-009 development-access amendment | Native tokenization EXP-005/006; selected 128-row model pilot and score/error inspection EXP-008; earlier training snippets EXP-002; FP32/FP16/INT8 scores for all rows EXP-012; 512-row CPU probe EXP-013 |
 | Eligible validation | SPLIT-002; `eligible-validation.jsonl` | ASSET-001 | 1,000 rows/groups; 497 benign / 503 injection | D-008/V-021; D-009 development-access amendment | Development tokenization (EXP-005/006), FP32 validation scores/selected threshold (EXP-010), and FP32/FP16/INT8 scores plus timing and mechanism checks (EXP-012) |
 | Test-A | SPLIT-003; `test-a.jsonl` | ASSET-001 official test | 11,758 rows; 8,515 benign / 3,243 injection; 11,657 groups | D-008 membership, D-014 review and verified P1-C freeze | Released for R-P1-D-20261201-01; EXP-011. Prior external exposure remains unknown |
-| Test-B | SPLIT-004; `test-b.jsonl` | ASSET-001 official test | 11,758 rows; 8,515 benign / 3,243 injection; 11,702 groups | D-008; D-019 freeze with Amendment A1; release authorized December 4 | Administrative only until December 4; release under EXP-014 (see its completion note for what was read). No claim of cryptographic or universal historical sealing |
+| Test-B | SPLIT-004; `test-b.jsonl` | ASSET-001 official test | 11,758 rows; 8,515 benign / 3,243 injection; 11,702 groups | D-008; D-019 freeze with Amendment A1; release authorized December 4 | Administrative only until December 4. **Seen since December 4**: scored once under EXP-014 (job 12412893, RES-021); its per-row scores, labels and outcomes are published in the evidence archive. It can no longer serve as untouched data for any later selection or confirmation. No claim of cryptographic or universal historical sealing |
 
 The index describes recorded state, not proof that an asset has never been inspected.
 Any verified prior access must appear in the exposure log. Pilot, profiling,
@@ -388,3 +388,24 @@ was written before any held-out file was staged.
   identities, labels, token counts, text hashes and scores. No prompt text is
   displayed, exported or published.
 - **State.** Staging and submission follow this entry. Completion is appended below.
+- **Completion, December 4.** The four files were staged at 19:32 US Eastern and
+  matched the hashes of the committed summary. Job 12412893 ran from 19:53 to 20:42
+  and completed all six measurements on its single submission (R-P2-E-20261204-04,
+  V-069). What was read: the summary, the Test-B and Test-A identity files and the
+  official test source, by `scripts/heldout.py` inside that job only. The loader
+  checked 11,758 Test-A identities and returned no Test-A row. All 11,758 Test-B rows
+  were tokenized and scored by four treatments in six processes (FP32, FP32 with TF32
+  enabled, FP16, and INT8 with the outlier path off). No prompt text was printed,
+  logged or exported: the two Slurm log files are empty, and the outputs hold
+  identities, labels, token counts, text hashes, scores and timings.
+- **What is now exposed.** Test-B's labels were already in the text-free identity
+  file. New on December 4: every row's score under each treatment, the routing
+  outcome and the aggregate results (RES-021), seen by this session and published in
+  `docs/evidence/part2-freeze-20261204/release-01/release-01.tgz`. Anything chosen
+  from now on with knowledge of these outcomes is exploratory (D-019 item 10).
+- **What remains on the cluster.** The staged copies, mode 600 in directories of mode
+  700, under `inputs/`, with the release marker
+  `inputs/partitions/test-b-release-started.txt` (one line: job 12412893 and its
+  output directory). The marker is what refuses a second release; do not delete it
+  while the code export exists. This workstation keeps its git-ignored official test
+  source and Test-B identity file as before.

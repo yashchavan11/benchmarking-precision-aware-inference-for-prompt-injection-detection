@@ -130,6 +130,41 @@ rehearsal queued, a two-minute GPU inventory request for the other A100 node was
 submitted and then cancelled unstarted. Nothing was decided: the release still waits
 for Yash's go-ahead, and Test-B is still unread and not on the cluster.
 
+**December 4, night: the Test-B release.** Yash wrote "yes, run the Test-B release. i
+confirmed with my teammates"; his words are in D-019, and the teammates' confirmation
+is recorded as he reported it. The access entry EXP-014 was written and pushed before
+anything was staged. The four input files were copied to a new directory on the
+cluster and matched the hashes of the committed summary; no marker existed and the
+output directory did not exist. The launcher's `release` part was submitted once, at
+19:33 (job 12412893), and registered. It started at 19:53 and completed all six
+measurements in 49m07s, against 48 minutes projected, so no recovery was needed.
+
+The outcome is RES-021. The one declared test passed: gated minus always-FP32 macro-F1
+is +0.000 points [-0.024, +0.024], inside the 0.10-point margin, with 2 of 11,758
+decisions differing. The gate escalated 24.1% of the rows, about twice the development
+rate, so the gated policy took 0.62 of strict FP32's time instead of the 0.39 to 0.52
+seen in development. INT8 alone was 1.42 macro-F1 points worse. FP32 with TF32 enabled
+(0.33) and FP16 (0.25) alone were cheaper than the cascade, as development had
+indicated. The learned gate did about what the confidence band did.
+
+How it was checked (V-069): completeness and identity of the six records; the scored
+identities against the committed summary and, independently, against the Test-A,
+training and validation identities in earlier archives; every reported number
+recomputed with the rehearsal reviewer's separately written scripts, including all 144
+bootstrap numbers, with no difference; scores bit-identical across processes;
+regeneration from the committed archive byte-identical. This review was done by the
+session that ran the release, with usage limits ruling out a fresh multi-agent review.
+It is automated and is not a human review.
+
+Records written: RES-021, V-069, the register outcome, the EXP-014 completion and the
+Test-B exposure row, the Part 2 phase closeout (P2-A through P2-E), Q-007 to Q-011 and
+Q-017 marked resolved by D-016 to D-019, the Part 2 section of REPORTING, STATUS and
+CONTRIBUTIONS. Post hoc observations in RES-021 (the two rows the gate missed, why the
+route rate is higher) are labeled as such and select nothing.
+
+Unresolved: no teammate has reviewed the Part 2 code or RES-021; the branch is not
+merged; the report and slides are not written. No job is running.
+
 ## S-20261201-03 - Presentation evidence and Windows analysis maintenance
 
 Yash requested integration of Hareeshwar's reviewed commit `c7e285b` and the four

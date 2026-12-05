@@ -614,7 +614,7 @@ Evidence: `docs/evidence/part2-freeze-20261204/rehearsal-01/` (archive with rece
 `analysis/`, `cost/`). A two-minute GPU inventory job on d3204 (12408236, no model and
 no data) was submitted while this job queued and cancelled unstarted once it ran.
 
-## R-P2-E-20261204-04 - Frozen Part 2 evaluation on Test-B (submitted December 4)
+## R-P2-E-20261204-04 - Frozen Part 2 evaluation on Test-B (completed December 4)
 
 **Phase and purpose.** P2-E, under D-019 with Amendment A1. The single confirmatory
 evaluation. One test: the gated policy is non-inferior to always-FP32 on macro-F1 if
@@ -628,14 +628,15 @@ before this run.
 code export, Python environment, checkpoint and assets as the rehearsal
 R-P2-D-20261204-03; node d3233, one A100 80GB; launcher part `release`, 60-minute limit.
 
-**State.** Submitted once, on December 4, after Yash's authorization (D-019, release
-authorization) and the access entry EXP-014.
+**State.** Completed. Submitted once, on December 4, after Yash's authorization (D-019,
+release authorization) and the access entry EXP-014. No second submission and no
+recovery.
 
 **Executions.**
 
 | Job | What ran | Source commit | State |
 |---|---|---|---|
-| 12412893 | Launcher part `release`, all six measurements, ten arguments, no `--time` option, `--nodelist=d3233` | `5f29e52` | Submitted December 4 at 19:33 US Eastern; pending when this was written |
+| 12412893 | Launcher part `release`, all six measurements, ten arguments, no `--time` option, `--nodelist=d3233` | `5f29e52` | Completed December 4, exit 0. Submitted 19:33 US Eastern, ran 19:53 to 20:42 (49m07s) on d3233 (NVIDIA A100 80GB PCIe, `GPU-96058d34…`, no other process on the card at start) |
 
 Inputs: `/scratch/chavan.yas/precision-aware-inference/part2-frozen-20261204-02/inputs/`
 (`partitions/` with the summary and the Test-B and Test-A identities, `raw/` with the
@@ -681,3 +682,25 @@ strict cascade, which carries the confirmatory result, should finish after about
    for the gate and the band only, after confirming that each escalated at least one
    row; if no decision differs, state the supplement's count of decisions as an
    approximation, because Test-B has groups of more than one row (the largest has 8).
+
+**Outcome.** Result RES-021; checks V-069. All six measurements ended with exit 0 in
+the frozen order on the first submission, so checklist items 5 to 7 were not needed.
+The frozen analysis accepted the six records and printed no failed-check warning
+(item 8). The declared test passed: gated minus always-FP32 macro-F1 is +0.000 points
+[-0.024, +0.024], above the -0.10 margin; 2 of 11,758 decisions differ. The gate
+escalated 2,839 rows (24.1%); the gated policy took 0.62 of strict FP32's forward time
+(TF32 disabled), against 0.33 for FP32 with TF32 enabled alone and 0.25 for FP16
+alone. Item 9: the gate's selection time by trial is in RES-021 (0.094 s in the first
+trial with the one-off import, 0.004 to 0.005 s after); both rules escalated rows in
+every trial, so their escalation checks are cited; two decisions differ, so the
+zero-difference supplement does not apply. The run time was 49m07s against the 48
+minutes projected.
+
+Evidence: `docs/evidence/part2-freeze-20261204/release-01/` (archive of the output
+directory with receipt and checksum list, `analysis/`, `cost/`, `cost-tf32/`,
+`recomputation/`, final accounting). On Explorer the output is `release-01/` under the
+root above, with `release-01.tgz`, `release-01.sha256` and `release-01-accounting.txt`
+beside it. The staged inputs and the release marker remain in `inputs/` (EXP-014).
+
+**Compute.** 49m07s of A100 time for this job; 12m09s for the rehearsal. With the
+4h39m53s recorded above, the session has used 5h41m09s of A100 time.

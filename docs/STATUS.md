@@ -1,22 +1,42 @@
 # Current project state and handoff
 
-## Current state - Part 2 frozen, Test-B release submitted (job 12412893), December 4
+## Current state - Part 2 complete through the Test-B evaluation, December 4
 
-**Snapshot.** Prepared December 4, 2026, about 19:40 US Eastern, session S-20261203-01,
+**Snapshot.** Prepared December 4, 2026, about 22:00 US Eastern, session S-20261203-01,
 Yash directing with Claude Code assistance. All of this work is on branch
 `yash/part2-gate-study`; `main` is unchanged at the Part 1 state, and no Part 1 result,
-threshold or evidence file was modified. Read D-015 (working rules), D-016 (scenario),
-D-017 (low model), D-018 (gate) and D-019 with its Amendment A1 (the freeze) first.
+threshold or evidence file was modified. Read RES-021 (the Test-B result), D-019 with
+its Amendment A1 (the freeze) and the Part 2 closeout in PHASE_RECORDS first; D-015 to
+D-018 give the working rules, scenario, low model and gate.
 
 **The Part 2 design.** Bulk batched scoring on one A100. INT8 with the LLM.int8 outlier
 path off scores every row; a learned gate (logistic regression on six score and length
 features) selects rows for strict FP32, whose decision they take. Always-FP32 with TF32
 disabled is the cost and quality reference. Always-INT8, always-FP16, always-FP32 with
-TF32 enabled and a confidence band are reported beside it. The Part 1 cuBLAS setting is
-kept. Yash reported his teammates' agreement to the batched design.
+TF32 enabled and a confidence band are reported beside it.
 
-**What is established** (development evidence only; Test-B unread, Test-A used only as
-already-seen data):
+**The Test-B result (RES-021, checks V-069).** One release, job 12412893, six
+measurements complete on the first submission, nothing selected or rerun afterwards.
+
+| Policy | Rows sent to FP32 | Macro-F1 | Decisions differing from FP32 | Time relative to strict FP32 (TF32 disabled) |
+|---|---:|---:|---:|---:|
+| Always-FP32, strict | all | 0.7417 | 0 | 1.00 |
+| Always-INT8, outlier path off | none | 0.7275 | 354 | 0.29 |
+| Gated, learned gate | 24.1% | 0.7417 | 2 | 0.62 |
+| Gated, confidence band (baseline) | 25.8% | 0.7415 | 2 | 0.65 |
+| Always-FP32 with TF32 enabled | all | 0.7416 | 2 | 0.33 |
+| Always-FP16 | none | 0.7411 | 5 | 0.25 |
+
+- The one declared test passed: gated minus always-FP32 macro-F1 is +0.000 points, 95%
+  interval [-0.024, +0.024], inside the 0.10-point margin.
+- The gated policy is 1.42 macro-F1 points better than INT8 alone [+1.00, +1.85].
+- The saving exists only against strict FP32. FP32 with TF32 enabled and FP16 alone
+  are cheaper than the cascade.
+- The learned gate does about what the confidence band does.
+- The gate escalated 24.1% of Test-B rows against 12.4% to 12.7% in development, so the
+  saving is smaller than the 0.39 to 0.52 measured there (RES-020).
+
+**Development findings behind it.**
 
 | Finding | Record |
 |---|---|
@@ -29,67 +49,47 @@ already-seen data):
 | One-layer projection: LLM.int8 would overtake FP16 from a model dimension of about 4,096, in large batches | RES-017 |
 | Padded batching is valid for FP32 and FP16; INT8 alone is worse than FP32; turning the outlier path off is the only outlier setting that buys much speed | RES-018 |
 | A learned gate matches the confidence band; adding the low model's hidden state did not meet the declared rule | RES-019 |
-| Measured in one process: the learned-gate cascade takes 0.36 to 0.39 of strict FP32's time and matches its decisions, ties FP32 with TF32 enabled, and is slower than FP16 | RES-020 |
+| Measured in one process on development rows: the cascade takes 0.36 to 0.39 of strict FP32's time and matches its decisions | RES-020 |
 
-Checks are V-055 through V-068. Evidence and regeneration commands:
-[Part 2 development evidence](evidence/part2-20261203/README.md). 303 unit tests pass.
-RES-014 (CPU probe) is exploratory and outside the chosen design.
+Checks are V-055 through V-069. Evidence and regeneration commands:
+[Part 2 development evidence](evidence/part2-20261203/README.md) and
+`docs/evidence/part2-freeze-20261204/` (freeze, rehearsal, release). RES-014 (CPU probe)
+is exploratory and outside the chosen design.
 
-**Freeze.** D-019 is accepted (Yash reported Shreyas's review on December 4) and
-amended by A1 after three automated reviews of the release code (V-067). The freeze
-record is `docs/evidence/part2-freeze-20261204/freeze-02.json`, SHA-256
-`7e2d1ae387be385d1bef382b2017a1016967f93cc8576bc95e44d080fbdb63b5`, written from commit
-`649eb97` and pinned in `scripts/release_pin.json`. It fixes every setting and the
-hashes of the release scripts, the benchmark package, the gate file and the launcher.
-`freeze.json` in the same folder is superseded and was never used. **Do not edit any
-file the freeze hashes** (`heldout.FROZEN_SCRIPTS`, `precision_benchmark/`, the gate
-file, `scripts/measure_cascade_cost.sbatch`): a change needs a new freeze record, a new
-pin, a new rehearsal and an entry in D-019.
+**Data exposure.** Test-A has been seen since December 1 (EXP-011) and Test-B since
+December 4 (EXP-014). No untouched evaluation population remains. Any further analysis
+of the Test-B records is exploratory and must be labeled so (D-019 item 10).
 
-**Test-B release in progress.** Yash authorized the single release on December 4
-(D-019, release authorization). The Test-B and Test-A identities, the summary and the
-official test source were staged on the cluster and hash-checked (EXP-014), and job
-12412893 was submitted once at 19:33 (R-P2-E-20261204-04). Until that job has run,
-Test-B has not been read, tokenized or scored. **Do not submit the launcher's `release`
-part again**: a second full release is refused by the marker, and only a recovery of
-measurements without a complete record is allowed (checklist items 5 to 7 of the
-register entry). This workstation holds the git-ignored official test source and
-Test-B identities, so a frozen release command must never be run here; the run also
-refuses any GPU that is not an A100 80GB and any launch outside the frozen launcher.
+**Frozen files.** The freeze record is
+`docs/evidence/part2-freeze-20261204/freeze-02.json`, SHA-256
+`7e2d1ae387be385d1bef382b2017a1016967f93cc8576bc95e44d080fbdb63b5`, pinned in
+`scripts/release_pin.json`. Keep the files it hashes unchanged (`heldout.FROZEN_SCRIPTS`,
+`precision_benchmark/`, the gate file, `scripts/measure_cascade_cost.sbatch`): the
+committed analysis commands verify those hashes, so an edit would stop RES-021 from
+being regenerated. **Do not submit the launcher's `release` part again.** The release
+is complete; the marker on the cluster refuses a second one. This workstation holds
+the git-ignored official test source and Test-B identities, so a frozen release command
+must never be run here.
 
-**Jobs.** Release job 12412893 on Explorer, pending when this was written; monitor with `squeue -j 12412893`, then read `release-01/sequence.txt`. The rehearsal of the frozen configuration on the 1,000
-validation rows (R-P2-D-20261204-03, Slurm job 12403866) completed on December 4 in
-12m09s and met its completion condition: six measurements complete, the frozen analysis
-accepted them, 127 rows escalated and 0 decisions differing from FP32, as in RES-020.
-An independent automated recomputation reproduced every number (V-068). Evidence:
-`docs/evidence/part2-freeze-20261204/rehearsal-01/`. Code export and outputs on
-Explorer: `/scratch/chavan.yas/precision-aware-inference/part2-frozen-20261204-02`
-(`code/`, `rehearsal-01/`). Compute used before this job: 4h39m53s of A100 time across
-20 jobs and 7m42s of 8-CPU time ([accounting](evidence/part2-20261203/slurm-accounting.txt));
-this job: [accounting](evidence/part2-freeze-20261204/slurm-accounting.txt).
+**Jobs.** None running or queued. Release job 12412893 completed on December 4 in
+49m07s; the rehearsal job 12403866 completed the same day in 12m09s. On Explorer,
+`/scratch/chavan.yas/precision-aware-inference/part2-frozen-20261204-02` holds the code
+export (`code/`), `rehearsal-01/`, `release-01/` with its archive, and the staged
+inputs with the release marker (`inputs/`, EXP-014). A100 time used by this session:
+5h41m09s across 22 jobs, plus 7m42s of 8-CPU time
+([accounting through December 4, 01:53](evidence/part2-20261203/slurm-accounting.txt),
+[rehearsal](evidence/part2-freeze-20261204/slurm-accounting.txt),
+[release](evidence/part2-freeze-20261204/release-01/slurm-accounting.txt)).
 
-**Release expectations** (V-068). About 48 minutes of the launcher's 60-minute limit,
-54 under pessimistic assumptions; the strict cascade, which carries the confirmatory
-result, finishes first, after about 19 to 22 minutes. A job that reaches the limit
-leaves the later measurements for the launcher's recovery list. The Test-B loader and
-the two-policy branch of the run have been executed only with synthetic fixtures and
-fake models. The queue for the A100s of d3233 was long on December 4: the rehearsal
-waited 2h39m for a 30-minute request.
-
-**Reusable artifacts.** Batch-one and batched development scores, the fitted gates and
-the cost records, each with a receipt, under `docs/evidence/part2-20261203/`; scoring,
-gate, cost, loader and analysis scripts in `scripts/` (new code stays out of
-`precision_benchmark/`, which is hash-locked to the Part 1 plan); the Explorer
-environment, checkpoint and partitions listed under "Reusable Explorer references" below.
+**Not reviewed by a teammate.** The Part 2 code, the freeze's release path and RES-021
+have had automated review and recomputation only. The branch needs a human review
+before it is merged into `main` or its result goes into the submission.
 
 | Order | Next bounded task | Recognizable completion condition |
 |---|---|---|
-| 1 | When job 12412893 has left the queue: check `release-01/sequence.txt` and the six records, apply checklist items 5 to 7 if a measurement has no complete record, download the text-free outputs, run `scripts/analyze_test_b.py --role test_b` and `scripts/summarize_cascade_cost.py`. | Six complete records and the frozen analysis's outputs, or a registered recovery. |
-| 2 | Record the result: RESULTS entry, verification entry, register, EXP-014 completion, evidence archive with receipt, P2-D and P2-E phase records. | Each record written from the actual outputs, following checklist items 8 and 9. |
-| 3 | Report and slides (F). | Tables and wording follow REPORTING, D-019 item 9 and item 9 of the release checklist. |
-
-Not merged and not reviewed by a teammate: the branch needs a human review before any of
-it is integrated into `main`.
+| 1 | A teammate reviews the Part 2 branch: RES-021 with V-069, the freeze (D-019), and the release evidence. | A review recorded in CONTRIBUTIONS and VALIDATION_LOG with what was examined, or findings to fix. |
+| 2 | Final report (at most five pages) and slides (at most ten), due December 9. Part 2 inputs are in REPORTING, "December 4 Part 2 result for the final report and slides". | Tables and wording follow that section and D-019 item 9; every number traces to RES-009 or RES-021. |
+| 3 | Decide whether and how `yash/part2-gate-study` is merged into `main` (Yash and the team). | A recorded decision; no push to `main` without it. |
 
 ## December 1 snapshot - Part 1 complete
 

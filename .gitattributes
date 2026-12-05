@@ -24,3 +24,7 @@ docs/evidence/part1-20261201/**/*.svg text eol=lf
 docs/evidence/part1-20261201/*.svg text eol=lf
 docs/evidence/part1-20261201/**/*.md text eol=lf
 scripts/plot_part1_paired_effects.py text eol=lf
+# Part 2 freeze, rehearsal and release evidence: regenerated outputs and checksum lists are compared byte for byte.
+docs/evidence/part2-freeze-20261204/**/*.md text eol=lf
+docs/evidence/part2-freeze-20261204/**/*.sha256 text eol=lf
+docs/evidence/part2-freeze-20261204/**/*.py text eol=lf

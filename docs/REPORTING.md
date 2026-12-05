@@ -1,5 +1,88 @@
 # Research outputs and course deliverables
 
+## December 4 Part 2 result for the final report and slides
+
+Prepared in session S-20261203-01 for whoever assembles the final report and slides.
+Every number is from [RES-021](RESULTS.md) (Test-B, the confirmatory evaluation) unless
+another result is named. The result has had automated checks only (V-069); a teammate
+review is still owed before it goes into the submission.
+
+**What Part 2 built.** A two-stage detector for bulk batched scoring on one A100. INT8
+(the Part 1 quantization with the LLM.int8 outlier path turned off) scores every
+prompt. A learned gate, a logistic regression on six score and length features, picks
+the prompts whose INT8 score is close to the decision threshold. Strict FP32 scores
+those again, and its decision replaces INT8's.
+
+**The result in three sentences.** On 11,758 held-out Test-B prompts the gated
+detector made the same decision as always-FP32 on all but 2, and the one declared test
+passed: its macro-F1 is within 0.10 points of FP32's (difference +0.000 points, 95%
+interval -0.024 to +0.024). It sent 24.1% of prompts to FP32 and took 0.62 of the
+forward time of strict FP32 (TF32 disabled); INT8 alone took 0.29 but was 1.42 macro-F1
+points worse. It is not the cheapest option on this GPU: FP32 with TF32 enabled took
+0.33 and FP16 took 0.25, each alone and each within 5 decisions of strict FP32.
+
+**Table for the report and one slide** (Test-B, 11,758 prompts: 8,515 benign and 3,243
+injection; one NVIDIA A100 80GB; batches of up to 16,384 tokens; median of four trials):
+
+| Policy | Prompts sent to FP32 | Macro-F1 | Accuracy | Decisions differing from FP32 | Time relative to strict FP32 (TF32 disabled) | Peak GPU memory (MiB) |
+|---|---:|---:|---:|---:|---:|---:|
+| Always-FP32, strict (reference) | all | 0.7417 | 0.7911 | 0 | 1.00 | 5,138 |
+| Always-INT8, outlier path off | none | 0.7275 | 0.7823 | 354 | 0.29 | 3,219 |
+| Gated, learned gate | 24.1% | 0.7417 | 0.7911 | 2 | 0.62 | 5,885 |
+| Gated, confidence band of 1.5 logits (baseline) | 25.8% | 0.7415 | 0.7910 | 2 | 0.65 | 5,885 |
+| Always-FP32 with TF32 enabled | all | 0.7416 | 0.7911 | 2 | 0.33 | 5,138 |
+| Always-FP16 | none | 0.7411 | 0.7907 | 5 | 0.25 | 3,609 |
+
+Caption: "Frozen Part 2 evaluation on Test-B (freeze D-019, one release, job 12412893).
+Time is summed forward time, gate included, relative to FP32 with TF32 disabled.
+Macro-F1 difference of the gated policy from always-FP32: +0.000 points, 95% paired
+cluster-bootstrap interval [-0.024, +0.024], inside the predeclared 0.10-point margin."
+
+**Takeaways for slides.**
+
+- The gate works as a fidelity mechanism: it finds 352 of the 354 prompts on which
+  INT8 and FP32 decide differently while re-scoring a quarter of the data.
+- It reproduces FP32; it does not beat it. FP32 is right on 229 of those 354 prompts
+  and INT8 on 125, and both models are wrong on 2,331 prompts that no routing fixes.
+- INT8 alone loses recall (60.5% against 64.1%), which is what the gate restores.
+- The learned gate does about what a confidence band does: 193 fewer escalations for
+  the same number of differing decisions. We report that as it is.
+- The saving is real only against FP32 with TF32 disabled. Turning TF32 on, or using
+  FP16, is cheaper than any cascade we measured, because bitsandbytes INT8 is slow on
+  this GPU for a model this small (RES-010, RES-011).
+- The cascade loses outright at batch one (1.56 to 1.65 times strict FP32's time on
+  development data, RES-020) and costs more memory than any single model.
+
+**Wording rules** (D-019 item 9; they are part of the freeze).
+
+- Every cost sentence says "strict FP32 (TF32 disabled)".
+- Always-FP16 and always-FP32 with TF32 enabled appear in the same table as the gated
+  policy, and the learned gate appears with the confidence baseline beside it.
+- "Matches FP32" means non-inferior within 0.10 macro-F1 points, not identical.
+- Only the gated-against-FP32 interval is confirmatory. Every other number is
+  descriptive.
+- Scope every statement to this GPU, these library versions, this checkpoint and bulk
+  batched scoring.
+- The Part 2 INT8 (outlier path off, padded batches) is a different treatment from the
+  Part 1 INT8 (outlier path on, batch one). Do not merge their rows in one table.
+- Test-A (Part 1) and Test-B (Part 2) are different populations. A difference between
+  them is not a gain.
+- The larger-model material (RES-017) is a labeled projection for the discussion.
+- The route-rate explanation and the two missed prompts were examined after the
+  outcomes were seen. Present them as description.
+
+**Where each item of the Part 2 evidence package is.**
+
+| Artifact (table below, "Part 2 evidence package") | Source |
+|---|---|
+| Headroom analysis | RES-013 (development); correctness combinations on Test-B in RES-021 |
+| Method description | D-016 to D-019; `docs/evidence/part2-20261203/batched/gate-study-t0/gate.json` |
+| Iteration and ablation account | RES-019: two gate iterations, including the hidden-state gate that was not adopted |
+| Quality, coverage and cost on development data | RES-019, RES-020 |
+| Confirmatory policy table and routing behavior | RES-021; `docs/evidence/part2-freeze-20261204/release-01/analysis/frozen_evaluation.md` |
+| System resource table | RES-021; `release-01/cost/cascade_cost.md` and `release-01/cost-tf32/cascade_cost.md` |
+| Claims and limitations | RES-021, "What this supports" and "Limits" |
+
 ## December 1 Part 1 evidence for presentation and final reporting
 
 Use the [Test-A handoff](evidence/part1-20261201/README.md) for held-out quality,

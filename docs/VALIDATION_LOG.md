@@ -1,5 +1,77 @@
 # Correctness and validity evidence
 
+### V-069 - The Test-B release: completeness, identity and recomputation
+
+S-20261203-01, December 4. R-P2-E-20261204-04, job 12412893, node d3233, one NVIDIA A100
+80GB PCIe (UUID `GPU-96058d34…`), code export of commit `5f29e52`, freeze record
+`freeze-02.json`. Held-out data: Test-B, read under EXP-014. Result: RES-021. Evidence
+for every point: `docs/evidence/part2-freeze-20261204/release-01/`.
+
+- **One release, complete.** The launcher's `release` part was submitted once and
+  never again; no recovery was needed. `sequence.txt` shows the six measurements in the
+  frozen order, each with exit 0, in 49m07s of the 60-minute limit (V-068 projected
+  48). `frozen-part.txt` reads "release all measurements". The marker file holds one
+  line, naming this job and this output directory. Each `cost.json` has status
+  complete, `held_out_release` true, no rehearsal role, the freeze hash
+  `7e2d1ae3…63b5`, the launcher hash `5fec07d6…ed15` and the pin hash of the committed
+  `scripts/release_pin.json`. Each measurement's log line reports no failed escalation
+  check. The job recorded an empty `PYTHONPATH` and no other process on the card at
+  start. The two Slurm log files are empty.
+- **The rows scored are Test-B.** Every record's `input_evidence` carries the
+  population, membership and ordered-identity hashes of the committed summary
+  (`docs/evidence/p1a-partitions-20261117.json`), 11,758 validated rows, 8,515 benign
+  and 3,243 injection, 11,702 exact-text groups, and "Test-A rows returned: 0" after
+  checking 11,758 Test-A identities. Independently, the scored identities and text
+  hashes were compared with those in the committed Part 1 Test-A packet and the Part 2
+  development archive: no example identity and no exact text is shared with Test-A,
+  training or validation (`recomputation/membership-output.txt`). The six examples
+  files are byte-identical, and all six records carry one batch-plan hash.
+- **Transfer.** The archive made on the cluster (SHA-256 `252a24be…2537`, 33 files) is
+  the output directory as the job left it. Every file was checked after download
+  against the checksum list made before it. All files are text-free: identities,
+  labels, token counts, text hashes, scores and timings.
+- **Frozen analysis.** `scripts/analyze_test_b.py --role test_b` accepted all six
+  records (freeze, launcher and pin identity, file hashes, settings, software versions,
+  cuBLAS setting, position ids) and printed no warning. Its own recomputation of the
+  gate's and the band's selections equals the rows the cluster escalated (0 rows on a
+  routing boundary). `zero_difference_supplement` is null because two decisions
+  differ, so item 9's supplement wording does not apply.
+- **Recomputation with separately written code.** The rehearsal reviewer's scripts
+  (V-068), which import neither the analysis nor the summary code, were run on the
+  Test-B records with only the role name changed
+  (`recomputation/recompute_testb.py`, `boot_all_testb.py`, `md_check_testb.py`).
+  They reproduce, with a largest difference of 0: all 16 quality numbers of the four
+  executed cascade policies and their counts; the rebuilt baselines (confidence
+  routing at the gate's coverage, the oracle, 100 seeds of random routing); ROC-AUC;
+  the single-model metrics and confusion counts stored by the cluster; all 144
+  bootstrap numbers of the 12 reported comparisons; every time, ratio and range of the
+  cost summary; and every printed cell of the two Markdown tables that the check
+  covers. The gate score recomputed from the gate file, the INT8 margin, the token
+  count and the truncation flag selects exactly the 2,839 escalated rows; the nearest
+  row is 0.00056 from the gate threshold. The batch plan rebuilt from lengths and
+  identities has the recorded hash, and the rebuilt escalation plans have the recorded
+  39 and 42 batches.
+- **Scores agree across the six processes.** FP32 alone equals the strict cascade's
+  full FP32 pass on every row, bit for bit. INT8 alone equals both cascades' INT8
+  pass. FP32 with TF32 alone equals the TF32 cascade's full pass. In the strict
+  cascade an escalated row's score differs from its full-pass score by at most
+  2.6e-06 (130 of 2,839 rows are not bit-identical, because they sit in different
+  batches), and no decision changes.
+- **Regeneration.** The analysis and both cost summaries were regenerated from the
+  committed archive in a new directory and are byte-identical to the stored outputs.
+- **Timing conditions.** All six processes ran on one card in one job. Per-trial
+  ratios of the gated policy range from 0.613 to 0.618. Other users' jobs ran on the
+  node's other two cards throughout (`node-jobs-during-release.txt`).
+
+Limits of these checks. The recomputation scripts were written by an automated
+reviewer during the rehearsal and run here by the session that ran the release; no
+second person or fresh reviewer has examined the Test-B result. They share the input
+files with the analysis, so they cannot detect an error made on the cluster before the
+scores were written; the cross-process score agreement and the rehearsal's agreement
+with five earlier jobs (V-068) are the evidence for that part. The Markdown check
+covers the quality and cost tables, not the paired-difference table, whose numbers
+were compared in JSON form.
+
 ### V-068 - Rehearsal of the frozen path on validation rows
 
 S-20261203-01, December 4. R-P2-D-20261204-03, job 12403866, node d3233, one NVIDIA A100

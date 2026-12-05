@@ -14,11 +14,11 @@ evidence that answered them.
 | Q-004 | Which preprocessing and common execution conditions produce a valid, feasible three-precision comparison? | Development investigation in P1-B; P1-C freeze. | D-014 freezes cap 1,024, original unpadded batch one, and matched A100 treatments verified in validation and profiling. |
 | Q-005 | Which quality metric is primary, and which shared-threshold selection rule reflects the intended comparison? | Selection from documented candidates before P1-C freeze. | D-014 selects macro-F1 and the FP32-validation search and tie rule. RES-007/V-049 establish the unique selection. The December 1 P1-C release freezes 0.011848179623484612. |
 | Q-006 | What profiling and uncertainty budget is adequate for stable, interpretable results? | Pilot in P1-B; main-plan freeze in P1-C. | D-014 selects the repeated profiling budget and paired group bootstrap. RES-008/V-050 verify all 18 trials and document their limits. The December 1 review released the paired Test-A evaluation. |
-| Q-007 | Which low/high precision pair offers useful recoverable-error headroom and measured cost differences? | P2-A, using development evidence. | Open; evidence now recorded. RES-010/RES-011: on the A100, INT8 is never cheaper in time than FP16, and cheaper than FP32 only in large batches. RES-013: development headroom per pair. The choice is Yash's and the team's; options are in Q-017. |
-| Q-008 | Which permitted features and learned-gate family predict net benefit beyond simple confidence routing? | P2-C development and diagnostic iterations. | Open. |
-| Q-009 | What accuracy tolerance, cost budget or tradeoff objective selects the gate's operating point? | Before final policy selection and Test-B exposure. | Open. |
-| Q-010 | Which residency/loading scenario is practical, and does measured complete cascade cost support the desired claim? | P2-D, before the final evaluation freeze. | Open. |
-| Q-011 | What protected validation-selection arrangement is needed after repeated exploration? | Before extensive Part 2 tuning; candidate arrangements include training-only cross-validation or a fixed validation partition. | Open. |
+| Q-007 | Which low/high precision pair offers useful recoverable-error headroom and measured cost differences? | P2-A, using development evidence. | Resolved by D-016 and D-017 (December 3 and 4): INT8 with the outlier path off first, strict FP32 on escalation, in padded batches. Evidence RES-010, RES-011, RES-013, RES-018. Test-B outcome: RES-021. |
+| Q-008 | Which permitted features and learned-gate family predict net benefit beyond simple confidence routing? | P2-C development and diagnostic iterations. | Resolved by D-018 (December 4): logistic regression on six score and length features. It matched the confidence band on development data (RES-019) and on Test-B (RES-021); the hidden-state gate did not meet its declared adoption rule. No feature set was found that beats confidence routing. |
+| Q-009 | What accuracy tolerance, cost budget or tradeoff objective selects the gate's operating point? | Before final policy selection and Test-B exposure. | Resolved by D-019 items 4 and 7 (December 4): the gate threshold with zero decisions differing from FP32 out of fold; macro-F1 non-inferiority to always-FP32 at 0.10 points. |
+| Q-010 | Which residency/loading scenario is practical, and does measured complete cascade cost support the desired claim? | P2-D, before the final evaluation freeze. | Resolved for the resident scenario (D-016, D-019 item 1): both models loaded in one process, memory reported; on-demand loading is not claimed. Measured cost: RES-020 (development), RES-021 (Test-B). It supports a saving against strict FP32 only; FP32 with TF32 enabled and FP16 alone are cheaper. |
+| Q-011 | What protected validation-selection arrangement is needed after repeated exploration? | Before extensive Part 2 tuning; candidate arrangements include training-only cross-validation or a fixed validation partition. | Resolved (D-018, D-019): the gate and its threshold come from out-of-fold training scores; validation fixed the low model's matched operating point and served as an out-of-sample check; Test-A selected nothing; Test-B was read once after the freeze (EXP-014). |
 
 The candidate settings and permitted data roles are defined in [ROADMAP.md](ROADMAP.md),
 [RESEARCH_PROTOCOL.md](RESEARCH_PROTOCOL.md) and [EXTENSION.md](EXTENSION.md). This register
@@ -139,8 +139,12 @@ test releases and full learned-gate requirements remain unchanged.
 
 ### Q-017 - What should Part 2 claim, and against which baselines?
 
-Raised December 3, 2026 (S-20261203-01). Needs Yash's decision; items 1 to 3 change a
-shared method and need the team's agreement. Nothing below has been adopted.
+Raised December 3, 2026 (S-20261203-01). **Resolved.** Yash chose the batched variant
+of option B described below (D-016, December 3), then the low model (D-017), the gate
+(D-018) and the freeze with its endpoint and margin (D-019), reporting his teammates'
+agreement and Shreyas's review. The ten conditions of the design review below were
+carried into D-019, and the Test-B outcome is RES-021. The text below is kept as
+written on December 3, when nothing had been adopted.
 
 **Why this is open.** Part 2 was planned around two expectations: INT8 first would be
 cheaper than higher precision, and a gate would recover quality by escalating some

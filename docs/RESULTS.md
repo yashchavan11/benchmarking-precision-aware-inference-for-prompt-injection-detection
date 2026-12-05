@@ -2,7 +2,8 @@
 
 Part 1 is complete. RES-009 gives the locked Test-A quality comparison, RES-008 gives
 repeated validation resource measurements, and earlier entries retain the pilot and
-validation-selection checkpoints. Gate effectiveness remains a Part 2 question. This register stores conclusions and their evidence;
+validation-selection checkpoints. Part 2's development findings are RES-010 through
+RES-020, and RES-021 gives its single confirmatory evaluation on Test-B. This register stores conclusions and their evidence;
 [REPORTING.md](REPORTING.md) defines how they become tables, figures and final deliverables.
 Statistical and measurement definitions belong to [RESEARCH_PROTOCOL.md](RESEARCH_PROTOCOL.md),
 and the gate's separate quality/cost claims belong to [EXTENSION.md](EXTENSION.md).
@@ -24,6 +25,7 @@ and the gate's separate quality/cost claims belong to [EXTENSION.md](EXTENSION.m
 | RES-011 | Part 2 / P2-A | How latency and throughput depend on batch size and length, and what that means for a cascade | Measured system profile: fixed benign passage, equal-length unpadded batches, A100 | R-P2-A-20261203-01 and -04 / V-055, V-060 | Observed; replicated in a clean second job; development diagnostic, not a registered Part 1 profile |
 | RES-012 | Part 1 interpretation | INT8's Test-A macro-F1 edge is a shifted operating point, not better detection | Descriptive post hoc analysis of the seen Test-A predictions | RES-009 evidence / V-056 | Observed; selects nothing |
 | RES-013 | Part 2 / P2-A | On development data a precision gate has little to recover and cannot tell when escalation helps | Development observation: 1,000 validation and 18,909 training examples | R-P2-A-20261203-02 / V-057 | Observed; independently recomputed; automated review only |
+| RES-021 | Part 2 / P2-E (confirmatory) | On Test-B the gated cascade matches always-FP32 within the frozen 0.10-point margin (2 of 11,758 decisions differ) at 0.62 of strict FP32's time and is better than INT8 alone; FP32 with TF32 enabled and FP16 alone are cheaper | Held-out confirmatory evaluation: 11,758 Test-B rows, one release, batched, A100, four trials | R-P2-E-20261204-04 / V-069; EXP-014 | One declared test, passed; every other number descriptive; recomputed with separately written code (automated); no human review yet |
 | RES-020 | Part 2 / P2-D (development) | Measured in one process, the learned-gate cascade takes 0.36 to 0.39 of strict FP32's time and matches its decisions; it ties FP32 with TF32 enabled and stays slower than FP16 | Measured system profile with decisions: 18,909 training and 1,000 validation rows, batched, A100, four trials | R-P2-A-20261204-02 / V-066 | Observed on development data; the gate is in-sample on training rows and out of sample on validation; no held-out data |
 | RES-019 | Part 2 / P2-B, P2-C | Gate study, two iterations: a learned gate matches the confidence band; adding the low model's hidden state did not meet the declared adoption rule | Development observation: 18,909 training rows out of fold and 1,000 validation rows, batched scores | R-P2-A-20261203-05 scores / V-064 | Observed; fixed settings, one model family; no held-out data |
 | RES-018 | Part 2 / P2-A, P2-B | In padded batches a confidence-band cascade reproduces FP32's decisions at about half of strict FP32's time; INT8 alone is worse; FP16 alone is cheaper still | Development observation: 1,000 validation and 18,909 training examples, batched, A100 | R-P2-A-20261203-05 / V-063 | Observed on development data; escalation cost estimated, not yet measured in one process; no held-out data |
@@ -1140,3 +1142,151 @@ set aside. The tables here print the median of per-trial ratios; the frozen summ
 prints the ratio of medians, which differs in the third decimal. The gate's first call
 inside the timed selection includes a one-off import: 0.04 s here, 0.28 s in the
 rehearsal's first trial.
+
+
+### RES-021 - Test-B, confirmatory: the gated cascade matches always-FP32 at 0.62 of strict FP32's time
+
+December 4, 2026; R-P2-E-20261204-04, Slurm job 12412893; frozen under D-019 with
+Amendment A1 (freeze record `freeze-02.json`, SHA-256 `7e2d1ae3…63b5`). This is the
+single release of Test-B: 11,758 rows (8,515 benign, 3,243 injection; 11,702 exact-text
+groups), never scored before this job (EXP-014). One job on one A100 80GB ran the six
+frozen measurements in order, all complete on the first submission: the cascade
+escalating to strict FP32, the cascade escalating to FP32 with TF32 enabled, and FP16,
+FP32 with TF32, INT8 and FP32 alone. Nothing was selected, tuned or rerun after the
+outcomes were seen. Evidence:
+[archive, receipt, analysis, cost summaries and recomputation](evidence/part2-freeze-20261204/release-01/).
+Checks: V-069.
+
+**The confirmatory test.** One test was declared (D-019 item 7): the gated policy
+matches always-FP32 if the lower end of the two-sided 95% interval of their macro-F1
+difference is above -0.10 points. Observed: +0.000 points, interval [-0.024, +0.024].
+**Non-inferiority at 0.10 points is shown.** The two policies decide differently on 2 of
+11,758 rows; the gated policy is right on one and FP32 on the other. Shown means
+non-inferior within the margin, not identical.
+
+**Quality.** Executed decisions unless marked. Differences are in percentage points
+with pointwise 95% intervals (the Part 1 paired, class-stratified, exact-text-cluster
+bootstrap; 2,000 draws; seed 20261205). Only the gated row's interval is confirmatory.
+
+| Policy | Rows escalated | Accuracy | Macro-F1 | Injection recall | FPR | ROC-AUC | Decisions differing from FP32 (FP32 right / policy right) | Macro-F1 minus always-FP32 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Always-FP32, strict (reference) | | 0.7911 | 0.7417 | 0.6411 | 0.1517 | 0.8554 | 0 | |
+| Always-INT8, outlier path off | | 0.7823 | 0.7275 | 0.6053 | 0.1503 | 0.8487 | 354 (229 / 125) | -1.419 [-1.855, -0.989] |
+| Gated, learned gate | 2,839 (24.1%) | 0.7911 | 0.7417 | 0.6411 | 0.1517 | | 2 (1 / 1) | +0.000 [-0.024, +0.024] |
+| Gated, confidence band of 1.5 logits (baseline) | 3,032 (25.8%) | 0.7910 | 0.7415 | 0.6411 | 0.1520 | | 2 (2 / 0) | -0.016 [-0.041, +0.000] |
+| Gated, confidence routing at the gate's coverage (baseline, rebuilt from saved scores) | 2,839 | 0.7909 | 0.7414 | 0.6411 | 0.1521 | | 3 (3 / 0) | -0.024 [-0.057, +0.000] |
+| Random routing at the gate's coverage (100 seeds, rebuilt) | 2,839 | 0.7846 mean | 0.7312 mean (0.7294 to 0.7330) | | | | 267 mean (246 to 287) | |
+| Oracle on agreement (not deployable, rebuilt) | 354 (3.0%) | 0.7911 | 0.7417 | 0.6411 | 0.1517 | | 0 | |
+| Always-FP16 | | 0.7907 | 0.7411 | 0.6401 | 0.1520 | 0.8554 | 5 (5 / 0) | -0.055 [-0.113, -0.013] |
+| Always-FP32 with TF32 enabled | | 0.7911 | 0.7416 | 0.6408 | 0.1516 | 0.8553 | 2 (1 / 1) | -0.005 [-0.039, +0.024] |
+
+**Cost.** Summed synchronized forward time over the 120 batches of Test-B (up to 16,384
+tokens and 1,024 rows), median of four trials in balanced order. A gated time includes
+the INT8 pass, the gate and the escalation pass. Single-model rows were timed in their
+own processes of the same job, on the same card.
+
+| Policy | Forward time (s) | Rows per second | Relative to strict FP32 (TF32 disabled) | Relative to FP32 with TF32 | Relative to FP16 | Peak GPU memory (MiB) |
+|---|---:|---:|---:|---:|---:|---:|
+| Always-FP32, strict | 132.10 | 89 | 1.00 | 2.99 | 3.95 | 5,138 |
+| Always-FP32 with TF32 enabled | 44.13 | 266 | 0.33 | 1.00 | 1.32 | 5,138 |
+| Always-FP16 | 33.43 | 352 | 0.25 | 0.76 | 1.00 | 3,609 |
+| Always-INT8, outlier path off | 38.63 | 304 | 0.29 | 0.88 | 1.16 | 3,219 |
+| Gated, learned gate, escalating to strict FP32 | 81.61 | 144 | 0.62 (0.61 to 0.62 by trial) | 1.85 | 2.44 | 5,885 |
+| Gated, confidence band, escalating to strict FP32 (baseline) | 85.56 | 137 | 0.65 (0.64 to 0.65 by trial) | 1.94 | 2.56 | 5,885 |
+| Gated, learned gate, escalating to FP32 with TF32 (secondary) | 53.15 | 221 | 0.40 | 1.20 | 1.59 | 5,885 |
+| Gated, confidence band, escalating to FP32 with TF32 (secondary) | 54.45 | 216 | 0.41 | 1.23 | 1.63 | 5,885 |
+
+Rows per second is 11,758 divided by the forward time. Wall-time ratios, which add
+tensor creation and re-batching, are 0.62 and 0.65 for the two cascades to strict FP32.
+Both models loaded take 3,021 MiB before any input. This is bulk scoring, so there is
+no per-request latency to report.
+
+- **The gated policy reproduces FP32's quality at 62% of strict FP32's time.** That is
+  1.6 times faster than always-FP32 with TF32 disabled. The saving is smaller than in
+  development (0.39 on the training rows, 0.52 on the 1,000 validation rows, RES-020)
+  because the gate escalates 24.1% of Test-B's rows against 12.4% and 12.7% there.
+  D-019 declared the route rate an outcome, not a setting. The escalated rows are
+  longer than average: they hold 31.2% of the tokens, and their FP32 pass takes 42.7 s,
+  32% of a full FP32 pass.
+- **Test-B has more rows near the threshold.** The 1.5-logit band holds 25.8% of
+  Test-B rows against 13.0% of training rows, and INT8 and FP32 disagree on 3.0% of
+  Test-B rows (354) against 1.2% in development (232 of 18,909; 12 of 1,000).
+- **INT8 alone is worse than FP32, and the gate removes the loss.** Always-INT8 is 1.42
+  macro-F1 points lower [-1.86, -0.99] and 0.89 accuracy points lower [-1.22, -0.55].
+  The loss is recall: -3.58 points [-4.44, -2.74], 116 more missed injections; its FPR
+  difference of -0.14 points [-0.46, +0.16] spans zero. Gated minus always-INT8 is
+  +1.42 macro-F1 points [+1.00, +1.85]. D-019 expected about 0.3 to 0.4 points here
+  and warned it might not be resolved; the observed gap is larger and is resolved.
+- **Escalation copies FP32, including its errors.** Both models are right on 9,073
+  rows and both wrong on 2,331 (19.8%); no routing between them changes those. FP32
+  alone is right on 229 rows and INT8 alone on 125. The gate escalated 228 of the 229
+  and 124 of the 125. Matching FP32 gains 104 correct decisions net over INT8; it does
+  not make the system better than FP32.
+- **The zero-differences threshold left two differences.** On development rows this
+  threshold left none (0 of 18,909 out of fold, 0 of 1,000). On Test-B the gate did not
+  escalate 2 of the 354 disagreement rows. `test:5644` has a gate score of -3.355
+  against the threshold of -3.347. `test:14977` has an INT8 margin 2.25 logits from the
+  INT8 operating threshold (INT8 score 0.172, FP32 score 0.011); the 1.5-logit band
+  misses it as well.
+- **The learned gate is a slightly cheaper equivalent of the confidence rule.** It
+  escalates 193 fewer rows than the band (2,832 rows are common to both), takes 0.62
+  against 0.65 of strict FP32's time, and leaves the same number of decisions
+  different. Confidence routing at the gate's own coverage leaves 3; that difference
+  (-0.024 points [-0.057, +0.000]) includes zero. This agrees with RES-019. Both rules
+  escalate about eight times the 354 rows an oracle needs, and both are far from
+  random routing, which leaves 267 decisions different on average.
+- **Two single-model policies are cheaper than the cascade.** FP32 with TF32 enabled
+  alone takes 0.33 of strict FP32's time and differs from strict FP32 on 2 decisions;
+  its interval (-0.005 points [-0.039, +0.024]) would meet the same rule. FP16 alone
+  takes 0.25 and differs on 5 decisions, FP32 right on all 5; its interval (-0.055
+  points [-0.113, -0.013]) does not meet the rule, by 0.013 points. Neither was the
+  declared test; both are descriptive. The cascade's saving exists only against strict
+  FP32 with TF32 disabled.
+- **Escalating to TF32-enabled FP32 is slower than using it alone.** That cascade takes
+  1.20 times always-FP32-with-TF32's time (development: 0.97 on training rows, 0.98 to
+  1.10 on validation rows) and differs from it on 2 decisions.
+- **Checks recorded by the run.** The escalation checks passed for the gate and the band
+  in every trial of both cascade records; each rule escalated rows in every trial.
+  With strict FP32 no escalated row decided differently in its escalation batch than
+  in the full FP32 pass (largest margin difference 4.2e-05 logits). With TF32, whose
+  scores depend on the batch, one band-escalated row did. Computing the gate took
+  0.094 s in the first trial, which includes a one-off import, and 0.004 to 0.005 s in
+  the others, for all 11,758 rows; removing it does not change the 0.62.
+
+**The regimes where the cascade loses** (development, RES-020; shown here as D-019
+item 8 requires). At batch one on the validation rows INT8 alone takes 1.48 times
+strict FP32's time and the gated version 1.56 to 1.65 times. With batches of up to
+4,096 tokens the gated version takes 0.36 to 0.43 of strict FP32's time on the training
+rows. The Test-B figures above are for batches of up to 16,384 tokens only.
+
+**What this supports**, for this GPU, these library versions, this checkpoint and bulk
+batched scoring:
+
+1. Confirmatory: on held-out data the gated cascade matches always-FP32 on macro-F1
+   within 0.10 points.
+2. Descriptive: it takes 0.62 of the forward time of strict FP32 (TF32 disabled), and
+   it is better than INT8 alone. The three statements of D-017 hold on Test-B.
+3. Descriptive: it is not the cheapest route to FP32's decisions on this hardware.
+   FP32 with TF32 enabled is cheaper and as close to strict FP32; FP16 is cheaper
+   still and differs on 5 decisions.
+4. Descriptive: the learned gate does about what a confidence band does.
+
+**Limits.**
+
+- One dataset, one checkpoint, one GPU model, one batching policy, bulk scoring of a
+  fixed set. Forward time only: tokenization, tensor creation and model loading are
+  outside the timed region, and queueing delay to fill a batch is not modeled.
+- One confirmatory test. Every other interval is pointwise, unadjusted and conditional
+  on the frozen thresholds, the frozen gate and the observed class strata. Intervals
+  built on 2 to 5 differing decisions are degenerate; read the counts beside them.
+- Exact-text groups do not account for near-duplicate or template dependence.
+- The low model is INT8 with the outlier path off, a different treatment from Part 1's
+  INT8 (D-017). Its Test-B figures say nothing about the Part 1 INT8.
+- Always-FP32's Test-B accuracy (0.791) is near Part 1's Test-A accuracy (0.7835,
+  RES-009). The populations and the scoring conditions differ (batch one there, padded
+  batches here), so the two are not compared further.
+- The node's other cards were in use by other jobs during the run; no other process
+  was on this card at the start.
+- The two missed rows, the route-rate comparison and the token shares were looked at
+  after the outcomes were seen. They describe the result and select nothing.
+- No teammate has reviewed this result. The recomputation in V-069 is automated.

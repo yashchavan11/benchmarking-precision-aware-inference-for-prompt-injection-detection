@@ -206,3 +206,22 @@ account. Three independent automated reviewers recomputed and challenged the res
 results is recorded yet. The findings are RES-010 through RES-014. The design choices
 they inform (Q-017) have not been made, and no credit for a decision is assigned.
 
+
+## December 3 to 4 - Part 2 design, freeze and Test-B evaluation
+
+Yash directed the rest of session S-20261203-01. He chose the Part 2 scenario and
+precision pair (D-016), the low model (D-017) and the gate (D-018), decided the gate
+threshold and the baselines of the freeze (D-019 items 4 and 6), and authorized the
+single Test-B release. He reported his teammates' agreement to the batched design, and
+Shreyas's review and acceptance of the freeze settings; both are recorded as he
+reported them, and no separate statement from a teammate is in the repository.
+
+The batched scoring path, the gate study, the integrated cost measurement, the release
+path and its tests, the cluster jobs under Yash's Explorer account, the analyses, the
+evidence packaging and the records were Claude Code-assisted, on branch
+`yash/part2-gate-study`. Automated reviewers recomputed and challenged the development
+results, the release code and the rehearsal (V-065, V-067, V-068). The Test-B result
+(RES-021) was recomputed with the rehearsal reviewer's scripts by the session that ran
+the release (V-069). These are automated checks. No teammate review of the Part 2 code
+or of RES-021 is recorded yet, and none is credited.
+
