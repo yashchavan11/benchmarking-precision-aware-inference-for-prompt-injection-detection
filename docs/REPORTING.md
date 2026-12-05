@@ -128,6 +128,20 @@ them against the results they cite. No teammate has reviewed the deck.
 | 8 | The cascade takes 62% of strict FP32's time | RES-021, cost table; RES-020 for batch one |
 | 9 | What the results establish, and what they do not | RES-021, "What this supports" and "Limits" |
 
+**Final report draft, December 5.** A draft of the final report was written in session
+S-20261203-01 at Yash's request, following the course's instruction sheet. It is a
+document in Yash's Claude account, private until he shares or exports it; it is not
+stored in this repository. Its sections are: authors and repository link, summary,
+architecture and method (with a diagram of the cascade), results (the Part 1 table from
+RES-008 and RES-009, a chart of batch-one latency by prompt length from RES-010 and
+RES-011, and the Test-B table from RES-021), limitations, statement of contributions
+(from CONTRIBUTIONS) and eleven references (from SOURCES and the pinned requirements).
+Open points: the page count has to be checked on export, because the draft was sized by
+word count and not measured in pages; each teammate should confirm the sentence about
+their own contribution; the sentence that discloses AI coding assistance is the team's
+call under the course's rules; references 9 to 11 give the first author only, as SOURCES
+records them. No teammate has reviewed the draft.
+
 ## December 1 Part 1 evidence for presentation and final reporting
 
 Use the [Test-A handoff](evidence/part1-20261201/README.md) for held-out quality,
@@ -756,7 +770,7 @@ earlier unsupported one-page proposal, two-page final report, and 5–10-slide r
 | Team formation and topic selection | October 7 | One page: abstract and team members. |
 | Proposal | October 21 | At most two pages: task/problem definition with business value, dataset description, and proposed system architecture and methodology. |
 | Progress report | November 18 | At most four pages: implementation status; data pipeline and baseline results; preliminary evaluation; lessons learned and remaining risks. |
-| Final submission | December 9 | Presentation of at most ten slides, report of at most five pages, code and references. |
+| Final submission | December 9 | Presentation of 5 to 10 slides; report of at most four pages (title, authors' full names, GitHub link, summary, architecture and method, statement of contributions, references), as a PDF, on Canvas or as a webpage; code in a public GitHub repository with README.md, `__init__.py`, modules and tests. Corrected on December 5 from the course's instruction sheet, which Yash supplied; this row said five pages before. |
 
 The course emphasizes an engineering-focused AI/ML system: programming quality, data
 processing, system design and evaluation. Describe the task's inputs/outputs with concrete

@@ -179,8 +179,23 @@ by script with the report tables and the RES-021 cost table, with no difference.
 wording follows D-019 item 9. The deck is not in the repository, has no speaker notes,
 and carries a placeholder for the team names.
 
-Unresolved: no teammate has reviewed the Part 2 code, RES-021 or the slide deck; the
-branch is not merged; the report is not written. No job is running.
+**December 5: repository contents and the final report.** Yash asked whether the
+tracking records under `docs/` should be public. A read-only scan of all 857 committed
+file versions on all branches found no passwords, access tokens or keys. It found his
+university address in this log and in four old versions of STATUS, the cluster account
+name in 22 files and a local Windows user name in five early evidence files. Removing
+this log from history was rehearsed on a throwaway copy and not applied. Yash decided to
+leave the repository as it is: every teammate's agent needs these records on the
+remote. Nothing was changed.
+
+Yash supplied the course's instruction sheet for the final report and the code
+repository. It limits the report to four pages; REPORTING and STATUS said five and were
+corrected. A draft of the report was written in his Claude account, with a diagram of
+the cascade and one chart; REPORTING lists its sections, sources and open points.
+
+Unresolved: no teammate has reviewed the Part 2 code, RES-021, the slide deck or the
+report draft; the branch is not merged; the report's page count is unchecked. No job is
+running.
 
 ## S-20261201-03 - Presentation evidence and Windows analysis maintenance
 
