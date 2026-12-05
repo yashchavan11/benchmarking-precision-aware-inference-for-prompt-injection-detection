@@ -41,6 +41,76 @@ For each relevant source, add an entry with title/authors/year, stable link, pro
 
 Do not delay all development for an unlimited survey. Revisit the literature when evidence changes the formulation or when a new claim of novelty is proposed. A useful empirical result can be valuable without inventing a claim that the general concept of learned routing is new.
 
+## Runtime and cascade sources checked December 3, 2026
+
+These entries support the P2-A diagnosis of INT8 latency and the first bounded look at
+cascade prior art. "Verbatim" means the quoted words were read on the page itself.
+Entries marked as leads were found by search and have not been read in full; do not cite
+them for a claim until they are.
+
+| Source | What was read | What it supports here |
+|---|---|---|
+| Dettmers et al., LLM.int8() paper, [arXiv:2208.07339](https://arxiv.org/abs/2208.07339), Section 3.4 (ar5iv HTML) | Verbatim: "The quantization overhead can slow inference for models with less than 6.7B parameters, as compared to a FP16 baseline." | LLM.int8 is presented as a memory method. A slowdown is expected for a 0.6B model. The appendix speed table is recorded in the next block. |
+| Hugging Face blog, [A Gentle Introduction to 8-bit Matrix Multiplication for transformers at scale](https://huggingface.co/blog/hf-bitsandbytes-integration), August 17, 2022, section "Is it faster than native models?" | Verbatim: "We find that BLOOM-176B with LLM.int8() is about 15% to 23% slower than the fp16 version" and "We found larger slowdowns for smaller models, like T5-3B and T5-11B." Its table lists, per token at batch one, T5-11B fp16 11.7 ms against int8 43.5 ms, and T5-3B fp32 45 ms against int8 312 ms. | The size of our slowdown (about 3.5x) is in line with the integration's own small-model figures. Those figures are for other models, other hardware (T4) and a 2022 library version. |
+| Xiao et al., SmoothQuant, [arXiv:2211.10438](https://arxiv.org/abs/2211.10438), Section 5.3 (ar5iv HTML) | Verbatim: "LLM.int8() is almost always slower than the FP16 baseline" and "which is due to the large overhead of the mixed-precision activation representation." | Independent report of the same direction and the same named cause on an A100. It does not state which LLM.int8 implementation version was timed. |
+| Fernandez et al., The Framework Tax, EMNLP 2023, [arXiv:2302.06117](https://arxiv.org/abs/2302.06117) (arXiv HTML v2) | Verbatim: "At small batch sizes and sequence lengths, we show that fixed framework overhead dominates inference time"; "the model's execution becomes framework-bound. In this setting, latency is constant regardless of batch size or number of MACs computed."; "we observe that framework overhead results in latency bottlenecks regardless of the precision during inference." | Names the regime our batch-one profile sits in, where FP16 gives no speedup over FP32. Their experiments use BERT-Base and ResNet-50 on an RTX-8000, not this model. |
+| Jitkrittum et al., When Does Confidence-Based Cascade Deferral Suffice?, NeurIPS 2023, [arXiv:2307.02764](https://arxiv.org/abs/2307.02764) | Abstract level only: confidence-based deferral is competitive in many settings; learned post hoc deferral can help when the later model is a specialist, when labels are noisy, and under distribution shift. | Motivates confidence routing as the baseline a learned gate must beat (P2-B/P2-C). The full paper has not been read; do not cite details. |
+| Agreement-Based Cascading for Efficient Inference, [arXiv:2407.02348](https://arxiv.org/abs/2407.02348) | Lead only; not read. | Possible related baseline. |
+
+**LLM.int8 speed by model size, read later on December 3** (ar5iv HTML of
+arXiv:2208.07339; values mapped to columns by position, PDF layout not viewed; read by
+an automated reviewer, not by a person).
+
+- Section 3.4, verbatim: "Although our primary focus is on saving memory, we also measured
+  the run time of LLM.int8(). The quantization overhead can slow inference for models
+  with less than 6.7B parameters, as compared to a FP16 baseline. However, models of 6.7B
+  parameters or less fit on most GPUs and quantization is less needed in practice.
+  LLM.int8() run times is about two times faster for large matrix multiplications
+  equivalent to those in 175B models."
+- Appendix D.1, Table 5, caption verbatim: "Inference speedups compared to 16-bit matrix
+  multiplication for the first hidden layer in the feed-forward of differently sized
+  GPT-3 transformers. The hidden dimension is 4x the model dimension. The 8-bit without
+  overhead speedups assumes that no quantization or dequantization is performed. Numbers
+  small than 1.0x represent slowdowns. Int8 matrix multiplication speeds up inference
+  only for models with large model and hidden dimensions."
+
+  | Model dimension | 768 | 1024 | 1536 | 2048 | 2560 | 4096 | 5140 | 12288 |
+  |---|---:|---:|---:|---:|---:|---:|---:|---:|
+  | GPT-3 size label | Small | Medium | Large | XL | 2.7B | 6.7B | 13B | 175B |
+  | Int8 without overhead | 0.99x | 1.08x | 1.43x | 1.61x | 1.63x | 1.67x | 2.13x | 2.29x |
+  | Vector-wise | 0.43x | 0.49x | 0.74x | 0.91x | 0.94x | 1.18x | 1.59x | 2.00x |
+  | LLM.int8() (vector-wise+decomp) | 0.14x | 0.20x | 0.36x | 0.51x | 0.64x | 0.86x | 1.22x | 1.81x |
+
+  This is one layer's matrix multiply, not end-to-end inference. The appendix does not
+  state the GPU, batch size or sequence length for this table.
+- Appendix D.1, verbatim: "We find that the quantization and decomposition overhead is
+  significant, and Int8 matrix multiplication itself only yields an advantage if the
+  entire GPU is well saturated, which is only true for large matrix multiplication." And:
+  "Adding mixed precision decomposition slows inference further so that only the 13B and
+  175B models have speedups."
+- Appendix D.2 and Table 6, end to end for BLOOM-176B, per-token generation time in ms at
+  batch sizes 1 / 8 / 32: bfloat16 baseline on 8 A100 80GB 239 / 32 / 9.94; LLM.int8() on
+  the same 8 GPUs 253 / 34 / 10.44. Verbatim: "Overall Int8 inference is slightly slower
+  but close to the millisecond latency per token compared to 16-bit inference."
+- SmoothQuant Table 11 (end to end, batch 4, one A100 80GB, ms): OPT-13B at sequence
+  lengths 256 / 512, FP16 152.6 / 296.3 against LLM.int8() 237.1 / 371.5; OPT-30B, FP16
+  343.0 / 659.9 against LLM.int8() 387.9 / 654.9.
+
+What these establish for this project: the study checkpoint has model dimension 1,024,
+the column where the paper reports 0.20x for the full method, which is the same order as
+the per-layer slowdown measured in RES-010. The paper's single-layer table shows the full
+method ahead of FP16 only from dimension 5,140. No source read here shows LLM.int8
+faster than FP16 end to end on matched hardware, except one marginal cell for OPT-30B
+(654.9 against 659.9 ms). So "INT8 becomes
+faster for larger models" is supported for one layer's multiply in the paper's own
+benchmark and is not supported end to end. Not checked: whether later bitsandbytes
+releases changed this.
+
+Not found in this bounded search: prior work that cascades a low-precision and a
+high-precision copy of the same classifier with a learned gate. That is an absence of
+evidence from a short search, not a novelty claim. The planned literature review below
+remains open.
+
 ## Evidence and attribution rules
 
 1. Distinguish source facts, project design choices, measured results and interpretations. An asserted fact needs an appropriate source or direct project evidence.

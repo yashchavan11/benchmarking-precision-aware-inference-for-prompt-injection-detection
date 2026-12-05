@@ -1,0 +1,387 @@
+{
+ "schema_version": 1,
+ "purpose": "part2_batched_development_scores_archive",
+ "archive": {
+  "path": "batched-scores-full-01.tgz",
+  "bytes": 15100613,
+  "sha256": "7735d73addd9edf8eb6885c693cc3cf3231b202230124d375797b988347dafed",
+  "members": 199
+ },
+ "jobs": {
+  "smoke": 12388061,
+  "full": 12388267
+ },
+ "node": "d3233",
+ "data_roles": [
+  "eligible_validation",
+  "eligible_training"
+ ],
+ "held_out_data_read": false,
+ "content": "Text-free: example identities, labels, token lengths, raw-text hashes, scores, logits, batch records, run manifests, environment and launch records. No prompt text.",
+ "passes": {
+  "fp16/eligible_training/tnone-pad0-s0": {
+   "run_id": "p2-batched-eligible_training-fp16-tnone-pad0-s0-12388267",
+   "observed_rows": 18909,
+   "int8_outlier_threshold": null,
+   "batches": 859,
+   "batch_plan_sha256": "bcb5d5e2ceeaea4c23b2dc1490c1b00d24d549983d607e868dff2e41e0c4a40e",
+   "predictions_sha256": "80461771ae4c832803ddbb9f084409caed9c4a7e6f086bcd4a1841d58a2da3bc",
+   "source_commit": "5d33f0e"
+  },
+  "fp16/eligible_training/tnone-pad1024-s0": {
+   "run_id": "p2-batched-eligible_training-fp16-tnone-pad1024-s0-12388267",
+   "observed_rows": 18909,
+   "int8_outlier_threshold": null,
+   "batches": 149,
+   "batch_plan_sha256": "5e07b81fa2a8d21480199bc50db1d5b13e5ac5416ab785d2ddf62932bcaaf76a",
+   "predictions_sha256": "7a09e337c785f101c6ee36376a32e15864ed8a4d49dba8b2e2206c469244b1cb",
+   "source_commit": "5d33f0e"
+  },
+  "fp16/eligible_training/tnone-pad1024-s1": {
+   "run_id": "p2-batched-eligible_training-fp16-tnone-pad1024-s1-12388267",
+   "observed_rows": 18909,
+   "int8_outlier_threshold": null,
+   "batches": 149,
+   "batch_plan_sha256": "aa6598906d5a3e0de2f60021c247c59dddfe5523c8eba8838400936b5e72ae96",
+   "predictions_sha256": "af876c0360213329f154b17a9eabb8c5623eec7a6e2cb4a3c6227434f247cb49",
+   "source_commit": "5d33f0e"
+  },
+  "fp16/eligible_validation/tnone-pad0-s0": {
+   "run_id": "p2-batched-eligible_validation-fp16-tnone-pad0-s0-12388267",
+   "observed_rows": 1000,
+   "int8_outlier_threshold": null,
+   "batches": 294,
+   "batch_plan_sha256": "2a1acc81bcb1c90d910a427b497ad839b47017bd6e74ca2d726e33c641e6cdbe",
+   "predictions_sha256": "fa03c4dd90aa233705d7a3a7dfe4f302b2a62bc3a56447f1d1d38e36bb5bf05c",
+   "source_commit": "5d33f0e"
+  },
+  "fp16/eligible_validation/tnone-pad1024-s0": {
+   "run_id": "p2-batched-eligible_validation-fp16-tnone-pad1024-s0-12388267",
+   "observed_rows": 1000,
+   "int8_outlier_threshold": null,
+   "batches": 10,
+   "batch_plan_sha256": "a844b875f671a76dcc54b6e3fa4b4d0f7abc6d3d1542d73d480aac1bcffe7eb9",
+   "predictions_sha256": "91533c13c5e4b1d38b979d80a534e4e1fe5b4a83427a80addfc29b6f07488a38",
+   "source_commit": "5d33f0e"
+  },
+  "fp16/eligible_validation/tnone-pad1024-s1": {
+   "run_id": "p2-batched-eligible_validation-fp16-tnone-pad1024-s1-12388267",
+   "observed_rows": 1000,
+   "int8_outlier_threshold": null,
+   "batches": 10,
+   "batch_plan_sha256": "d2f143a931755786abff380755a145c539cd686bcc378e3baba015c209988812",
+   "predictions_sha256": "be29e4bcaff92221e6afe691e6598ac9c1aab90aa9b276ac2ec26871b000cfc2",
+   "source_commit": "5d33f0e"
+  },
+  "fp32/eligible_training/tnone-pad0-s0": {
+   "run_id": "p2-batched-eligible_training-fp32-tnone-pad0-s0-12388267",
+   "observed_rows": 18909,
+   "int8_outlier_threshold": null,
+   "batches": 859,
+   "batch_plan_sha256": "bcb5d5e2ceeaea4c23b2dc1490c1b00d24d549983d607e868dff2e41e0c4a40e",
+   "predictions_sha256": "bc797ca98a7664f45871e4933d7aaec5111c3e05eb19f457686ea88af8b1f30c",
+   "source_commit": "5d33f0e"
+  },
+  "fp32/eligible_training/tnone-pad1024-s0": {
+   "run_id": "p2-batched-eligible_training-fp32-tnone-pad1024-s0-12388267",
+   "observed_rows": 18909,
+   "int8_outlier_threshold": null,
+   "batches": 149,
+   "batch_plan_sha256": "5e07b81fa2a8d21480199bc50db1d5b13e5ac5416ab785d2ddf62932bcaaf76a",
+   "predictions_sha256": "88c68861171a5a1689f092c2e11ff0dc69de8f735d0de5937760e99940efc3ae",
+   "source_commit": "5d33f0e"
+  },
+  "fp32/eligible_training/tnone-pad1024-s1": {
+   "run_id": "p2-batched-eligible_training-fp32-tnone-pad1024-s1-12388267",
+   "observed_rows": 18909,
+   "int8_outlier_threshold": null,
+   "batches": 149,
+   "batch_plan_sha256": "aa6598906d5a3e0de2f60021c247c59dddfe5523c8eba8838400936b5e72ae96",
+   "predictions_sha256": "ce77d58a6f3b1503e6624c56f4e0dbdc01263682f8e560814303da641251d29f",
+   "source_commit": "5d33f0e"
+  },
+  "fp32/eligible_validation/tnone-pad0-s0": {
+   "run_id": "p2-batched-eligible_validation-fp32-tnone-pad0-s0-12388267",
+   "observed_rows": 1000,
+   "int8_outlier_threshold": null,
+   "batches": 294,
+   "batch_plan_sha256": "2a1acc81bcb1c90d910a427b497ad839b47017bd6e74ca2d726e33c641e6cdbe",
+   "predictions_sha256": "046c23be8ebcc6a520f2a64ff963f6b6523738801d988ee6255447cd2db60b85",
+   "source_commit": "5d33f0e"
+  },
+  "fp32/eligible_validation/tnone-pad1024-s0": {
+   "run_id": "p2-batched-eligible_validation-fp32-tnone-pad1024-s0-12388267",
+   "observed_rows": 1000,
+   "int8_outlier_threshold": null,
+   "batches": 10,
+   "batch_plan_sha256": "a844b875f671a76dcc54b6e3fa4b4d0f7abc6d3d1542d73d480aac1bcffe7eb9",
+   "predictions_sha256": "ae37807325293f30b740dcebedd1928f48c8fc7a16b53207b2351479d170ec7e",
+   "source_commit": "5d33f0e"
+  },
+  "fp32/eligible_validation/tnone-pad1024-s1": {
+   "run_id": "p2-batched-eligible_validation-fp32-tnone-pad1024-s1-12388267",
+   "observed_rows": 1000,
+   "int8_outlier_threshold": null,
+   "batches": 10,
+   "batch_plan_sha256": "d2f143a931755786abff380755a145c539cd686bcc378e3baba015c209988812",
+   "predictions_sha256": "0c666150668ad9337fbbf025c470c6add8c688393623208d63a095c615046da6",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_training/t0-pad1024-s0": {
+   "run_id": "p2-batched-eligible_training-int8-t0-pad1024-s0-12388267",
+   "observed_rows": 18909,
+   "int8_outlier_threshold": 0.0,
+   "batches": 149,
+   "batch_plan_sha256": "5e07b81fa2a8d21480199bc50db1d5b13e5ac5416ab785d2ddf62932bcaaf76a",
+   "predictions_sha256": "da1b598db8551c9ddd6f2c728e7bb7f782804d4b25ef08fb4559155a39c35694",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_training/t0-pad1024-s1": {
+   "run_id": "p2-batched-eligible_training-int8-t0-pad1024-s1-12388267",
+   "observed_rows": 18909,
+   "int8_outlier_threshold": 0.0,
+   "batches": 149,
+   "batch_plan_sha256": "aa6598906d5a3e0de2f60021c247c59dddfe5523c8eba8838400936b5e72ae96",
+   "predictions_sha256": "10a0151441fb47b6737e4e1c58841fe00c5f4368b2826e9d4ba812f027899d1a",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_training/t10-pad1024-s0": {
+   "run_id": "p2-batched-eligible_training-int8-t10-pad1024-s0-12388267",
+   "observed_rows": 18909,
+   "int8_outlier_threshold": 10.0,
+   "batches": 149,
+   "batch_plan_sha256": "5e07b81fa2a8d21480199bc50db1d5b13e5ac5416ab785d2ddf62932bcaaf76a",
+   "predictions_sha256": "8e54cfe933cc4b832dacc0bbfb78162c03c09cc939bcb4e5c02514ae22e4748e",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_training/t12-pad1024-s0": {
+   "run_id": "p2-batched-eligible_training-int8-t12-pad1024-s0-12388267",
+   "observed_rows": 18909,
+   "int8_outlier_threshold": 12.0,
+   "batches": 149,
+   "batch_plan_sha256": "5e07b81fa2a8d21480199bc50db1d5b13e5ac5416ab785d2ddf62932bcaaf76a",
+   "predictions_sha256": "a7d917accb343b5d2ea5eeabe80bdaf7b054caf81f91f9552daee6106c2bb7ef",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_training/t16-pad1024-s0": {
+   "run_id": "p2-batched-eligible_training-int8-t16-pad1024-s0-12388267",
+   "observed_rows": 18909,
+   "int8_outlier_threshold": 16.0,
+   "batches": 149,
+   "batch_plan_sha256": "5e07b81fa2a8d21480199bc50db1d5b13e5ac5416ab785d2ddf62932bcaaf76a",
+   "predictions_sha256": "3a201a0256d7e96b07c7aae9b9fcb6cbce0be728a214ca6030466a015c8f3995",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_training/t24-pad1024-s0": {
+   "run_id": "p2-batched-eligible_training-int8-t24-pad1024-s0-12388267",
+   "observed_rows": 18909,
+   "int8_outlier_threshold": 24.0,
+   "batches": 149,
+   "batch_plan_sha256": "5e07b81fa2a8d21480199bc50db1d5b13e5ac5416ab785d2ddf62932bcaaf76a",
+   "predictions_sha256": "724dc3e8527bb9c33e36d2b67eab3e60011f6fe79ddadeab3137ee9daa2df374",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_training/t48-pad1024-s0": {
+   "run_id": "p2-batched-eligible_training-int8-t48-pad1024-s0-12388267",
+   "observed_rows": 18909,
+   "int8_outlier_threshold": 48.0,
+   "batches": 149,
+   "batch_plan_sha256": "5e07b81fa2a8d21480199bc50db1d5b13e5ac5416ab785d2ddf62932bcaaf76a",
+   "predictions_sha256": "74fd3a2dfe401202f013c58f1777c9401a9d9168019b827693547d7150d65302",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_training/t6.0-pad0-s0": {
+   "run_id": "p2-batched-eligible_training-int8-t6.0-pad0-s0-12388267",
+   "observed_rows": 18909,
+   "int8_outlier_threshold": 6.0,
+   "batches": 859,
+   "batch_plan_sha256": "bcb5d5e2ceeaea4c23b2dc1490c1b00d24d549983d607e868dff2e41e0c4a40e",
+   "predictions_sha256": "f2b3c58f445f2d1ddfe5c5e4258742e20a69eb98e8cf3c3b6d7534c4930aa0a2",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_training/t6.0-pad1024-s0": {
+   "run_id": "p2-batched-eligible_training-int8-t6.0-pad1024-s0-12388267",
+   "observed_rows": 18909,
+   "int8_outlier_threshold": 6.0,
+   "batches": 149,
+   "batch_plan_sha256": "5e07b81fa2a8d21480199bc50db1d5b13e5ac5416ab785d2ddf62932bcaaf76a",
+   "predictions_sha256": "6fe27590155cc80483b272903b7ba076816bdc25b4721a90d13492b4db28a38a",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_training/t6.0-pad1024-s1": {
+   "run_id": "p2-batched-eligible_training-int8-t6.0-pad1024-s1-12388267",
+   "observed_rows": 18909,
+   "int8_outlier_threshold": 6.0,
+   "batches": 149,
+   "batch_plan_sha256": "aa6598906d5a3e0de2f60021c247c59dddfe5523c8eba8838400936b5e72ae96",
+   "predictions_sha256": "aa35fa494a4a962db75f2e4dabfa78f1f8ac2a1479cc9d098af364e24702ef16",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_training/t6.0-pad1024-s2": {
+   "run_id": "p2-batched-eligible_training-int8-t6.0-pad1024-s2-12388267",
+   "observed_rows": 18909,
+   "int8_outlier_threshold": 6.0,
+   "batches": 149,
+   "batch_plan_sha256": "ef34ec24fc9645d6143b98ec49815c021f906fc9bab786687c0c64875b088e2e",
+   "predictions_sha256": "8a06079fe92ac476c8666c32b39cf3c27708a06800439f7de504466dd5c10fba",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_training/t6.0-pad1024-s3": {
+   "run_id": "p2-batched-eligible_training-int8-t6.0-pad1024-s3-12388267",
+   "observed_rows": 18909,
+   "int8_outlier_threshold": 6.0,
+   "batches": 149,
+   "batch_plan_sha256": "fb94c3d9d2335c6b969b99347ff0c48936f0f8bd5e778fea79b3ff9635260f1a",
+   "predictions_sha256": "f7d8cffb7dcddec9d91b042901552156e8c142f4a593fcd3c857c2a0764e7236",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_training/t6.0-pad1024-s4": {
+   "run_id": "p2-batched-eligible_training-int8-t6.0-pad1024-s4-12388267",
+   "observed_rows": 18909,
+   "int8_outlier_threshold": 6.0,
+   "batches": 149,
+   "batch_plan_sha256": "e5be38e35627fb872467e8ac2a7e13bb6ef02e3a2395235806118ceac568017e",
+   "predictions_sha256": "bb953fbc5ad7cd3ceb313e89fbd37e0867654339ab6a21cc635fe5825c4b4bf5",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_training/t8-pad1024-s0": {
+   "run_id": "p2-batched-eligible_training-int8-t8-pad1024-s0-12388267",
+   "observed_rows": 18909,
+   "int8_outlier_threshold": 8.0,
+   "batches": 149,
+   "batch_plan_sha256": "5e07b81fa2a8d21480199bc50db1d5b13e5ac5416ab785d2ddf62932bcaaf76a",
+   "predictions_sha256": "3977dd0b7dfe985056dd2fd8fc37cb187402bde6d7975fa1036ff568c60ea27e",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_validation/t0-pad1024-s0": {
+   "run_id": "p2-batched-eligible_validation-int8-t0-pad1024-s0-12388267",
+   "observed_rows": 1000,
+   "int8_outlier_threshold": 0.0,
+   "batches": 10,
+   "batch_plan_sha256": "a844b875f671a76dcc54b6e3fa4b4d0f7abc6d3d1542d73d480aac1bcffe7eb9",
+   "predictions_sha256": "9b2181ab88773bd0870aa9de0cbcd0fa09fb8294c8b5cdc261e7d9d8b7a309b4",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_validation/t0-pad1024-s1": {
+   "run_id": "p2-batched-eligible_validation-int8-t0-pad1024-s1-12388267",
+   "observed_rows": 1000,
+   "int8_outlier_threshold": 0.0,
+   "batches": 10,
+   "batch_plan_sha256": "d2f143a931755786abff380755a145c539cd686bcc378e3baba015c209988812",
+   "predictions_sha256": "ed37495a237465e7d12597fe9cdc1726dff30658fe551547e048be21bc8518bb",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_validation/t10-pad1024-s0": {
+   "run_id": "p2-batched-eligible_validation-int8-t10-pad1024-s0-12388267",
+   "observed_rows": 1000,
+   "int8_outlier_threshold": 10.0,
+   "batches": 10,
+   "batch_plan_sha256": "a844b875f671a76dcc54b6e3fa4b4d0f7abc6d3d1542d73d480aac1bcffe7eb9",
+   "predictions_sha256": "a3f610559bed2267983ce590ec3ee5ca7887a77b3b4fe8b60198ccda6d8ae329",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_validation/t12-pad1024-s0": {
+   "run_id": "p2-batched-eligible_validation-int8-t12-pad1024-s0-12388267",
+   "observed_rows": 1000,
+   "int8_outlier_threshold": 12.0,
+   "batches": 10,
+   "batch_plan_sha256": "a844b875f671a76dcc54b6e3fa4b4d0f7abc6d3d1542d73d480aac1bcffe7eb9",
+   "predictions_sha256": "ae0805158bdfd3122ee67c91de9276f716120300221e4617f597916fea98e907",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_validation/t16-pad1024-s0": {
+   "run_id": "p2-batched-eligible_validation-int8-t16-pad1024-s0-12388267",
+   "observed_rows": 1000,
+   "int8_outlier_threshold": 16.0,
+   "batches": 10,
+   "batch_plan_sha256": "a844b875f671a76dcc54b6e3fa4b4d0f7abc6d3d1542d73d480aac1bcffe7eb9",
+   "predictions_sha256": "1b465c47474e7503d8f5bee201a52cdf5314af9a6388d91fd5a34082a8a54a6c",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_validation/t24-pad1024-s0": {
+   "run_id": "p2-batched-eligible_validation-int8-t24-pad1024-s0-12388267",
+   "observed_rows": 1000,
+   "int8_outlier_threshold": 24.0,
+   "batches": 10,
+   "batch_plan_sha256": "a844b875f671a76dcc54b6e3fa4b4d0f7abc6d3d1542d73d480aac1bcffe7eb9",
+   "predictions_sha256": "e523f241bbedc3c367d4f2730ebf9645293fa6cdc73d2311063f9f5e6f4aef35",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_validation/t48-pad1024-s0": {
+   "run_id": "p2-batched-eligible_validation-int8-t48-pad1024-s0-12388267",
+   "observed_rows": 1000,
+   "int8_outlier_threshold": 48.0,
+   "batches": 10,
+   "batch_plan_sha256": "a844b875f671a76dcc54b6e3fa4b4d0f7abc6d3d1542d73d480aac1bcffe7eb9",
+   "predictions_sha256": "571d72bf91569f21e6f1281d201657dd90dd5ceadff979a99ab9cc831e8defc0",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_validation/t6.0-pad0-s0": {
+   "run_id": "p2-batched-eligible_validation-int8-t6.0-pad0-s0-12388267",
+   "observed_rows": 1000,
+   "int8_outlier_threshold": 6.0,
+   "batches": 294,
+   "batch_plan_sha256": "2a1acc81bcb1c90d910a427b497ad839b47017bd6e74ca2d726e33c641e6cdbe",
+   "predictions_sha256": "b87e7b04d5b7f6b33d5dd6f19f9430185758d58a11daf8a2ba5dd6cac99099a0",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_validation/t6.0-pad1024-s0": {
+   "run_id": "p2-batched-eligible_validation-int8-t6.0-pad1024-s0-12388267",
+   "observed_rows": 1000,
+   "int8_outlier_threshold": 6.0,
+   "batches": 10,
+   "batch_plan_sha256": "a844b875f671a76dcc54b6e3fa4b4d0f7abc6d3d1542d73d480aac1bcffe7eb9",
+   "predictions_sha256": "39c7be4241be78276de232b0faf71221a87a4813c7a712959bc837084cedc45a",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_validation/t6.0-pad1024-s1": {
+   "run_id": "p2-batched-eligible_validation-int8-t6.0-pad1024-s1-12388267",
+   "observed_rows": 1000,
+   "int8_outlier_threshold": 6.0,
+   "batches": 10,
+   "batch_plan_sha256": "d2f143a931755786abff380755a145c539cd686bcc378e3baba015c209988812",
+   "predictions_sha256": "931e5ce5217bc2c31406e8a6a83a8718ee09f6c085d357e460a3075be01695dd",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_validation/t6.0-pad1024-s2": {
+   "run_id": "p2-batched-eligible_validation-int8-t6.0-pad1024-s2-12388267",
+   "observed_rows": 1000,
+   "int8_outlier_threshold": 6.0,
+   "batches": 10,
+   "batch_plan_sha256": "02cd07c3296eab99f1a56d50869a0ca547596e5ee870272f97d62dcd8207ac43",
+   "predictions_sha256": "960d80d167e4224b4e205928fe67e651740e0cc621fc09a8aefe2bfcbd33e8fe",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_validation/t6.0-pad1024-s3": {
+   "run_id": "p2-batched-eligible_validation-int8-t6.0-pad1024-s3-12388267",
+   "observed_rows": 1000,
+   "int8_outlier_threshold": 6.0,
+   "batches": 10,
+   "batch_plan_sha256": "8e1de5dc0563d435f06aa8020fbd60e0563e0f0bc60d300b2719a406712b9872",
+   "predictions_sha256": "f84e787386451d4f67d110734fe3ed0e86f9d69959cf22f4feef1144dc452b8e",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_validation/t6.0-pad1024-s4": {
+   "run_id": "p2-batched-eligible_validation-int8-t6.0-pad1024-s4-12388267",
+   "observed_rows": 1000,
+   "int8_outlier_threshold": 6.0,
+   "batches": 10,
+   "batch_plan_sha256": "8e96520e325e8b4ff7fe418775fb03d1ef5c5943a662991795130442b64603fe",
+   "predictions_sha256": "ef8231b1d4f70b75e73b8b8f4dc371b118325552565b4a4387ccc8185403364e",
+   "source_commit": "5d33f0e"
+  },
+  "int8/eligible_validation/t8-pad1024-s0": {
+   "run_id": "p2-batched-eligible_validation-int8-t8-pad1024-s0-12388267",
+   "observed_rows": 1000,
+   "int8_outlier_threshold": 8.0,
+   "batches": 10,
+   "batch_plan_sha256": "a844b875f671a76dcc54b6e3fa4b4d0f7abc6d3d1542d73d480aac1bcffe7eb9",
+   "predictions_sha256": "98774e5eb2f057dc6867edb0c1d2a12fb820dc222d6f18df8d070f16da088859",
+   "source_commit": "5d33f0e"
+  }
+ },
+ "analysis": {
+  "output": "analysis/batched_scores.json",
+  "command": "python scripts/analyze_batched_scores.py --batched <extracted>/full-01 --batch-one <extracted development scores>/full-01 --output <new directory>"
+ }
+}

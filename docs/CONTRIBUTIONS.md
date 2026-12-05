@@ -194,3 +194,47 @@ handoff packet are Yash's workstream and are not credited to Hareeshwar.
 Yash subsequently directed the Codex-assisted corrections to the reporting language,
 receipt verifier and Windows replay workflow. The maintenance checks are recorded in
 [V-054](VALIDATION_LOG.md#v-054---maintenance-and-portable-evidence-replay).
+
+
+## December 3 - Part 2 diagnostics and development headroom
+
+Yash directed session S-20261203-01 and set its working rules (D-015). The diagnostics,
+development scoring, analyses, evidence packaging and record keeping were Claude
+Code-assisted, on branch `yash/part2-gate-study`. Cluster jobs ran under Yash's Explorer
+account. Three independent automated reviewers recomputed and challenged the results
+(V-059); this is automated review, not human review, and no teammate review of these
+results is recorded yet. The findings are RES-010 through RES-014. The design choices
+they inform (Q-017) have not been made, and no credit for a decision is assigned.
+
+
+## December 3 to 4 - Part 2 design, freeze and Test-B evaluation
+
+Yash directed the rest of session S-20261203-01. He chose the Part 2 scenario and
+precision pair (D-016), the low model (D-017) and the gate (D-018), decided the gate
+threshold and the baselines of the freeze (D-019 items 4 and 6), and authorized the
+single Test-B release. He reported his teammates' agreement to the batched design, and
+Shreyas's review and acceptance of the freeze settings; both are recorded as he
+reported them, and no separate statement from a teammate is in the repository.
+
+The batched scoring path, the gate study, the integrated cost measurement, the release
+path and its tests, the cluster jobs under Yash's Explorer account, the analyses, the
+evidence packaging and the records were Claude Code-assisted, on branch
+`yash/part2-gate-study`. Automated reviewers recomputed and challenged the development
+results, the release code and the rehearsal (V-065, V-067, V-068). The Test-B result
+(RES-021) was recomputed with the rehearsal reviewer's scripts by the session that ran
+the release (V-069). These are automated checks. No teammate review of the Part 2 code
+or of RES-021 is recorded yet, and none is credited.
+
+## December 5 - Final report, presentation, final check and merge
+
+Yash directed the rest of session S-20261203-01. He asked for the final presentation
+and the final report, set their content and order, corrected them (length, byline,
+authors on the cover), decided to keep the repository's records public, asked for the
+final check and decided the merge into `main` (D-020). He chose to present the
+introduction and the overall explanation himself.
+
+The deck, the report, the speaker script, the README and USAGE updates, the final check
+(V-070) and the records were Claude Code-assisted. The report's statement of
+contributions describes the four members' work; the assistance is documented in this
+record. No teammate review of the report, the deck or the Part 2 results is recorded,
+and none is credited.

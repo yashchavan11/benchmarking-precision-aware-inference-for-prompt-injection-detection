@@ -1,0 +1,18 @@
+2026-12-04T00:06:18Z start r1-fp32
+2026-12-04T00:09:31Z end r1-fp32 exit=0
+2026-12-04T00:09:31Z start r1-fp16
+2026-12-04T00:11:39Z end r1-fp16 exit=0
+2026-12-04T00:11:39Z start r1-int8
+2026-12-04T00:16:06Z end r1-int8 exit=0
+2026-12-04T00:16:06Z start r1-int8-t0
+2026-12-04T00:18:41Z end r1-int8-t0 exit=0
+2026-12-04T00:18:41Z start r1-nf4
+2026-12-04T00:21:08Z end r1-nf4 exit=0
+2026-12-04T00:21:08Z start r1-fp16-sdpa
+2026-12-04T00:22:54Z end r1-fp16-sdpa exit=0
+2026-12-04T00:22:54Z start r2-int8
+2026-12-04T00:25:06Z end r2-int8 exit=0
+2026-12-04T00:25:06Z start r2-fp16
+2026-12-04T00:26:18Z end r2-fp16 exit=0
+2026-12-04T00:26:18Z start r2-fp32
+2026-12-04T00:27:33Z end r2-fp32 exit=0

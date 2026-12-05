@@ -1,0 +1,18 @@
+ok   | Always-FP32 (strict) | -> 0.7911 | 0.7417 | 0.6411 | 0.1517 | 0 | 0 / 0
+ok   | Always-INT8, outlier path off | -> 0.7823 | 0.7275 | 0.6053 | 0.1503 | 354 | 229 / 125
+ok   | Gated, learned gate | -> 0.7911 | 0.7417 | 0.6411 | 0.1517 | 2 | 1 / 1
+ok   | Gated, confidence band (baseline) | -> 0.7910 | 0.7415 | 0.6411 | 0.1520 | 2 | 2 / 0
+ok   | Always-FP16 | -> 0.7907 | 0.7411 | 0.6401 | 0.1520 | 5 | 5 / 0
+ok   | Always-FP32 with TF32 | -> 0.7911 | 0.7416 | 0.6408 | 0.1516 | 2 | 1 / 1
+ok   | Always-FP32 with TF32 (in the cascade process) | -> 0.7911 | 0.7416 | 2 | 0 |
+ok   | Gated, learned gate, escalating to FP32 with TF32 | -> 0.7911 | 0.7416 | 4 | 2 |
+ok   headline escalation sentence
+ok   | Always-strict FP32 (in the cascade process) | -> | 132.10 | 1.00 | 1.00 to 1.00 | 1.00 | 2.99 | 3.95 |
+ok   | Always-FP32 strict (own process) | -> | 132.05 | 1.00 | n/a | 1.00 | 2.99 | 3.95 |
+ok   | Always-FP32 with TF32 enabled (own process) | -> | 44.13 | 0.33 | n/a | 0.34 | 1.00 | 1.32 |
+ok   | Always-FP16 (own process) | -> | 33.43 | 0.25 | n/a | 0.26 | 0.76 | 1.00 |
+ok   | Always-INT8, outlier path off (own process) | -> | 38.63 | 0.29 | n/a | 0.30 | 0.88 | 1.16 |
+ok   | Always-INT8, outlier threshold 0 (in the cascade process) | -> | 38.87 | 0.29 | 0.29 to 0.29 | 0.30 | 0.88 | 1.16 |
+ok   | Gated, learned gate (threshold for at most 0 differing, out of fold) | -> | 81.61 | 0.62 | 0.61 to 0.62 | 0.62 | 1.85 | 2.44 |
+ok   | Gated, confidence band 1.5 logits (baseline) | -> | 85.56 | 0.65 | 0.64 to 0.65 | 0.65 | 1.94 | 2.56 |
+printed cells that differ from my numbers: 0

@@ -14,11 +14,11 @@ evidence that answered them.
 | Q-004 | Which preprocessing and common execution conditions produce a valid, feasible three-precision comparison? | Development investigation in P1-B; P1-C freeze. | D-014 freezes cap 1,024, original unpadded batch one, and matched A100 treatments verified in validation and profiling. |
 | Q-005 | Which quality metric is primary, and which shared-threshold selection rule reflects the intended comparison? | Selection from documented candidates before P1-C freeze. | D-014 selects macro-F1 and the FP32-validation search and tie rule. RES-007/V-049 establish the unique selection. The December 1 P1-C release freezes 0.011848179623484612. |
 | Q-006 | What profiling and uncertainty budget is adequate for stable, interpretable results? | Pilot in P1-B; main-plan freeze in P1-C. | D-014 selects the repeated profiling budget and paired group bootstrap. RES-008/V-050 verify all 18 trials and document their limits. The December 1 review released the paired Test-A evaluation. |
-| Q-007 | Which low/high precision pair offers useful recoverable-error headroom and measured cost differences? | P2-A, using development evidence. | Open. |
-| Q-008 | Which permitted features and learned-gate family predict net benefit beyond simple confidence routing? | P2-C development and diagnostic iterations. | Open. |
-| Q-009 | What accuracy tolerance, cost budget or tradeoff objective selects the gate's operating point? | Before final policy selection and Test-B exposure. | Open. |
-| Q-010 | Which residency/loading scenario is practical, and does measured complete cascade cost support the desired claim? | P2-D, before the final evaluation freeze. | Open. |
-| Q-011 | What protected validation-selection arrangement is needed after repeated exploration? | Before extensive Part 2 tuning; candidate arrangements include training-only cross-validation or a fixed validation partition. | Open. |
+| Q-007 | Which low/high precision pair offers useful recoverable-error headroom and measured cost differences? | P2-A, using development evidence. | Resolved by D-016 and D-017 (December 3 and 4): INT8 with the outlier path off first, strict FP32 on escalation, in padded batches. Evidence RES-010, RES-011, RES-013, RES-018. Test-B outcome: RES-021. |
+| Q-008 | Which permitted features and learned-gate family predict net benefit beyond simple confidence routing? | P2-C development and diagnostic iterations. | Resolved by D-018 (December 4): logistic regression on six score and length features. It matched the confidence band on development data (RES-019) and on Test-B (RES-021); the hidden-state gate did not meet its declared adoption rule. No feature set was found that beats confidence routing. |
+| Q-009 | What accuracy tolerance, cost budget or tradeoff objective selects the gate's operating point? | Before final policy selection and Test-B exposure. | Resolved by D-019 items 4 and 7 (December 4): the gate threshold with zero decisions differing from FP32 out of fold; macro-F1 non-inferiority to always-FP32 at 0.10 points. |
+| Q-010 | Which residency/loading scenario is practical, and does measured complete cascade cost support the desired claim? | P2-D, before the final evaluation freeze. | Resolved for the resident scenario (D-016, D-019 item 1): both models loaded in one process, memory reported; on-demand loading is not claimed. Measured cost: RES-020 (development), RES-021 (Test-B). It supports a saving against strict FP32 only; FP32 with TF32 enabled and FP16 alone are cheaper. |
+| Q-011 | What protected validation-selection arrangement is needed after repeated exploration? | Before extensive Part 2 tuning; candidate arrangements include training-only cross-validation or a fixed validation partition. | Resolved (D-018, D-019): the gate and its threshold come from out-of-fold training scores; validation fixed the low model's matched operating point and served as an out-of-sample check; Test-A selected nothing; Test-B was read once after the freeze (EXP-014). |
 
 The candidate settings and permitted data roles are defined in [ROADMAP.md](ROADMAP.md),
 [RESEARCH_PROTOCOL.md](RESEARCH_PROTOCOL.md) and [EXTENSION.md](EXTENSION.md). This register
@@ -134,3 +134,131 @@ uncertainty and repeated profiling decisions in P1-C. Pilot 0.5/cap 1024 and obs
 samples do not close those choices. No Viraj-specific missing deliverable blocks the
 completed inference/report contribution. Report assembly can use the portable bundle;
 test releases and full learned-gate requirements remain unchanged.
+
+## Part 2 design decision
+
+### Q-017 - What should Part 2 claim, and against which baselines?
+
+Raised December 3, 2026 (S-20261203-01). **Resolved.** Yash chose the batched variant
+of option B described below (D-016, December 3), then the low model (D-017), the gate
+(D-018) and the freeze with its endpoint and margin (D-019), reporting his teammates'
+agreement and Shreyas's review. The ten conditions of the design review below were
+carried into D-019, and the Test-B outcome is RES-021. The text below is kept as
+written on December 3, when nothing had been adopted.
+
+**Why this is open.** Part 2 was planned around two expectations: INT8 first would be
+cheaper than higher precision, and a gate would recover quality by escalating some
+requests. The December 3 evidence does not support either on this hardware and library.
+
+- Cost (RES-010, RES-011): the INT8 forward is 3.4 times slower than FP16 at batch one
+  and stays slower at every measured batch size. It passes FP32 only in large batches,
+  where FP16 alone is faster still.
+- Quality (RES-009, RES-012, RES-013): the treatments make nearly the same decisions.
+  FP16 and FP32 differ on 4 of 18,909 training decisions; INT8 and FP32 on about 1%.
+  Those rows sit next to the threshold, where both treatments are near chance. FP32 is
+  right on about three of five of them, so INT8 is slightly worse (0.2 to 0.3 accuracy
+  points), and which way a given change goes is not predictable from features available
+  before the high pass (ROC-AUC 0.52). An oracle gate would gain at most 0.3 to 0.4 points
+  over always-FP32. INT8's small macro-F1 edge on Test-A is a shifted operating point.
+
+**Options.**
+
+| Option | What Part 2 would claim | Main cost or risk |
+|---|---|---|
+| A. Test the original design and report it straight | Whether INT8-first escalation recovers quality or saves time, with always-FP16 added as a baseline and comparisons at matched operating points | Expected result is negative on both counts: on development data routing reaches FP32's quality at a 5 to 10% route rate but does not pass it, at 3.4 times FP32's time (RES-013). The contribution is the mechanism, the measured break-even condition and a clear recommendation. Fits the current scope and schedule. |
+| B. Fidelity framing | How cheaply a cascade can reproduce the FP32 reference decisions (INT8 or FP16 first, FP32 on escalation), measured in a batched setting | Needs a validated padded-batching path. FP32 agreement has no value in itself, because FP32 is not more correct than FP16 (RES-009). |
+| C. CPU scenario | INT8 with integer kernels first, FP32 on escalation, on CPU (RES-014) | Scope change: new quantization backend and hardware, new development and held-out scoring. The probe shows a real speedup. On 512 rows it finds no quality gap for a gate to close in the per-channel variant, with a resolution of about 1.2 ROC-AUC points. |
+| D. Look for a low-precision variant with a real quality gap | A gate that recovers measurable quality | No such variant is also cheaper in time on the GPU (RES-011). Risks an open-ended quantization search, which README places out of scope. |
+
+**Sub-decisions.**
+
+1. **Baselines and pair.** Add always-FP16 to every Part 2 comparison. Decide whether
+   the high-precision reference is FP32 (as first planned) or FP16 (the checkpoint's
+   stored precision).
+2. **Thresholds.** Three candidates, all selected on eligible validation only:
+   (a) one shared FP32-selected threshold for all returned predictions (current
+   protocol); (b) the same macro-F1 rule applied to each treatment's own validation
+   scores; (c) a label-free matched operating point, where each treatment's threshold is
+   set so that it predicts as many validation positives as FP32 does at the frozen
+   threshold. RES-012 and RES-014 show how (a) turns a score shift into an apparent
+   quality difference. On development data (b) did not equalize operating points,
+   because the rule's choice on 1,000 rows is noisy and moved INT8's threshold the other
+   way; (c) did (RES-013). Test-A cannot confirm whichever is chosen, because the
+   question was prompted by seen Test-A behavior.
+3. **Batched cost.** Decide whether to build and validate a padded batched path so the
+   cascade's cost can be measured where batching applies, or to scope cost claims to
+   batch one plus the equal-length sweep of RES-011.
+4. **Budget.** Set a Part 2 GPU budget. December 3 usage is in the experiment register.
+5. **cuBLAS workspace setting.** All Part 1 timings include
+   `CUBLAS_WORKSPACE_CONFIG=:4096:8`, which adds about 11 ms to each batch-one request
+   and changes no score (RES-015). Decide whether Part 2 cost measurements keep it for
+   comparability with RES-008, drop it, or report both, and whether Part 1's report
+   should carry a note or a sensitivity profile. Published Part 1 values stay as they
+   are either way.
+
+**Recommendation recorded for Yash on December 3 (not adopted).** Option A, with
+always-FP16 added as a baseline, the matched operating point (c) as the primary quality
+comparison and the shared frozen threshold (a) reported beside it for continuity with
+Part 1, cost claims scoped to batch one plus the RES-011 sweep, and one Test-B release
+after the gate and every threshold are frozen. Reasons: it keeps the committed
+learned-gate study, needs no new treatment or hardware, and the development evidence
+already explains the expected outcome. Option C is the only setting found where the cost
+premise holds, and could be added as a second, clearly separate scenario if the team
+wants one and the budget allows.
+
+**Yash's proposed direction, December 3 (under review; not adopted).** A variant of
+option B: batched inference, INT8 first with FP32 on escalation, cost compared with
+always-FP32, quality compared with always-INT8 and always-FP32, where matching FP32 is
+enough if the cascade is faster than FP32. FP16 would be disclosed as faster, with the
+measured mechanism and the LLM.int8 paper as the explanation, and a projection would show
+when INT8 could overtake FP32 and FP16 in a larger model.
+
+What the existing measurements project for it (equal-length synthetic batches, INT8 on
+all rows plus FP32 on a 5 to 10% escalated sub-batch; a projection, not a measured
+cascade): no saving at 2,048 tokens per batch (1.01 to 1.25 of always-FP32), 0.64 to
+0.78 at 4,096, 0.51 to 0.58 at 8,192 and 0.49 to 0.55 at 16,384. The same cascade costs
+2.0 to 4.5 times always-FP16. Both models resident need 3.3 to 8.3 GiB against 2.4 to
+5.1 GiB for FP32 alone.
+
+An independent automated design review judged the proposal not defensible as worded and
+defensible as a conditional result if these hold:
+
+1. Always-FP16 is a row in every results table and named in every headline sentence. On
+   the training rows FP16 alone agrees with FP32 on 99.98% of decisions; the cascade at a
+   5% route rate reaches 99.96%.
+2. Cost is measured, not projected: a validated padded batched path, real request
+   lengths, the actual escalated sub-batches, both models resident, memory reported, and
+   every batch budget shown, including batch one and 2,048 tokens where the cascade
+   loses. The report says the batched regime was chosen after the December 3
+   measurements, and names the workload (bulk scoring, not per-request guarding).
+3. Development scores are collected again under a frozen batching policy, because INT8
+   scores depend on the batch (RES-011). The batch-one headroom in RES-013 is not
+   evidence for the batched system. A re-batching test reports how often an INT8
+   decision and a cascade decision change with batch composition.
+4. "Matches FP32" is a predeclared non-inferiority test on one primary endpoint, with a
+   margin small enough that always-INT8 is expected to fail it.
+5. The gate, the escalation band and every threshold are selected on training rows with
+   cross-validation; validation is used once as a check; the band is an absolute margin
+   width, not a quantile of the evaluation set; everything is frozen before Test-B.
+6. A learned gate is still trained and reported beside confidence, random and oracle
+   routing, including the expected null.
+7. FP32 is labeled strict FP32 (TF32 disabled, as frozen in Part 1), and FP32 with TF32
+   enabled is reported as a sensitivity row. If that row is as fast as INT8, the
+   "faster than FP32" headline is dropped. Measured on December 3 (RES-016): FP32 with
+   TF32 enabled is faster than INT8 in every cell, so the headline has to read "faster
+   than strict FP32 (TF32 disabled)" and the TF32-enabled row has to be shown.
+8. One cuBLAS workspace setting is chosen for every arm (sub-decision 5).
+9. Any larger-model projection is labeled a hypothetical, built from measured
+   components, and placed in the discussion. The sources support INT8 overtaking FP16
+   for one layer's multiply from model dimension 5,140, and do not support it end to end
+   (SOURCES, December 3). A one-layer sweep on this GPU is queued (jobs 12387477 and
+   12387478).
+10. The team agrees to the scenario, the padded path (it replaces the frozen unpadded
+    batch-one contract of D-013 and D-014), the endpoint and margin, and the threshold
+    rule before any run feeds a claim. Fallback: option A, if the padded path does not
+    reproduce FP32 batch-one decisions within one working day.
+
+**Next investigative action if no option is chosen yet.** P2-B and P2-C on development
+data, which every option needs: the declared routing baselines and the gate study on the
+paired development scores, including representation features from the low pass, which
+RES-013 did not try.

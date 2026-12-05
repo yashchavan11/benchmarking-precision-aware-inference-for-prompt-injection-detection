@@ -7,8 +7,10 @@ session state and the next task are summarized in [STATUS.md](STATUS.md).
 
 ## Completion ledger
 
-Part 1 is complete through P1-E. A blank closeout reference for later phases means
-no completion evidence is recorded, not that their requirements have passed.
+Part 1 is complete through P1-E. Part 2 is complete through P2-E and was merged into
+`main` on December 5 (D-020), with automated review only: no teammate has yet reviewed
+the Part 2 code or results. Phase F is ready for submission. A blank closeout reference
+means no completion evidence is recorded, not that the requirements have passed.
 
 | Phase and authoritative plan | Status | Closeout / evidence reference |
 |---|---|---|
@@ -17,12 +19,12 @@ no completion evidence is recorded, not that their requirements have passed.
 | [P1-C — Main-protocol freeze](ROADMAP.md#p1-c--analysis-implementation-and-main-protocol-freeze) | Complete, 2026-12-01 | D-014, V-049/V-050 and the P1-C closeout below |
 | [P1-D — Main benchmark](ROADMAP.md#p1-d--main-benchmark-and-analysis) | Complete, 2026-12-01 | R-P1-D-20261201-01, RES-009 and V-052 |
 | [P1-E — Part 1 closeout](ROADMAP.md#p1-e--part-1-closeout-and-knowledge-transfer) | Complete, 2026-12-01 | Part 1 transfer inventory below |
-| [P2-A — Benefit and objective](ROADMAP.md#p2-a--benefit-characterization-and-research-objective) | Not started | None recorded |
-| [P2-B — Routing baselines](ROADMAP.md#p2-b--transparent-routing-baselines) | Not started | None recorded |
-| [P2-C — Learned-gate development](ROADMAP.md#p2-c--learned-gate-and-diagnostic-iterations) | Not started | None recorded |
-| [P2-D — System and final freeze](ROADMAP.md#p2-d--integrated-system-full-cost-measurement-and-policy-freeze) | Not started | None recorded |
-| [P2-E — Confirmation](ROADMAP.md#p2-e--confirmatory-evaluation-and-tradeoff-interpretation) | Not started | None recorded |
-| [F — Final delivery](ROADMAP.md#f--reproducibility-and-final-delivery) | Not started | None recorded |
+| [P2-A — Benefit and objective](ROADMAP.md#p2-a--benefit-characterization-and-research-objective) | Complete, 2026-12-04, on branch `yash/part2-gate-study` | Part 2 closeout below; RES-010 through RES-017, D-016, D-017; the December 3 interim record is kept |
+| [P2-B — Routing baselines](ROADMAP.md#p2-b--transparent-routing-baselines) | Complete, 2026-12-04 | Part 2 closeout below; RES-018, V-063 |
+| [P2-C — Learned-gate development](ROADMAP.md#p2-c--learned-gate-and-diagnostic-iterations) | Complete, 2026-12-04 | Part 2 closeout below; RES-019, D-018, V-064, V-065 |
+| [P2-D — System and final freeze](ROADMAP.md#p2-d--integrated-system-full-cost-measurement-and-policy-freeze) | Complete, 2026-12-04 | Part 2 closeout below; RES-020, D-019 with Amendment A1, `freeze-02.json`, V-066 through V-068 |
+| [P2-E — Confirmation](ROADMAP.md#p2-e--confirmatory-evaluation-and-tradeoff-interpretation) | Complete, 2026-12-04; human review pending | Part 2 closeout below; R-P2-E-20261204-04, RES-021, V-069, EXP-014 |
+| [F — Final delivery](ROADMAP.md#f--reproducibility-and-final-delivery) | Ready for submission, 2026-12-05; submission and human review open | Phase F record below; V-070, D-020 |
 
 ## Phase closeout template
 
@@ -187,3 +189,96 @@ Retain the [real quality comparison](evidence/part1-20261201/README.md),
 [reviewed profiling evidence](evidence/part1-20261130/README.md), and V-049/V-050/V-052
 as the shared handoff. A human decision on a new scientific scope or experiment budget
 is still required before that Part 2 execution.
+
+
+## P2-A interim record - December 3 (not a closeout)
+
+Kept as written on December 3. P2-A has since closed; see the Part 2 closeout below.
+On December 3 P2-A was open, and this record stated what its completion gate still needed.
+
+| Roadmap requirement | State on December 3 | Evidence |
+|---|---|---|
+| Count recoverable errors, harmful reruns, neutral outcomes and shared errors | Done for the three candidate pairs on 18,909 training and 1,000 validation rows | RES-013 |
+| Oracle headroom | Done: at most 0.3 to 0.4 accuracy points above always-FP32 | RES-013 |
+| Break-even routing rates from measured costs | Done for batch one and for the equal-length batch sweep; no positive break-even for INT8 first at batch one | RES-011, RES-013 |
+| Where benefit is concentrated | Done: within about one logit of the threshold, where both treatments are near chance; direction not predictable from score and length features | RES-013 |
+| Bounded prior-art investigation | Done for the runtime and cascade sources checked on December 3; one cascade paper remains a lead only | SOURCES |
+| Choose the low/high pair; define targets, features, objectives and the selection design | Not done. Needs Yash's decision and, for shared methods, the team's | Q-017, Q-007, Q-010 |
+| Initial hypotheses and research iteration plan | Not done; depends on the choice above | Q-017 recommendation |
+
+Small headroom is diagnosed here, as the roadmap requires, and does not cancel Part 2.
+The learned-gate study remains committed. What the evidence changes is the expected
+result and therefore which baselines and operating points make the comparison fair.
+
+Reusable for later phases: the paired development scores and receipt in
+`docs/evidence/part2-20261203/development/`, the analysis scripts in `scripts/`, and the
+Explorer environment, checkpoint and partitions already registered for Part 1. Test-A is
+seen data. Test-B has not been read.
+
+
+## Part 2 closeout - P2-A through P2-E, December 4
+
+- **Owner / reviewer / closeout date:** Yash directed session S-20261203-01, with Claude
+  Code assistance; December 4, 2026. Yash reported his teammates' agreement to the
+  design and Shreyas's review of the freeze settings (D-016, D-019). Reviews of code
+  and results were automated (V-059, V-065, V-067, V-068, V-069). No teammate has
+  reviewed the Part 2 code or the Test-B result.
+- **Status:** complete on branch `yash/part2-gate-study`; not merged into `main`.
+
+| Phase | Completion gate (ROADMAP) | What satisfies it |
+|---|---|---|
+| P2-A | Benefit semantics, available information, baseline policies, cost assumptions and selection data are explicit; small headroom is diagnosed | Headroom and its location: RES-013. Cost mechanism and batch dependence: RES-010, RES-011, RES-015 to RES-017. Scenario, pair and baselines: D-016. Low model: D-017. Prior art: SOURCES. The small headroom changed the claim from "recover quality" to "reproduce FP32's decisions at lower cost" (Q-017, resolved). |
+| P2-B | The reference comparison is transparent and uses the correct populations and cost scopes | A confidence-band cascade against always-INT8 and always-FP32 on the same development rows, with the padded batch path validated against batch one: RES-018, V-063. Random routing and the oracle beside the band at each route rate: RES-019. |
+| P2-C | A learned gate was trained and seriously investigated without Test-B-driven selection | Two iterations, each with a declared hypothesis: a logistic gate on score and length features, then the low model's hidden state, which did not meet its adoption rule: RES-019, V-064, V-065. Choice: D-018. Thresholds from out-of-fold training scores. |
+| P2-D | The final policy freeze is recorded with Test-B sealed, and every overhead relevant to a claimed cost is included | Both models in one process with every stage timed, gate included: RES-020, V-066. Freeze: D-019 with Amendment A1, `docs/evidence/part2-freeze-20261204/freeze-02.json` (SHA-256 `7e2d1ae3…63b5`), pinned in `scripts/release_pin.json`. Release path reviewed and rehearsed on validation rows: V-067, V-068. Scope: resident models, forward time, bulk batches; loading is not claimed. |
+| P2-E | A fresh contributor can reproduce the result and tell development choices, confirmatory findings and post hoc interpretation apart | One release of Test-B: R-P2-E-20261204-04, EXP-014. Result with the one confirmatory test separated from descriptive numbers and from post hoc observations: RES-021. Checks and recomputation: V-069. Archive, receipt and regeneration commands: `docs/evidence/part2-freeze-20261204/release-01/`. |
+
+- **Main findings:** RES-021. On Test-B the gated cascade is non-inferior to
+  always-FP32 on macro-F1 at the frozen 0.10-point margin (+0.000 points
+  [-0.024, +0.024]; 2 of 11,758 decisions differ), takes 0.62 of the forward time of
+  strict FP32 (TF32 disabled) and is 1.42 macro-F1 points better than INT8 alone. FP32
+  with TF32 enabled (0.33) and FP16 (0.25) alone are cheaper. The learned gate does
+  about what a confidence band does.
+- **Unresolved limitations:** those listed in RES-021. One dataset, checkpoint, GPU
+  model and batching policy; forward time only; the saving exists only against strict
+  FP32; at batch one the cascade is slower than FP32 (RES-020).
+- **Data exposure at closeout:** Test-A seen since December 1 (EXP-011). Test-B seen
+  since December 4 (EXP-014). No untouched evaluation population remains.
+- **Protocol or conclusion changes:** D-016 replaced the unpadded batch-one contract
+  with padded batches for Part 2 only; D-017 made the Part 2 low model a different INT8
+  treatment from Part 1's. No Part 1 result, threshold or evidence file changed.
+- **Reusable work:** scripts in `scripts/` with tests in `tests/`; development scores,
+  gates and cost records under `docs/evidence/part2-20261203/`; the freeze, rehearsal
+  and release under `docs/evidence/part2-freeze-20261204/`.
+- **Reuse conditions:** the frozen files must not be edited (STATUS). Any new analysis
+  of the Test-B records is exploratory and is labeled so (D-019 item 10).
+- **Required next-phase reads:** RES-021, RES-020, D-019 with Amendment A1, V-069,
+  REPORTING.
+- **Next bounded task and owner:** phase F, unassigned within the team: report and
+  slides from RES-009 (Part 1) and RES-021 (Part 2), a teammate review of the Part 2
+  branch, and the decision to merge it.
+- **Completion decision:** the five gates are met on the evidence above, under
+  automated review. Human review of the Part 2 code and results is a condition that
+  remains open.
+
+## Phase F - reproducibility and final delivery, December 5
+
+- **Owner / reviewer / date:** Yash directed session S-20261203-01, with Claude Code
+  assistance; December 5, 2026. Checks were automated (V-070). No teammate has reviewed
+  the Part 2 code, RES-021, the report or the deck.
+- **Status:** the repository, the report and the deck are ready; the submission itself
+  and the teammates' confirmation of the contribution statement are open (STATUS).
+
+| Completion gate (ROADMAP) | What satisfies it |
+|---|---|
+| Reported claims trace to valid evidence | 113 claims in the slides, the report and the speaker script recomputed from the primary evidence files: V-070, `docs/evidence/final-check-20261205/claims-output.txt`. README tables checked against the same sources. |
+| Analysis can be reproduced | In a fresh clone, every result table with a documented offline command regenerates from the committed evidence, Part 1 and Part 2: V-070, `verify-output.txt`. Commands: README, USAGE and the evidence READMEs. |
+| Method and limitations are understandable without earlier chats | README (design, findings, limits), RES-021 and its limits, the Part 2 closeout above, REPORTING. |
+| Course requirements in REPORTING are satisfied | Public repository with README.md, `precision_benchmark/__init__.py`, modules and unit tests; report of four pages with the required sections; deck of nine slides. Submission is by the team. |
+
+- **Merge:** `yash/part2-gate-study` was merged into `main` on December 5 (D-020).
+- **Test-A and Test-B kept apart:** the report, the deck and the README present Part 1
+  on Test-A and Part 2 on Test-B in separate tables and compare policies only within
+  one population.
+- **Residual limitations:** those of RES-021 and RES-009. The Part 2 results have had
+  automated checks only.

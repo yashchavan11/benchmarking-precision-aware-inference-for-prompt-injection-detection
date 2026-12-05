@@ -1,0 +1,438 @@
+{
+ "schema_version": 1,
+ "purpose": "part2_cascade_cost_summary",
+ "batching": {
+  "max_rows": 1024,
+  "policy": "length-sorted, left-padded (score_batched.py)",
+  "token_budget": 16384
+ },
+ "low": {
+  "int8_modules_set": 196,
+  "int8_outlier_threshold": 0.0,
+  "operating_logit": -3.825195342333718,
+  "operating_threshold": 0.02134847454726696,
+  "precision": "int8"
+ },
+ "high": {
+  "precision": "fp32",
+  "tf32_matmul": true
+ },
+ "high_name": "FP32 with TF32 enabled",
+ "gate": {
+  "features": [
+   "distance",
+   "signed",
+   "distance_squared",
+   "log_tokens",
+   "distance_x_log_tokens",
+   "truncated"
+  ],
+  "file_sha256": "3d87eecb9e899b0ed6d9403c2963afc5b3c7afedc16c73f959ff1a4005cab808",
+  "name": "learned_agreement",
+  "score_thresholds": {
+   "gate<=0": -3.3468152847846575,
+   "gate<=10": -2.8617192345453875,
+   "gate<=3": -3.1917725087729014
+  }
+ },
+ "trials": 4,
+ "cublas_workspace_config": ":4096:8",
+ "gpu": "NVIDIA A100 80GB PCIe",
+ "memory_after_loading_low_bytes": 782715392,
+ "memory_after_loading_both_bytes": 3167710208,
+ "roles": {
+  "eligible_training": {
+   "rows": 18909,
+   "policies": [
+    {
+     "policy": "Always-FP32 with TF32 enabled",
+     "forward_seconds": 54.00692013185471,
+     "time_relative_to_fp32": 1.0,
+     "route_rate": null,
+     "accuracy": 0.8628166481569622,
+     "macro_f1": 0.8622757568877865,
+     "decisions_differing_from_fp32": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "wall_time_relative_to_fp32": 1.0,
+     "peak_allocated_bytes": 5387731456,
+     "note": "timed with the low model also resident; peak from a separate single-model process when available",
+     "time_relative_to_fp16": 1.3352836692492422,
+     "time_relative_to_fp32_tf32": 1.0
+    },
+    {
+     "policy": "Always-FP16",
+     "forward_seconds": 40.44602759368718,
+     "time_relative_to_fp32": 0.748904538435826,
+     "route_rate": null,
+     "wall_time_relative_to_fp32": 0.7525561708289236,
+     "accuracy": 0.8628166481569622,
+     "macro_f1": 0.8622775883087184,
+     "decisions_differing_from_fp32": [
+      6
+     ],
+     "peak_allocated_bytes": 3784600064,
+     "note": "separate process, this model alone",
+     "time_relative_to_fp16": 1.0,
+     "time_relative_to_fp32_tf32": 0.748904538435826
+    },
+    {
+     "policy": "Always-INT8, outlier threshold 0",
+     "forward_seconds": 47.13324640505016,
+     "time_relative_to_fp32": 0.8724761401606411,
+     "route_rate": 0.0,
+     "accuracy": 0.8590618224126078,
+     "macro_f1": 0.8584746146352551,
+     "decisions_differing_from_fp32": [
+      231,
+      231,
+      231,
+      231
+     ],
+     "wall_time_relative_to_fp32": 0.8744754170543098,
+     "peak_allocated_bytes": 3375196672,
+     "note": "timed with FP32 also resident; peak from a separate single-model process when available",
+     "time_relative_to_fp16": 1.1653368503463792,
+     "time_relative_to_fp32_tf32": 0.8724761401606411
+    },
+    {
+     "policy": "Gated, learned gate (threshold for at most 0 differing, out of fold)",
+     "forward_seconds": 52.49223989807069,
+     "time_relative_to_fp32": 0.9716577506448496,
+     "wall_time_relative_to_fp32": 0.9737470689311063,
+     "time_relative_to_fp32_range": [
+      0.9682204513173779,
+      0.9723292965438541
+     ],
+     "route_rate": 0.12364482521550585,
+     "accuracy": 0.8628166481569622,
+     "macro_f1": 0.8622757568877865,
+     "decisions_differing_from_fp32": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "peak_allocated_bytes": 6171233280,
+     "escalated_decisions_differing_from_the_full_high_pass": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "note": "both models resident; peak over the low pass and the escalation pass",
+     "time_relative_to_fp16": 1.2978342502605544,
+     "time_relative_to_fp32_tf32": 0.9716577506448496
+    },
+    {
+     "policy": "Gated, learned gate (threshold for at most 3 differing, out of fold)",
+     "forward_seconds": 51.92956640385091,
+     "time_relative_to_fp32": 0.961220504537401,
+     "wall_time_relative_to_fp32": 0.9633336904377918,
+     "time_relative_to_fp32_range": [
+      0.9578799213462336,
+      0.9619043450446683
+     ],
+     "route_rate": 0.1099476439790576,
+     "accuracy": 0.8628695330266011,
+     "macro_f1": 0.8623279337383168,
+     "decisions_differing_from_fp32": [
+      5,
+      5,
+      5,
+      5
+     ],
+     "peak_allocated_bytes": 6171233280,
+     "escalated_decisions_differing_from_the_full_high_pass": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "note": "both models resident; peak over the low pass and the escalation pass",
+     "time_relative_to_fp16": 1.2839225380926182,
+     "time_relative_to_fp32_tf32": 0.961220504537401
+    },
+    {
+     "policy": "Gated, learned gate (threshold for at most 10 differing, out of fold)",
+     "forward_seconds": 50.78620375785977,
+     "time_relative_to_fp32": 0.940092950951346,
+     "wall_time_relative_to_fp32": 0.9421009943979535,
+     "time_relative_to_fp32_range": [
+      0.9368476590824443,
+      0.9406899781037122
+     ],
+     "route_rate": 0.07731767941192025,
+     "accuracy": 0.8628166481569622,
+     "macro_f1": 0.8622739223244058,
+     "decisions_differing_from_fp32": [
+      8,
+      8,
+      8,
+      8
+     ],
+     "peak_allocated_bytes": 6171233280,
+     "escalated_decisions_differing_from_the_full_high_pass": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "note": "both models resident; peak over the low pass and the escalation pass",
+     "time_relative_to_fp16": 1.2556536891100398,
+     "time_relative_to_fp32_tf32": 0.940092950951346
+    },
+    {
+     "policy": "Gated, confidence band 1.5 logits (baseline)",
+     "forward_seconds": 53.09542493056506,
+     "time_relative_to_fp32": 0.9828253440963992,
+     "wall_time_relative_to_fp32": 0.9849722579009038,
+     "time_relative_to_fp32_range": [
+      0.9793588012943074,
+      0.9835123926473661
+     ],
+     "route_rate": 0.12951504574541223,
+     "accuracy": 0.8628166481569622,
+     "macro_f1": 0.8622757568877865,
+     "decisions_differing_from_fp32": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "peak_allocated_bytes": 6171233280,
+     "escalated_decisions_differing_from_the_full_high_pass": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "note": "both models resident; peak over the low pass and the escalation pass",
+     "time_relative_to_fp16": 1.312747582134672,
+     "time_relative_to_fp32_tf32": 0.9828253440963992
+    }
+   ],
+   "consistency_checks": [],
+   "fp32_forward_seconds_by_trial": [
+    53.91050253622234,
+    53.989559879526496,
+    54.03078649751842,
+    54.02428038418293
+   ],
+   "low_forward_seconds_by_trial": [
+    46.86344311386347,
+    47.1358110178262,
+    47.13068179227412,
+    47.14478469453752
+   ]
+  },
+  "eligible_validation": {
+   "rows": 1000,
+   "policies": [
+    {
+     "policy": "Always-FP32 with TF32 enabled",
+     "forward_seconds": 3.4205240979790688,
+     "time_relative_to_fp32": 1.0,
+     "route_rate": null,
+     "accuracy": 0.869,
+     "macro_f1": 0.8686309844352786,
+     "decisions_differing_from_fp32": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "wall_time_relative_to_fp32": 1.0,
+     "peak_allocated_bytes": 4765229056,
+     "note": "timed with the low model also resident; peak from a separate single-model process when available",
+     "time_relative_to_fp16": 1.3518703067680404,
+     "time_relative_to_fp32_tf32": 1.0
+    },
+    {
+     "policy": "Always-FP16",
+     "forward_seconds": 2.530216161161661,
+     "time_relative_to_fp32": 0.7397159291047171,
+     "route_rate": null,
+     "wall_time_relative_to_fp32": 0.7431041210284681,
+     "accuracy": 0.869,
+     "macro_f1": 0.8686583804475441,
+     "decisions_differing_from_fp32": [
+      2
+     ],
+     "peak_allocated_bytes": 3217999872,
+     "note": "separate process, this model alone",
+     "time_relative_to_fp16": 1.0,
+     "time_relative_to_fp32_tf32": 0.7397159291047171
+    },
+    {
+     "policy": "Always-INT8, outlier threshold 0",
+     "forward_seconds": 2.95451438985765,
+     "time_relative_to_fp32": 0.8640713933793465,
+     "route_rate": 0.0,
+     "accuracy": 0.862,
+     "macro_f1": 0.8616258362612504,
+     "decisions_differing_from_fp32": [
+      11,
+      11,
+      11,
+      11
+     ],
+     "wall_time_relative_to_fp32": 0.865444559781923,
+     "peak_allocated_bytes": 2809677824,
+     "note": "timed with FP32 also resident; peak from a separate single-model process when available",
+     "time_relative_to_fp16": 1.1676924822506811,
+     "time_relative_to_fp32_tf32": 0.8640713933793465
+    },
+    {
+     "policy": "Gated, learned gate (threshold for at most 0 differing, out of fold)",
+     "forward_seconds": 3.7582016056403518,
+     "time_relative_to_fp32": 1.100581783354225,
+     "wall_time_relative_to_fp32": 1.101934265554788,
+     "time_relative_to_fp32_range": [
+      1.0920947874789375,
+      1.1047757988477982
+     ],
+     "route_rate": 0.127,
+     "accuracy": 0.869,
+     "macro_f1": 0.8686309844352786,
+     "decisions_differing_from_fp32": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "peak_allocated_bytes": 6171233280,
+     "escalated_decisions_differing_from_the_full_high_pass": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "note": "both models resident; peak over the low pass and the escalation pass",
+     "time_relative_to_fp16": 1.4853282748438787,
+     "time_relative_to_fp32_tf32": 1.100581783354225
+    },
+    {
+     "policy": "Gated, learned gate (threshold for at most 3 differing, out of fold)",
+     "forward_seconds": 3.642406376078725,
+     "time_relative_to_fp32": 1.0649711825097838,
+     "wall_time_relative_to_fp32": 1.0666638536504036,
+     "time_relative_to_fp32_range": [
+      1.0598616425351348,
+      1.069327723976105
+     ],
+     "route_rate": 0.113,
+     "accuracy": 0.869,
+     "macro_f1": 0.8686309844352786,
+     "decisions_differing_from_fp32": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "peak_allocated_bytes": 5985610752,
+     "escalated_decisions_differing_from_the_full_high_pass": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "note": "both models resident; peak over the low pass and the escalation pass",
+     "time_relative_to_fp16": 1.4395633195254116,
+     "time_relative_to_fp32_tf32": 1.0649711825097838
+    },
+    {
+     "policy": "Gated, learned gate (threshold for at most 10 differing, out of fold)",
+     "forward_seconds": 3.3600915540009737,
+     "time_relative_to_fp32": 0.9820814001968574,
+     "wall_time_relative_to_fp32": 0.984038887811995,
+     "time_relative_to_fp32_range": [
+      0.977607419253935,
+      0.9865541846444634
+     ],
+     "route_rate": 0.073,
+     "accuracy": 0.869,
+     "macro_f1": 0.8686309844352786,
+     "decisions_differing_from_fp32": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "peak_allocated_bytes": 5194189312,
+     "escalated_decisions_differing_from_the_full_high_pass": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "note": "both models resident; peak over the low pass and the escalation pass",
+     "time_relative_to_fp16": 1.3279859664078282,
+     "time_relative_to_fp32_tf32": 0.9820814001968574
+    },
+    {
+     "policy": "Gated, confidence band 1.5 logits (baseline)",
+     "forward_seconds": 3.7156819039955735,
+     "time_relative_to_fp32": 1.0861918189881248,
+     "wall_time_relative_to_fp32": 1.0878712443715097,
+     "time_relative_to_fp32_range": [
+      1.08148110143676,
+      1.090539176877801
+     ],
+     "route_rate": 0.132,
+     "accuracy": 0.869,
+     "macro_f1": 0.8686309844352786,
+     "decisions_differing_from_fp32": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "peak_allocated_bytes": 5443004928,
+     "escalated_decisions_differing_from_the_full_high_pass": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "note": "both models resident; peak over the low pass and the escalation pass",
+     "time_relative_to_fp16": 1.4685235044462157,
+     "time_relative_to_fp32_tf32": 1.0861918189881248
+    }
+   ],
+   "consistency_checks": [
+    {
+     "full_escalation_equals_always_fp32": true,
+     "no_escalation_equals_always_low": true
+    },
+    {
+     "full_escalation_equals_always_fp32": true,
+     "no_escalation_equals_always_low": true
+    },
+    {
+     "full_escalation_equals_always_fp32": true,
+     "no_escalation_equals_always_low": true
+    },
+    {
+     "full_escalation_equals_always_fp32": true,
+     "no_escalation_equals_always_low": true
+    }
+   ],
+   "fp32_forward_seconds_by_trial": [
+    3.406013546511531,
+    3.405949253588915,
+    3.436992757022381,
+    3.4350346494466066
+   ],
+   "low_forward_seconds_by_trial": [
+    2.937093023210764,
+    2.9548343680799007,
+    2.954194411635399,
+    2.9741116855293512
+   ]
+  }
+ }
+}

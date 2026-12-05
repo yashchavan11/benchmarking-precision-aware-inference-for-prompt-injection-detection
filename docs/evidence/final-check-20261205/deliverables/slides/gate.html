@@ -1,0 +1,58 @@
+<section id="gate" class="s" data-transition="fade">
+<p class="eyebrow">THE CASCADE</p>
+<h2 class="title">A learned gate sends the uncertain prompts to FP32</h2>
+<div class="flow">
+<div class="node" style="width:180px"><p class="node-k">PROMPTS</p><p class="node-t">Scored in batches</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="node node-int8" style="width:360px"><p class="node-k">1 · INT8, PATH OFF</p><p class="node-t">Fast pass over every prompt</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="node node-gate" style="width:360px"><p class="node-k">2 · LEARNED GATE</p><p class="node-t">Will FP32 decide differently?</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="lanes" style="width:500px">
+<div class="node node-int8"><p class="node-t"><b class="ink">Unlikely:</b> keep the INT8 decision</p></div>
+<div class="node node-fp32"><p class="node-t"><b class="ink">Likely:</b> 3 · FP32 decides instead</p></div>
+</div>
+</div>
+<div class="row" style="margin-top:28px">
+<div class="col" style="width:900px; gap:12px">
+<p class="label">HOW THE GATE WAS TRAINED</p>
+<table class="tbl">
+<tr><td class="td key">Model</td><td>Logistic regression that predicts “FP32 will decide differently” (true for 232 of 18,909 training prompts)</td></tr>
+<tr><td class="td key">Inputs</td><td>Six features of the INT8 pass: the score’s distance from the threshold and its square, the signed score, log length, their product, truncation</td></tr>
+<tr><td class="td key">Threshold</td><td>The out-of-fold score that leaves 0 decisions different: 12.4% of training and 12.7% of validation prompts escalated</td></tr>
+<tr><td class="td key">Leakage</td><td>Test-A selected nothing. Test-B stayed unread until every setting was frozen by hash.</td></tr>
+</table>
+</div>
+<div class="col fill">
+<p class="label">DIFFERING DECISIONS BY SHARE ESCALATED</p>
+<div class="plot" style="width:716px; height:334px">
+<svg class="plot-svg" width="716" height="334" viewBox="0 0 716 334" aria-label="Line chart on training prompts, out of fold. With no escalation 232 decisions differ from FP32. Random routing still leaves 197 at 15 percent escalated. The confidence band and the learned gate fall together: about 100 at 2 percent, 35 at 4 percent, 14 at 6 percent and 0 by 13 to 15 percent.">
+<path d="M70 20 H680 M70 110 H680 M70 200 H680" stroke="#D5DCE6" stroke-width="2" fill="none"/>
+<path d="M70 290 H680" stroke="#9AA5B4" stroke-width="2" fill="none"/>
+<path d="M70 29 L110.7 31.3 L151.3 34.6 L232.7 39.1 L314 44.8 L395.3 50.4 L476.7 54.9 L598.7 62.8 L680 68.4" stroke="#9AA5B4" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M70 29 L110.7 114.5 L151.3 184.3 L232.7 250.6 L314 274.3 L395.3 278.8 L476.7 285.5 L598.7 288.9 L680 290" stroke="#3D4A5C" stroke-width="4" fill="none" stroke-linejoin="round" stroke-dasharray="3 9" stroke-linecap="round"/>
+<path d="M70 29 L110.7 106.6 L151.3 173 L232.7 249.5 L314 274.3 L395.3 279.9 L476.7 284.4 L598.7 290 L680 290" stroke="#6A4CE2" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<g fill="#6A4CE2" stroke="#F5F7FA" stroke-width="3"><circle cx="110.7" cy="106.6" r="7"/><circle cx="151.3" cy="173" r="7"/><circle cx="232.7" cy="249.5" r="7"/><circle cx="314" cy="274.3" r="7"/><circle cx="395.3" cy="279.9" r="7"/><circle cx="476.7" cy="284.4" r="7"/><circle cx="598.7" cy="290" r="7"/><circle cx="680" cy="290" r="7"/></g>
+<path d="M330 132 H378" stroke="#6A4CE2" stroke-width="4" fill="none" stroke-linecap="round"/>
+<circle cx="354" cy="132" r="7" fill="#6A4CE2" stroke="#F5F7FA" stroke-width="3"/>
+<path d="M330 172 H378" stroke="#3D4A5C" stroke-width="4" fill="none" stroke-dasharray="3 9" stroke-linecap="round"/>
+<path d="M330 212 H378" stroke="#9AA5B4" stroke-width="4" fill="none" stroke-linecap="round"/>
+</svg>
+<p class="tick-y" style="top:5px; width:52px">240</p>
+<p class="tick-y" style="top:95px; width:52px">160</p>
+<p class="tick-y" style="top:185px; width:52px">80</p>
+<p class="tick-y" style="top:275px; width:52px">0</p>
+<p class="tick-x" style="left:20px; top:300px">0%</p>
+<p class="tick-x" style="left:223px; top:300px">5%</p>
+<p class="tick-x" style="left:427px; top:300px">10%</p>
+<p class="tick-x" style="left:616px; top:300px">15%</p>
+<p class="end" style="left:392px; top:117px; width:300px">Learned gate</p>
+<p class="end" style="left:392px; top:157px; width:300px">Confidence band</p>
+<p class="end" style="left:392px; top:197px; width:300px">Random routing</p>
+</div>
+<p class="note" style="margin-top:10px">18,909 training prompts, out of fold. ROC-AUC 0.982 learned, 0.983 band. Two further designs brought no clear gain.</p>
+</div>
+</div>
+<p class="src">Gate study on development data (RES-019); frozen under D-019 before Test-B was read</p>
+<div class="pg"></div>
+</section>

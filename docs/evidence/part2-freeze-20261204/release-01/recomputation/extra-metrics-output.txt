@@ -1,0 +1,10 @@
+rows 11758: benign 8515, injection 3243
+policy                                        TN    FP    FN    TP  precision  recall     FPR   F1(inj) macro-F1 accuracy
+Always-FP32, strict                         7223  1292  1164  2079     0.6167  0.6411  0.1517    0.6287   0.7417   0.7911
+Always-INT8, outlier path off               7235  1280  1280  1963     0.6053  0.6053  0.1503    0.6053   0.7275   0.7823
+Gated, learned gate                         7223  1292  1164  2079     0.6167  0.6411  0.1517    0.6287   0.7417   0.7911
+Gated, confidence band 1.5                  7221  1294  1164  2079     0.6164  0.6411  0.1520    0.6285   0.7415   0.7910
+Gated, confidence at the gate's coverage    7220  1295  1164  2079     0.6162  0.6411  0.1521    0.6284   0.7414   0.7909
+Always-FP32 with TF32                       7224  1291  1165  2078     0.6168  0.6408  0.1516    0.6286   0.7416   0.7911
+Always-FP16                                 7221  1294  1167  2076     0.6160  0.6401  0.1520    0.6279   0.7411   0.7907
+largest difference from frozen_evaluation.json over accuracy, macro-F1, recall, FPR and predicted positives: 0.0e+00

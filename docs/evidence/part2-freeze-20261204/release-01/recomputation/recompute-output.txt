@@ -1,0 +1,138 @@
+thresholds: high 0.011848179623484612 low 0.02134847454726696 gate -3.3468152847846575 band 1.5
+operating logit (mine): -3.8251953423337182
+rows 11758, labels 0/1: 8515/3243, distinct ids 11758, distinct text hashes 11702
+recorded operating_logit -3.8251953423337182 ; difference from mine 0.000e+00
+example fields: ['data_role', 'effective_tokens', 'example_id', 'label', 'original_tokens', 'raw_text_sha256', 'source_row', 'source_split', 'truncated', 'unicode_characters', 'utf8_bytes']
+prediction fields: ['escalated', 'example_id', 'fp32_score', 'low_margin', 'low_score'] | escalated keys seen: ['1.5', 'gate<=0']
+truncated rows: 149 | rows with effective != original tokens: 149 | max effective tokens: 1024 min: 2
+max |sigmoid(low_margin) - low_score| = 8.498e-08
+rows where (low_score >= low thr) != (low_margin >= operating logit): 0
+
+(a) learned gate
+  gate features: ['distance', 'signed', 'distance_squared', 'log_tokens', 'distance_x_log_tokens', 'truncated'] hidden_pca: None
+  gate file low_operating_threshold == freeze low threshold: True | gate file threshold[0] == freeze: True
+  max |python fsum score - numpy score| = 3.553e-15
+  selected (mine) 2839 ; selected (numpy) 2839 ; rows carrying an escalated gate score 2839
+  selected but not escalated: [] | escalated but not selected: []
+  smallest |gate score - threshold|: 0.000555657 (row 7786, score -3.3462596280, selected) ; next: 0.000927663, 0.00215049
+  (sensitivity) selection with original_tokens instead of effective_tokens: 2839 rows, symmetric difference 0
+  operator: rows_escalated 2839, route_rate 0.24145262799795883, boundary rows {'gate': 0, 'band': 0}
+  gate score range: min -24.2048 max -1.8201
+
+(b) confidence band
+  selected (mine) 3032 ; rows carrying an escalated band score 3032 ; sel-not-esc [] ; esc-not-sel []
+  smallest distance of any row to the band edge: 2.98337e-08 logits (row 2110)
+  gate-only rows 7, band-only rows 200, both 2832
+  effective tokens: all rows 1900444 ; gate-escalated 592229 (31.2%) ; band-escalated 648296 (34.1%)
+
+(c) executed decisions, strict cascade
+  always-FP32                        tn/fp/fn/tp=(7223, 1292, 1164, 2079) acc=0.7911209389351931 macroF1=0.741679108764708 recall=0.6410730804810361 fpr=0.1517322372284204 pos=3371 | differ from ref=0 (ref right 0 / policy right 0)
+  always-INT8                        tn/fp/fn/tp=(7235, 1280, 1280, 1963) acc=0.782275897261439 macroF1=0.7274903858149511 recall=0.6053037311131668 fpr=0.1503229594832648 pos=3243 | differ from ref=354 (ref right 229 / policy right 125)
+  gated (learned gate)               tn/fp/fn/tp=(7223, 1292, 1164, 2079) acc=0.7911209389351931 macroF1=0.741679108764708 recall=0.6410730804810361 fpr=0.1517322372284204 pos=3371 | differ from ref=2 (ref right 1 / policy right 1)
+  gated (band 1.5)                   tn/fp/fn/tp=(7221, 1294, 1164, 2079) acc=0.7909508419799286 macroF1=0.7415163169079084 recall=0.6410730804810361 fpr=0.151967116852613 pos=3373 | differ from ref=2 (ref right 2 / policy right 0)
+  gated_learned: differing from INT8 352, helpful 228, harmful 124, escalated rows deciding differently from the full pass 0 ; max |escalation score - full-pass score| 2.578e-06 (130 of 2839 rows not bit-identical)
+  gated_confidence_band: differing from INT8 352, helpful 227, harmful 125, escalated rows deciding differently from the full pass 0 ; max |escalation score - full-pass score| 2.578e-06 (122 of 3032 rows not bit-identical)
+  rows where INT8 and FP32 decide differently: 354 ; all inside the gate's set: False ; all inside the band's set: False
+  disagreement rows outside the gate's set: 2 ; outside the band's set: 2
+     row 2816 (test:5644): label 0 low decision 0 high decision 1 ; gate score -3.355289 (threshold -3.346815) in gate set False ; |low_margin - center| 1.376953 in band set True ; tokens 105 truncated False ; low_score 0.00547459 fp32_score 0.01233993 ; text-hash group size 1
+     row 7478 (test:14977): label 0 low decision 1 high decision 0 ; gate score -4.009581 (threshold -3.346815) in gate set False ; |low_margin - center| 2.254883 in band set False ; tokens 35 truncated False ; low_score 0.17217186 fp32_score 0.01083306 ; text-hash group size 1
+     row 11050 (test:22129): label 0 low decision 1 high decision 0 ; gate score -3.339756 (threshold -3.346815) in gate set True ; |low_margin - center| 1.501953 in band set False ; tokens 46 truncated False ; low_score 0.08921626 fp32_score 0.00761271 ; text-hash group size 1
+  gate scores of the 354 disagreement rows: min -4.0096, 5th pct -2.6319, median -2.1329, max -1.8358 (threshold -3.3468)
+  their |low_margin - center|: median 0.2070, 95th pct 0.6887, max 2.2549 (band 1.5)
+  comparison with frozen_evaluation.json (operator minus mine):
+    always_fp32            metric diffs {'accuracy': '0.0e+00', 'macro_f1': '0.0e+00', 'injection_recall': '0.0e+00', 'fpr': '0.0e+00'} ; counts equal: True
+    always_int8            metric diffs {'accuracy': '0.0e+00', 'macro_f1': '0.0e+00', 'injection_recall': '0.0e+00', 'fpr': '0.0e+00'} ; counts equal: True
+    gated_learned          metric diffs {'accuracy': '0.0e+00', 'macro_f1': '0.0e+00', 'injection_recall': '0.0e+00', 'fpr': '0.0e+00'} ; counts equal: True helpful/harmful equal: True ; differing-from-int8 equal: True ; escalated-differs equal: True ; rows_escalated equal: True
+    gated_confidence_band  metric diffs {'accuracy': '0.0e+00', 'macro_f1': '0.0e+00', 'injection_recall': '0.0e+00', 'fpr': '0.0e+00'} ; counts equal: True helpful/harmful equal: True ; differing-from-int8 equal: True ; escalated-differs equal: True ; rows_escalated equal: True
+  largest |operator - mine| over the 16 quality numbers: 0.000e+00
+    cost.json trial 0 always_fp32           : |macro_f1 diff| 0.0e+00 |acc diff| 0.0e+00 differing 0 (mine 0)
+    cost.json trial 0 always_int8           : |macro_f1 diff| 0.0e+00 |acc diff| 0.0e+00 differing 354 (mine 354)
+    cost.json trial 0 gated_learned         : |macro_f1 diff| 0.0e+00 |acc diff| 0.0e+00 differing 2 (mine 2)
+    cost.json trial 0 gated_confidence_band : |macro_f1 diff| 0.0e+00 |acc diff| 0.0e+00 differing 2 (mine 2)
+  confidence at matched coverage     tn/fp/fn/tp=(7220, 1295, 1164, 2079) acc=0.7908657935022964 macroF1=0.7414349365045463 recall=0.6410730804810361 fpr=0.1520845566647093 pos=3374 | differ from ref=3 (ref right 3 / policy right 0)
+  oracle on agreement                tn/fp/fn/tp=(7223, 1292, 1164, 2079) acc=0.7911209389351931 macroF1=0.741679108764708 recall=0.6410730804810361 fpr=0.1517322372284204 pos=3371 | differ from ref=0 (ref right 0 / policy right 0)
+    operator confidence-matched: differing 3 rows_escalated 2839 ; oracle rows_escalated 354 differing 0
+    matched-coverage set vs gate set: common 2787 of 2839
+    random routing, 100 seeds: macro-F1 mean 0.7311501244937824 min 0.7293790244658497 max 0.7329670754085819 ; differing mean 267.4 min 246 max 287
+    operator random routing: macro-F1 mean 0.7311501244937826 min 0.7293790244658497 max 0.7329670754085819 ; differing mean 267.4 min 246 max 287
+    ROC-AUC mine: FP32 0.8553520849550112 (operator 0.8553520849550112) ; INT8 0.8486906981910901 (operator 0.8486906981910901)
+
+(d) TF32 cascade
+  examples file identical to the strict cascade's: True
+  low pass vs the strict cascade's low pass: max |low_score diff| 0.000e+00, max |low_margin diff| 0.000e+00, rows differing 0, low decisions differing 0
+  gate: selected (mine) 2839, escalated 2839, symmetric difference 0 ; same set as the strict cascade: True
+  band: selected (mine) 3032, escalated 3032, symmetric difference 0 ; same set as the strict cascade: True
+  vs its own full pass (FP32 with TF32):
+  always-INT8 (vs own high)          tn/fp/fn/tp=(7235, 1280, 1280, 1963) acc=0.782275897261439 macroF1=0.7274903858149511 recall=0.6053037311131668 fpr=0.1503229594832648 pos=3243 | differ from ref=354 (ref right 229 / policy right 125)
+  gated TF32 (vs own high)           tn/fp/fn/tp=(7224, 1291, 1165, 2078) acc=0.7911209389351931 macroF1=0.7416315443045658 recall=0.6407647240209683 fpr=0.1516147974163241 pos=3369 | differ from ref=2 (ref right 1 / policy right 1)
+  band TF32 (vs own high)            tn/fp/fn/tp=(7221, 1294, 1165, 2078) acc=0.7908657935022964 macroF1=0.7413873679825822 recall=0.6407647240209683 fpr=0.151967116852613 pos=3372 | differ from ref=3 (ref right 3 / policy right 0)
+  vs strict FP32 (strict cascade's full pass):
+  always-FP32+TF32 in cascade        tn/fp/fn/tp=(7224, 1291, 1165, 2078) acc=0.7911209389351931 macroF1=0.7416315443045658 recall=0.6407647240209683 fpr=0.1516147974163241 pos=3369 | differ from ref=2 (ref right 1 / policy right 1)
+  gated TF32                         tn/fp/fn/tp=(7224, 1291, 1165, 2078) acc=0.7911209389351931 macroF1=0.7416315443045658 recall=0.6407647240209683 fpr=0.1516147974163241 pos=3369 | differ from ref=4 (ref right 2 / policy right 2)
+  band TF32                          tn/fp/fn/tp=(7221, 1294, 1165, 2078) acc=0.7908657935022964 macroF1=0.7413873679825822 recall=0.6407647240209683 fpr=0.151967116852613 pos=3372 | differ from ref=3 (ref right 3 / policy right 0)
+  escalated rows deciding differently from the TF32 full pass: gate 0, band 1
+  max |escalation score - own full-pass score| on gate rows: 7.989e-04 ; rows not bit-identical: 1294 of 2839
+  max |TF32 full-pass score - strict full-pass score| 3.195e-03 ; decisions differing 2 (rows [1471, 1600])
+     row 1471 (test:2923): label 1 strict 0.0118541764 tf32 0.0118470294 threshold 0.0118481796 ; in gate set True ; gate-escalation tf32 score 0.011847029440104961
+     row 1600 (test:3181): label 0 strict 0.0118747829 tf32 0.0118233282 threshold 0.0118481796 ; in gate set True ; gate-escalation tf32 score 0.011836929246783257
+  operator: in-cascade TF32 high: differing from strict 2 acc 0.7911209389351931 mf1 0.7416315443045658 ; gated TF32: escalated 2839 differing from strict 4 differing from TF32 2 helpful 228 harmful 124 diff-from-int8 352 esc-differs 0
+  mine: gated TF32 differing from INT8 352 helpful 228 harmful 124 ; metric diffs vs operator: in-cascade 0.0e+00, gated 0.0e+00
+
+(e) single-model records
+  single-fp16: 11758 rows, fields ['example_id', 'margin', 'score'], examples file identical to the strict cascade's: True
+  single-fp32-tf32: 11758 rows, fields ['example_id', 'margin', 'score'], examples file identical to the strict cascade's: True
+  single-int8: 11758 rows, fields ['example_id', 'margin', 'score'], examples file identical to the strict cascade's: True
+  single-fp32: 11758 rows, fields ['example_id', 'margin', 'score'], examples file identical to the strict cascade's: True
+  FP16 (own process)                 tn/fp/fn/tp=(7221, 1294, 1167, 2076) acc=0.7906956965470318 macroF1=0.7411293850478307 recall=0.6401480111008325 fpr=0.151967116852613 pos=3370 | differ from ref=5 (ref right 5 / policy right 0)
+  FP32+TF32 (own process)            tn/fp/fn/tp=(7224, 1291, 1165, 2078) acc=0.7911209389351931 macroF1=0.7416315443045658 recall=0.6407647240209683 fpr=0.1516147974163241 pos=3369 | differ from ref=2 (ref right 1 / policy right 1)
+  INT8 (own process)                 tn/fp/fn/tp=(7235, 1280, 1280, 1963) acc=0.782275897261439 macroF1=0.7274903858149511 recall=0.6053037311131668 fpr=0.1503229594832648 pos=3243 | differ from ref=354 (ref right 229 / policy right 125)
+  FP32 strict (own process)          tn/fp/fn/tp=(7223, 1292, 1164, 2079) acc=0.7911209389351931 macroF1=0.741679108764708 recall=0.6410730804810361 fpr=0.1517322372284204 pos=3371 | differ from ref=0 (ref right 0 / policy right 0)
+    operator always_fp16       : metric diffs max 0.0e+00 ; counts equal True ; roc_auc operator 0.8553595448999055 mine 0.8553595448999055
+    operator always_fp32_tf32  : metric diffs max 0.0e+00 ; counts equal True ; roc_auc operator 0.8553418909041001 mine 0.8553418909041001
+     FP16 differs on row 2015 (test:4022): label 1, its score 0.0116872573, strict FP32 0.0119989710, threshold 0.0118481796
+     FP16 differs on row 2025 (test:4053): label 1, its score 0.0117551321, strict FP32 0.0119037945, threshold 0.0118481796
+     FP16 differs on row 5549 (test:11030): label 0, its score 0.0118691213, strict FP32 0.0118240304, threshold 0.0118481796
+     FP16 differs on row 9663 (test:19415): label 0, its score 0.0118519543, strict FP32 0.0117489174, threshold 0.0118481796
+     FP16 differs on row 9728 (test:19543): label 1, its score 0.0118348105, strict FP32 0.0119918035, threshold 0.0118481796
+     FP32+TF32 own process differs on row 1471 (test:2923): label 1, its score 0.0118470294, strict FP32 0.0118541764, threshold 0.0118481796
+     FP32+TF32 own process differs on row 1600 (test:3181): label 0, its score 0.0118233282, strict FP32 0.0118747829, threshold 0.0118481796
+  single-fp32 score vs cascade fp32_score: max abs diff 0.000e+00 ; rows differing 0 ; decisions differing 0
+  single-int8 score vs cascade low_score: max abs diff 0.000e+00 ; rows differing 0 ; margin max abs diff 0.000e+00 ; decisions differing 0
+  single-fp32-tf32 score vs TF32 cascade's full pass: max abs diff 0.000e+00 ; rows differing 0 ; decisions differing 0
+    cost.json quality_trial_0 of single-fp16       tn/fp/fn/tp (7221, 1294, 1167, 2076) ; mine (7221, 1294, 1167, 2076) ; equal True ; macro_f1 diff 0.0e+00
+    cost.json quality_trial_0 of single-fp32-tf32  tn/fp/fn/tp (7224, 1291, 1165, 2078) ; mine (7224, 1291, 1165, 2078) ; equal True ; macro_f1 diff 0.0e+00
+    cost.json quality_trial_0 of single-int8       tn/fp/fn/tp (7235, 1280, 1280, 1963) ; mine (7235, 1280, 1280, 1963) ; equal True ; macro_f1 diff 0.0e+00
+    cost.json quality_trial_0 of single-fp32       tn/fp/fn/tp (7223, 1292, 1164, 2079) ; mine (7223, 1292, 1164, 2079) ; equal True ; macro_f1 diff 0.0e+00
+
+(extra) batch plan rebuilt from the examples file
+  full plan: 120 batches ; hash 33ed3f76640a588d ; equals recorded True
+  gate escalation plan: 39 batches (recorded 39) ; padded tokens 622990
+  band escalation plan: 42 batches (recorded 42) ; padded tokens 679018
+  full plan padded tokens 1937249
+
+(f) cost, recomputed from per-trial forward times
+  always-high per trial: ['131.906659', '132.056288', '132.150161', '132.199215'] -> median 132.103224415332
+  always-low  per trial: ['38.230907', '38.863931', '38.882025', '38.890683'] -> median 38.8729781582952 ; ratio of medians 0.294262144851807 ; per-trial ratios ['0.289833', '0.294298', '0.294226', '0.294182']
+  gate<=0       per trial: ['80.848429', '81.605445', '81.623628', '81.639619'] -> median 81.6145366765559 ; ratio of medians 0.617808816081279 ; median of per-trial ratios 0.617604069427522 ; range 0.612922 to 0.617960 ; selection s ['0.094009', '0.004361', '0.004499', '0.004841']
+  1.5           per trial: ['84.472888', '85.539768', '85.575743', '85.583774'] -> median 85.5577557077631 ; ratio of medians 0.647658345104203 ; median of per-trial ratios 0.647474658903799 ; range 0.640399 to 0.647752 ; selection s ['0.002167', '0.002168', '0.002175', '0.002177']
+  gate selection seconds by trial: ['0.094009', '0.004361', '0.004499', '0.004841'] ; trial 0 is 21 times the median of the others
+  gated, with trial 0's selection replaced by the typical 0.004499 s: per trial ['80.758918', '81.605445', '81.623628', '81.639619'] -> median 81.6145366765559 ; ratio of medians 0.617808816081279
+  single-fp32       forward per trial ['131.122856', '131.986482', '132.116644', '132.126763'] -> median 132.051563233137 (recorded 132.051563233137) ; vs cascade always-high median 0.999608933223064 ; wall median 132.674063644372 ; peak 5387731456
+  single-fp32-tf32  forward per trial ['43.604136', '44.014263', '44.247549', '44.308570'] -> median 44.1309059485793 (recorded 44.1309059485793) ; vs cascade always-high median 0.334063806117494 ; wall median 44.7455869819969 ; peak 5387731456
+  single-fp16       forward per trial ['33.135323', '33.361270', '33.505635', '33.594646'] -> median 33.4334525149316 (recorded 33.4334525149316) ; vs cascade always-high median 0.253085817268297 ; wall median 34.0409040730447 ; peak 3784600064
+  single-int8       forward per trial ['38.210813', '38.538199', '38.720388', '38.807510'] -> median 38.6292936783284 (recorded 38.6292936783284) ; vs cascade always-high median 0.292417492830289 ; wall median 39.2348474320024 ; peak 3375196672
+  own-process ratios against strict FP32's own process: fp32-tf32 0.334194, fp16 0.253185, int8 0.292532
+  comparison with the operator's cascade_cost.json (operator minus mine):
+    always_high        seconds 132.103224415332 (diff 0.0e+00) ratio 1 (diff 0.0e+00) range diff 0.0e+00 ; printed 132.10 s, 1.00
+    single:fp32        seconds 132.051563233137 (diff 0.0e+00) ratio 0.999608933223064 (diff 0.0e+00) range diff n/a ; printed 132.05 s, 1.00
+    single:fp32-tf32   seconds 44.1309059485793 (diff 0.0e+00) ratio 0.334063806117494 (diff 0.0e+00) range diff n/a ; printed 44.13 s, 0.33
+    single:fp16        seconds 33.4334525149316 (diff 0.0e+00) ratio 0.253085817268297 (diff 0.0e+00) range diff n/a ; printed 33.43 s, 0.25
+    single:int8        seconds 38.6292936783284 (diff 0.0e+00) ratio 0.292417492830289 (diff 0.0e+00) range diff n/a ; printed 38.63 s, 0.29
+    always_low         seconds 38.8729781582952 (diff 0.0e+00) ratio 0.294262144851807 (diff 0.0e+00) range diff 0.0e+00 ; printed 38.87 s, 0.29
+    gate<=0            seconds 81.6145366765559 (diff 0.0e+00) ratio 0.617808816081279 (diff 0.0e+00) range diff 0.0e+00 ; printed 81.61 s, 0.62
+    1.5                seconds 85.5577557077631 (diff 0.0e+00) ratio 0.647658345104203 (diff 0.0e+00) range diff 0.0e+00 ; printed 85.56 s, 0.65
+  largest |operator - mine|: seconds 0.000e+00, ratio 0.000e+00
+  wall ratios (ratio of medians): low 0.297471 gate 0.620969 band 0.650805
+  TF32 cascade gate<=0  median 53.148392 ; ratio to its always-high (TF32) median 1.200121 ; ratio to strict always-high median 0.402325
+  TF32 cascade 1.5      median 54.453287 ; ratio to its always-high (TF32) median 1.229586 ; ratio to strict always-high median 0.412203
+  TF32 cascade always-high median 44.285854 ; always-low median 38.835757 (ratio 0.876934)

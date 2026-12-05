@@ -1,0 +1,14 @@
+always_int8 minus always_fp32                              macro-F1 -1.4189 [-1.8548, -0.9890] ; counts (354, 125, 229) equal operator: True
+gated_learned minus always_fp32                            macro-F1 +0.0000 [-0.0244, +0.0244] ; counts (2, 1, 1) equal operator: True
+gated_confidence_band minus always_fp32                    macro-F1 -0.0163 [-0.0409, +0.0000] ; counts (2, 0, 2) equal operator: True
+gated_confidence_matched minus always_fp32                 macro-F1 -0.0244 [-0.0570, +0.0000] ; counts (3, 0, 3) equal operator: True
+oracle_agreement minus always_fp32                         macro-F1 +0.0000 [+0.0000, +0.0000] ; counts (0, 0, 0) equal operator: True
+always_fp16 minus always_fp32                              macro-F1 -0.0550 [-0.1130, -0.0127] ; counts (5, 0, 5) equal operator: True
+always_fp32_tf32 minus always_fp32                         macro-F1 -0.0048 [-0.0386, +0.0243] ; counts (2, 1, 1) equal operator: True
+gated_learned minus always_int8                            macro-F1 +1.4189 [+0.9984, +1.8507] ; counts (352, 228, 124) equal operator: True
+gated_confidence_matched minus gated_learned               macro-F1 -0.0244 [-0.0570, +0.0000] ; counts (3, 0, 3) equal operator: True
+gated_learned_tf32 minus always_fp32_tf32_in_cascade       macro-F1 +0.0000 [-0.0244, +0.0244] ; counts (2, 1, 1) equal operator: True
+gated_learned_tf32 minus always_fp32                       macro-F1 -0.0048 [-0.0422, +0.0326] ; counts (4, 2, 2) equal operator: True
+always_fp32_tf32_in_cascade minus always_fp32              macro-F1 -0.0048 [-0.0386, +0.0243] ; counts (2, 1, 1) equal operator: True
+comparisons 12 ; numbers compared 144 ; largest |mine - operator| 0.000e+00
+exit 0

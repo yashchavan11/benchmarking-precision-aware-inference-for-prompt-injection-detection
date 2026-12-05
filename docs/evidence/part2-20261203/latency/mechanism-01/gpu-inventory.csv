@@ -1,0 +1,2 @@
+name, uuid, driver_version, memory.total [MiB], compute_mode
+NVIDIA A100 80GB PCIe, GPU-96058d34-c0a6-783d-c4a1-d79d8cd7ce7a, 545.23.08, 81920 MiB, Default

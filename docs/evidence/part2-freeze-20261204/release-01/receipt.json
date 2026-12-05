@@ -1,0 +1,93 @@
+{
+ "schema_version": 1,
+ "purpose": "part2_frozen_test_b_release_archive",
+ "run": "R-P2-E-20261204-04",
+ "result": "RES-021",
+ "data_roles": [
+  "test_b"
+ ],
+ "held_out_data_read": true,
+ "exposure_record": "EXP-014",
+ "content": "Text-free: cost records, per-row scores of trial 0, example identities with labels, token counts and text hashes, launch records. No prompt text.",
+ "job": {
+  "scheduler": "Slurm, Explorer",
+  "id": 12412893,
+  "partition": "sharing",
+  "node": "d3233",
+  "gpu": "NVIDIA A100 80GB PCIe",
+  "gpu_uuid": "GPU-96058d34-c0a6-783d-c4a1-d79d8cd7ce7a",
+  "other_processes_on_the_card_at_start": 0,
+  "submitted": "2026-12-04T19:33:46-05:00",
+  "started": "2026-12-04T19:53:10-05:00",
+  "ended": "2026-12-04T20:42:17-05:00",
+  "elapsed": "00:49:07",
+  "state": "COMPLETED",
+  "exit_code": "0:0",
+  "launcher_part": "release",
+  "frozen_part_line": "release all measurements",
+  "submissions_of_the_release_part": 1,
+  "recovery_submissions": 0
+ },
+ "release_marker": {
+  "file": "inputs/partitions/test-b-release-started.txt",
+  "line": "job 12412893 started 2026-12-05T00:53:12Z output /scratch/chavan.yas/precision-aware-inference/part2-frozen-20261204-02/release-01"
+ },
+ "measurements_in_order": [
+  {"name": "cascade-strict-fp32", "start_utc": "2026-12-05T00:53:13Z", "end_utc": "2026-12-05T01:12:20Z", "exit": 0},
+  {"name": "cascade-fp32-tf32", "start_utc": "2026-12-05T01:12:20Z", "end_utc": "2026-12-05T01:21:13Z", "exit": 0},
+  {"name": "single-fp16", "start_utc": "2026-12-05T01:21:14Z", "end_utc": "2026-12-05T01:24:23Z", "exit": 0},
+  {"name": "single-fp32-tf32", "start_utc": "2026-12-05T01:24:23Z", "end_utc": "2026-12-05T01:28:24Z", "exit": 0},
+  {"name": "single-int8", "start_utc": "2026-12-05T01:28:24Z", "end_utc": "2026-12-05T01:32:10Z", "exit": 0},
+  {"name": "single-fp32", "start_utc": "2026-12-05T01:32:10Z", "end_utc": "2026-12-05T01:42:16Z", "exit": 0}
+ ],
+ "source_commit": "5f29e528c486656cd02c0ee5446d4d6bc8ec4175",
+ "freeze": {
+  "file": "docs/evidence/part2-freeze-20261204/freeze-02.json",
+  "sha256": "7e2d1ae387be385d1bef382b2017a1016967f93cc8576bc95e44d080fbdb63b5",
+  "release_pin_sha256": "4fcf363924554900c5c80911c5603ffc6060eb92eb4527c7113c3d7a71e8d573",
+  "launcher_sha256": "5fec07d60e69826f705780750605107bee125cbc73a236281ea55dd7a87eed15"
+ },
+ "population": {
+  "rows": 11758,
+  "class_counts": {"0": 8515, "1": 3243},
+  "exact_text_groups": 11702,
+  "population_sha256": "d72d911f004b5088b0a6ddadc39e1e207bc61f4772164b21e98f5de2402fa961",
+  "membership_sha256": "5f257fbada54ce202d2489756598be1df93414c3b7083e7c5e871e8f5bfb163c",
+  "ordered_id_sha256": "79493426f914bf54bfbedf4eca09c68dddf1b8987dea27193c9042f312bee941",
+  "batch_plan_sha256": "33ed3f76640a588d141d100829a21a275564d4587f29f624d1914997b782e883",
+  "note": "The three population hashes are the ones in the committed summary docs/evidence/p1a-partitions-20261117.json; every record's input_evidence carries them."
+ },
+ "explorer_location": "/scratch/chavan.yas/precision-aware-inference/part2-frozen-20261204-02/release-01",
+ "archive": {
+  "file": "release-01.tgz",
+  "bytes": 6189493,
+  "sha256": "252a24be17332b92200791ad830d1b093b0ea9001e32e05484fbc4e3b3852537",
+  "members": 33,
+  "checksum_list": "release-01.sha256 (made on the cluster before download; SHA-256 3853705312ed770d3919129938fda13c1a2f1d059dc1e066713ac66f4b00bfeb)",
+  "verified": "Every member was checked against that list after download (33 of 33).",
+  "added_after_the_job": [],
+  "note": "The archive is the launcher's output directory as the job left it. The job's two Slurm log files (code/cost-12412893.out and .err) are empty and are not in the archive. accounting-at-end.txt inside the archive was written while the job was still running; slurm-accounting.txt beside this receipt is the final accounting.",
+  "cost_records": [
+   "release-01/cascade-strict-fp32/cost.json",
+   "release-01/cascade-fp32-tf32/cost.json",
+   "release-01/single-fp16/cost.json",
+   "release-01/single-fp32-tf32/cost.json",
+   "release-01/single-int8/cost.json",
+   "release-01/single-fp32/cost.json"
+  ]
+ },
+ "outputs": {
+  "analysis/frozen_evaluation.json, analysis/frozen_evaluation.md": "scripts/analyze_test_b.py with --role test_b on the six records",
+  "cost/cascade_cost.json, cost/cascade_cost.md": "scripts/summarize_cascade_cost.py on the strict FP32 cascade record and the four single-model records",
+  "cost-tf32/cascade_cost.json, cost-tf32/cascade_cost.md": "the same script on the cascade record that escalates to FP32 with TF32 enabled, with the same four single-model records",
+  "slurm-accounting.txt": "sacct for job 12412893 after it ended",
+  "node-jobs-during-release.txt": "the jobs that ran on node d3233 during the release job, without user names",
+  "recomputation/": "Scripts that recompute the reported numbers without importing the analysis or summary code, and their outputs (V-069). recompute_testb.py, boot_all_testb.py and md_check_testb.py are the rehearsal reviewer's scripts (V-068) with the role changed to test_b; release_extras.py prints per-trial times and group sizes; extra_metrics.py prints confusion counts, precision and injection-class F1 for every policy (added after the outcomes were seen, descriptive); membership-output.txt compares the scored identities with Test-A, training and validation."
+ },
+ "regenerate": [
+  "tar -xzf docs/evidence/part2-freeze-20261204/release-01/release-01.tgz -C <new empty directory>",
+  "python scripts/analyze_test_b.py --freeze docs/evidence/part2-freeze-20261204/freeze-02.json --cascade <dir>/release-01/cascade-strict-fp32 --cascade-tf32 <dir>/release-01/cascade-fp32-tf32 --single <dir>/release-01/single-fp16 <dir>/release-01/single-fp32-tf32 <dir>/release-01/single-int8 <dir>/release-01/single-fp32 --role test_b --output <new directory>",
+  "python scripts/summarize_cascade_cost.py --cascade <dir>/release-01/cascade-strict-fp32 --single <dir>/release-01/single-fp16 <dir>/release-01/single-fp32-tf32 <dir>/release-01/single-int8 <dir>/release-01/single-fp32 --output <new directory>",
+  "python scripts/summarize_cascade_cost.py --cascade <dir>/release-01/cascade-fp32-tf32 --single <dir>/release-01/single-fp16 <dir>/release-01/single-fp32-tf32 <dir>/release-01/single-int8 <dir>/release-01/single-fp32 --output <new directory>"
+ ]
+}

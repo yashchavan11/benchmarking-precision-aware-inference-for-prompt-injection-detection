@@ -1,5 +1,158 @@
 # Research outputs and course deliverables
 
+## December 4 Part 2 result for the final report and slides
+
+Prepared in session S-20261203-01 for whoever assembles the final report and slides.
+Every number is from [RES-021](RESULTS.md) (Test-B, the confirmatory evaluation) unless
+another result is named. The result has had automated checks only (V-069); a teammate
+review is still owed before it goes into the submission.
+
+**What Part 2 built.** A two-stage detector for bulk batched scoring on one A100. INT8
+(the Part 1 quantization with the LLM.int8 outlier path turned off) scores every
+prompt. A learned gate, a logistic regression on six score and length features, picks
+the prompts whose INT8 score is close to the decision threshold. Strict FP32 scores
+those again, and its decision replaces INT8's.
+
+**The result in three sentences.** On 11,758 held-out Test-B prompts the gated
+detector made the same decision as always-FP32 on all but 2, and the one declared test
+passed: its macro-F1 is within 0.10 points of FP32's (difference +0.000 points, 95%
+interval -0.024 to +0.024). It sent 24.1% of prompts to FP32 and took 0.62 of the
+forward time of strict FP32 (TF32 disabled); INT8 alone took 0.29 but was 1.42 macro-F1
+points worse. It is not the cheapest option on this GPU: FP32 with TF32 enabled took
+0.33 and FP16 took 0.25, each alone and each within 5 decisions of strict FP32.
+
+**Tables for the report and slides** (Test-B, 11,758 prompts: 8,515 benign and 3,243
+injection; one NVIDIA A100 80GB; batches of up to 16,384 tokens; median of four trials).
+The two tables have the same rows and can be merged where the page allows.
+
+Detection quality:
+
+| Policy | Precision | Recall | FPR | False positives | Missed injections | Macro-F1 | Accuracy | Decisions differing from FP32 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Always-FP32, strict (reference) | 0.6167 | 0.6411 | 0.1517 | 1,292 | 1,164 | 0.7417 | 0.7911 | 0 |
+| Always-INT8, outlier path off | 0.6053 | 0.6053 | 0.1503 | 1,280 | 1,280 | 0.7275 | 0.7823 | 354 |
+| Gated, learned gate | 0.6167 | 0.6411 | 0.1517 | 1,292 | 1,164 | 0.7417 | 0.7911 | 2 |
+| Gated, confidence band of 1.5 logits (baseline) | 0.6164 | 0.6411 | 0.1520 | 1,294 | 1,164 | 0.7415 | 0.7910 | 2 |
+| Always-FP32 with TF32 enabled | 0.6168 | 0.6408 | 0.1516 | 1,291 | 1,165 | 0.7416 | 0.7911 | 2 |
+| Always-FP16 | 0.6160 | 0.6401 | 0.1520 | 1,294 | 1,167 | 0.7411 | 0.7907 | 5 |
+
+Precision here is the classification metric, not the numeric precision of the model:
+the share of flagged prompts that are injections. Recall is the share of the 3,243
+injections that are flagged, and FPR the share of the 8,515 benign prompts that are
+flagged. Precision and the two counts were added after the outcomes were
+seen and are descriptive; macro-F1 is the declared endpoint.
+
+Cost:
+
+| Policy | Prompts sent to FP32 | Time relative to strict FP32 (TF32 disabled) | Prompts per second | Peak GPU memory (MiB) |
+|---|---:|---:|---:|---:|
+| Always-FP32, strict (reference) | all | 1.00 | 89 | 5,138 |
+| Always-INT8, outlier path off | none | 0.29 | 304 | 3,219 |
+| Gated, learned gate | 24.1% | 0.62 | 144 | 5,885 |
+| Gated, confidence band of 1.5 logits (baseline) | 25.8% | 0.65 | 137 | 5,885 |
+| Always-FP32 with TF32 enabled | all | 0.33 | 266 | 5,138 |
+| Always-FP16 | none | 0.25 | 352 | 3,609 |
+
+Caption: "Frozen Part 2 evaluation on Test-B (freeze D-019, one release, job 12412893).
+Time is summed forward time, gate included, relative to FP32 with TF32 disabled.
+Macro-F1 difference of the gated policy from always-FP32: +0.000 points, 95% paired
+cluster-bootstrap interval [-0.024, +0.024], inside the predeclared 0.10-point margin."
+
+**Takeaways for slides.**
+
+- The gate works as a fidelity mechanism: it finds 352 of the 354 prompts on which
+  INT8 and FP32 decide differently while re-scoring a quarter of the data.
+- It reproduces FP32; it does not beat it. FP32 is right on 229 of those 354 prompts
+  and INT8 on 125, and both models are wrong on 2,331 prompts that no routing fixes.
+- INT8 alone loses recall (60.5% against 64.1%: 116 more missed injections, for 12
+  fewer false positives), which is what the gate restores.
+- Every policy flags injections with precision near 0.62 and recall near 0.64. Those
+  are the detector's limits on this data at the frozen threshold; running it in FP32,
+  FP16 or INT8 barely moves them.
+- The learned gate does about what a confidence band does: 193 fewer escalations for
+  the same number of differing decisions. We report that as it is.
+- The saving is real only against FP32 with TF32 disabled. Turning TF32 on, or using
+  FP16, is cheaper than any cascade we measured, because bitsandbytes INT8 is slow on
+  this GPU for a model this small (RES-010, RES-011).
+- The cascade loses outright at batch one (1.56 to 1.65 times strict FP32's time on
+  development data, RES-020) and costs more memory than any single model.
+
+**Wording rules** (D-019 item 9; they are part of the freeze).
+
+- Every cost sentence says "strict FP32 (TF32 disabled)".
+- Always-FP16 and always-FP32 with TF32 enabled appear in the same table as the gated
+  policy, and the learned gate appears with the confidence baseline beside it.
+- "Matches FP32" means non-inferior within 0.10 macro-F1 points, not identical.
+- Only the gated-against-FP32 interval is confirmatory. Every other number is
+  descriptive.
+- Scope every statement to this GPU, these library versions, this checkpoint and bulk
+  batched scoring.
+- The Part 2 INT8 (outlier path off, padded batches) is a different treatment from the
+  Part 1 INT8 (outlier path on, batch one). Do not merge their rows in one table.
+- Test-A (Part 1) and Test-B (Part 2) are different populations. A difference between
+  them is not a gain.
+- The larger-model material (RES-017) is a labeled projection for the discussion.
+- The route-rate explanation and the two missed prompts were examined after the
+  outcomes were seen. Present them as description.
+
+**Where each item of the Part 2 evidence package is.**
+
+| Artifact (table below, "Part 2 evidence package") | Source |
+|---|---|
+| Headroom analysis | RES-013 (development); correctness combinations on Test-B in RES-021 |
+| Method description | D-016 to D-019; `docs/evidence/part2-20261203/batched/gate-study-t0/gate.json` |
+| Iteration and ablation account | RES-019: two gate iterations, including the hidden-state gate that was not adopted |
+| Quality, coverage and cost on development data | RES-019, RES-020 |
+| Confirmatory policy table and routing behavior | RES-021; `docs/evidence/part2-freeze-20261204/release-01/analysis/frozen_evaluation.md` |
+| System resource table | RES-021; `release-01/cost/cascade_cost.md` and `release-01/cost-tf32/cascade_cost.md` |
+| Claims and limitations | RES-021, "What this supports" and "Limits" |
+
+**Final presentation draft, December 4.** A nine-slide deck for the five-minute final
+presentation was drafted in session S-20261203-01 at Yash's request. It covers only
+what is new since the December 2 presentation. The deck is in Yash's Claude account and
+is private until he shares or exports it (PowerPoint or PDF); it is not stored in this
+repository. The cover lists the four authors (added December 5), and the deck has no
+speaker notes. The numbers on slides 7 and 8 were compared by script with the two tables above
+and the RES-021 cost table (no cell differs); the other slides were checked by reading
+them against the results they cite. No teammate has reviewed the deck.
+
+| Slide | Title | Source |
+|---|---|---|
+| 1 | Why INT8 was slow, and a gate that makes it useful | Cover |
+| 2 | Part 1 left INT8 as the slowest precision | RES-008, RES-009 |
+| 3 | The slowdown is a fixed cost in every quantized layer | RES-010, RES-011 |
+| 4 | The outlier path is a second, 16-bit multiply in each layer | RES-010 with its follow-up (V-060); the LLM.int8 paper in SOURCES |
+| 5 | Turning the outlier path off: faster, but further from FP32 | RES-018, RES-019, RES-020; D-017 |
+| 6 | A learned gate sends the uncertain prompts to FP32 | RES-019; D-018, D-019 |
+| 7 | On held-out Test-B, the gated cascade matches FP32 | RES-021, quality table and confusion counts |
+| 8 | The cascade takes 62% of strict FP32's time | RES-021, cost table; RES-020 for batch one |
+| 9 | What the results establish, and what they do not | RES-021, "What this supports" and "Limits" |
+
+**Final report draft, December 5.** A draft of the final report was written in session
+S-20261203-01 at Yash's request, following the course's instruction sheet. It is a
+document in Yash's Claude account, private until he shares or exports it; it is not
+stored in this repository. Its sections are: authors and repository link, summary,
+architecture and method (with a diagram of the cascade), results (the Part 1 figures
+from RES-008 and RES-009, a chart of batch-one latency by prompt length from RES-010 and
+RES-011, the Test-B table from RES-021 and a short paragraph of limits), statement of
+contributions (from CONTRIBUTIONS) and ten references (from SOURCES and the pinned
+requirements).
+
+The first draft exported to seven pages. On December 5 it was cut to four: the PDF
+export of the revised draft was counted and read page by page (four letter pages, the
+last about three quarters full). At Yash's request the date and name line under the
+title and the sentence about AI coding assistance were removed. Open points: each
+teammate should confirm the sentence about their own contribution; references 3, 4 and
+6 to 9 give the first author only. No teammate has reviewed the draft.
+
+**Final check, December 5 (V-070).** Every number in the deck and the report was
+checked against the primary evidence files by script (113 claims, the charts' geometry
+included), and all agree. The interval bar on slide 7 was redrawn about one pixel wider
+to match the exact bounds; no number changed. The checked text of the deck and the
+report, the check scripts and their outputs are in
+`docs/evidence/final-check-20261205/`. A timed speaker script for slides 3 to 9 exists
+as a local file and is not in the repository.
+
 ## December 1 Part 1 evidence for presentation and final reporting
 
 Use the [Test-A handoff](evidence/part1-20261201/README.md) for held-out quality,
@@ -628,7 +781,7 @@ earlier unsupported one-page proposal, two-page final report, and 5–10-slide r
 | Team formation and topic selection | October 7 | One page: abstract and team members. |
 | Proposal | October 21 | At most two pages: task/problem definition with business value, dataset description, and proposed system architecture and methodology. |
 | Progress report | November 18 | At most four pages: implementation status; data pipeline and baseline results; preliminary evaluation; lessons learned and remaining risks. |
-| Final submission | December 9 | Presentation of at most ten slides, report of at most five pages, code and references. |
+| Final submission | December 9 | Presentation of 5 to 10 slides; report of at most four pages (title, authors' full names, GitHub link, summary, architecture and method, statement of contributions, references), as a PDF, on Canvas or as a webpage; code in a public GitHub repository with README.md, `__init__.py`, modules and tests. Corrected on December 5 from the course's instruction sheet, which Yash supplied; this row said five pages before. |
 
 The course emphasizes an engineering-focused AI/ML system: programming quality, data
 processing, system design and evaluation. Describe the task's inputs/outputs with concrete

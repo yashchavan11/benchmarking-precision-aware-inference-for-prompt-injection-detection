@@ -1,0 +1,72 @@
+batch record keys: ['batch', 'forward_seconds', 'max_tokens', 'min_tokens', 'padded_tokens', 'real_tokens', 'rows']
+first batch: {"batch": 0, "forward_seconds": 0.7335648387670517, "max_tokens": 12, "min_tokens": 4, "padded_tokens": 12288, "real_tokens": 10082, "rows": 1024}
+training rows 18909 mean tokens 125.5 ; validation rows 1000 mean tokens 124.6
+training batch files: ['fp16/eligible_training/tnone-pad0-s0', 'fp16/eligible_training/tnone-pad1024-s0', 'fp16/eligible_training/tnone-pad1024-s1', 'fp32/eligible_training/tnone-pad0-s0', 'fp32/eligible_training/tnone-pad1024-s0', 'fp32/eligible_training/tnone-pad1024-s1', 'int8/eligible_training/t0-pad1024-s0', 'int8/eligible_training/t0-pad1024-s1', 'int8/eligible_training/t10-pad1024-s0', 'int8/eligible_training/t12-pad1024-s0', 'int8/eligible_training/t16-pad1024-s0', 'int8/eligible_training/t24-pad1024-s0', 'int8/eligible_training/t48-pad1024-s0', 'int8/eligible_training/t6.0-pad0-s0', 'int8/eligible_training/t6.0-pad1024-s0', 'int8/eligible_training/t6.0-pad1024-s1', 'int8/eligible_training/t6.0-pad1024-s2', 'int8/eligible_training/t6.0-pad1024-s3', 'int8/eligible_training/t6.0-pad1024-s4', 'int8/eligible_training/t8-pad1024-s0']
+fp32: 149 training batches, measured 161.55 s, fitted 161.55 s, worst batch residual 0.064 s, coef [1.2000e-01 5.1909e-05 2.0945e-08]
+fp16: 149 training batches, measured 40.68 s, fitted 40.68 s, worst batch residual 0.046 s, coef [3.9949e-02 1.0942e-05 9.4183e-09]
+int8: 149 training batches, measured 47.44 s, fitted 47.44 s, worst batch residual 0.047 s, coef [2.4168e-02 1.4735e-05 9.3822e-09]
+planner reproduces the archive's training plan: True 149 batches
+validation fp32: predicted 10.46 s, measured in the batched job 10.09 s
+validation fp16: predicted 2.65 s, measured in the batched job 2.57 s
+validation int8: predicted 3.07 s, measured in the batched job 3.01 s
+eligible_training cost run: always-high 163.25 s (model 161.55), always-low 47.61 s (model 47.44)
+   policy 1.5: routed 2449 (13.0%), escalation forward 18.36 s = 0.112 of always-high, batches 17
+   policy gate<=0: routed 2338 (12.4%), escalation forward 16.54 s = 0.101 of always-high, batches 16
+   policy gate<=10: routed 1462 (7.7%), escalation forward 11.22 s = 0.069 of always-high, batches 11
+   policy gate<=3: routed 2079 (11.0%), escalation forward 14.76 s = 0.090 of always-high, batches 14
+eligible_validation cost run: always-high 10.30 s (model 10.46), always-low 3.01 s (model 3.07)
+   policy 0.0: routed 0 (0.0%), escalation forward 0.00 s = 0.000 of always-high, batches 0
+   policy 1.5: routed 132 (13.2%), escalation forward 2.31 s = 0.224 of always-high, batches 3
+   policy 1000000000.0: routed 1000 (100.0%), escalation forward 10.32 s = 1.002 of always-high, batches 10
+   policy gate<=0: routed 127 (12.7%), escalation forward 2.38 s = 0.231 of always-high, batches 3
+   policy gate<=10: routed 73 (7.3%), escalation forward 1.22 s = 0.119 of always-high, batches 2
+   policy gate<=3: routed 113 (11.3%), escalation forward 2.12 s = 0.205 of always-high, batches 2
+
+cascade-strict-fp32  total  401.0 s | before record  116.8 | inside, untimed  170.4 | timed  112.3 | after  1.4
+cascade-fp32-tf32    total   99.0 s | before record   11.9 | inside, untimed   40.6 | timed   46.2 | after  0.2
+single-fp16          total   55.0 s | before record   11.9 | inside, untimed   32.3 | timed   10.3 | after  0.6
+single-fp32-tf32     total   44.0 s | before record    9.2 | inside, untimed   20.6 | timed   13.8 | after  0.4
+single-int8          total   53.0 s | before record    9.7 | inside, untimed   30.0 | timed   11.9 | after  1.4
+single-fp32          total   73.0 s | before record    9.2 | inside, untimed   22.5 | timed   40.5 | after  0.7
+
+official test rows in the histogram: 23516, mean tokens after the 1,024 cap 161.7, rows at the cap 293
+Test-B stand-in: every second row (even)       rows 11758 batches 120 mean tokens 161.6 | per pass: FP32 131.0 s, TF32 43.2, INT8 38.6, FP16 33.2
+      cascade-strict-fp32  1130.5 s  (18.8 min), finished after 18.8 min
+      cascade-fp32-tf32     457.2 s  ( 7.6 min), finished after 26.5 min
+      single-fp16           211.7 s  ( 3.5 min), finished after 30.0 min
+      single-fp32-tf32      238.3 s  ( 4.0 min), finished after 34.0 min
+      single-int8           230.4 s  ( 3.8 min), finished after 37.8 min
+      single-fp32           602.9 s  (10.0 min), finished after 47.9 min
+      TOTAL 47.9 min of 60
+Test-B stand-in: every second row (odd)        rows 11758 batches 120 mean tokens 161.7 | per pass: FP32 131.1 s, TF32 43.2, INT8 38.7, FP16 33.2
+      cascade-strict-fp32  1130.8 s  (18.8 min), finished after 18.8 min
+      cascade-fp32-tf32     457.3 s  ( 7.6 min), finished after 26.5 min
+      single-fp16           211.8 s  ( 3.5 min), finished after 30.0 min
+      single-fp32-tf32      238.4 s  ( 4.0 min), finished after 34.0 min
+      single-int8           230.5 s  ( 3.8 min), finished after 37.8 min
+      single-fp32           603.1 s  (10.1 min), finished after 47.9 min
+      TOTAL 47.9 min of 60
+same, escalation passes twice as costly        rows 11758 batches 120 mean tokens 161.7 | per pass: FP32 131.1 s, TF32 43.2, INT8 38.7, FP16 33.2
+      cascade-strict-fp32  1242.9 s  (20.7 min), finished after 20.7 min
+      cascade-fp32-tf32     494.2 s  ( 8.2 min), finished after 29.0 min
+      single-fp16           211.8 s  ( 3.5 min), finished after 32.5 min
+      single-fp32-tf32      238.4 s  ( 4.0 min), finished after 36.5 min
+      single-int8           230.5 s  ( 3.8 min), finished after 40.3 min
+      single-fp32           603.1 s  (10.1 min), finished after 50.3 min
+      TOTAL 50.3 min of 60
+same, every row 10% longer and escalation x2   rows 11758 batches 131 mean tokens 176.4 | per pass: FP32 143.9 s, TF32 47.4, INT8 42.6, FP16 36.7
+      cascade-strict-fp32  1334.4 s  (22.2 min), finished after 22.2 min
+      cascade-fp32-tf32     535.4 s  ( 8.9 min), finished after 31.2 min
+      single-fp16           226.1 s  ( 3.8 min), finished after 34.9 min
+      single-fp32-tf32      255.9 s  ( 4.3 min), finished after 39.2 min
+      single-int8           246.8 s  ( 4.1 min), finished after 43.3 min
+      single-fp32           656.3 s  (10.9 min), finished after 54.2 min
+      TOTAL 54.2 min of 60
+same as odd, first process warm (not cold)     rows 11758 batches 120 mean tokens 161.7 | per pass: FP32 131.1 s, TF32 43.2, INT8 38.7, FP16 33.2
+      cascade-strict-fp32   894.9 s  (14.9 min), finished after 14.9 min
+      cascade-fp32-tf32     457.3 s  ( 7.6 min), finished after 22.5 min
+      single-fp16           211.8 s  ( 3.5 min), finished after 26.1 min
+      single-fp32-tf32      238.4 s  ( 4.0 min), finished after 30.0 min
+      single-int8           230.5 s  ( 3.8 min), finished after 33.9 min
+      single-fp32           603.1 s  (10.1 min), finished after 43.9 min
+      TOTAL 43.9 min of 60

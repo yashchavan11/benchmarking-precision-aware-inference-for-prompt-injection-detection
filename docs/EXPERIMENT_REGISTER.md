@@ -305,3 +305,402 @@ copy; the corrected transfer succeeded, and the final independently hashed archi
 all three original outputs. No native retry or scientific setting change occurred.
 The [Test-A receipt](evidence/part1-20261201/test-a-receipt.json) binds the native/archive
 hashes. RES-009, V-052 and the P1-D/P1-E closeouts record interpretation and reuse.
+
+
+## R-P2-A-20261203-01 - Latency diagnostic for the three precision treatments
+
+**Phase and purpose.** P2-A, under D-015. Establish why the INT8 forward pass is slow and
+how latency scales with batch size and sequence length, before any Part 2 pair is chosen.
+Verification purpose, no hypothesis test.
+
+**Data role.** No dataset row for the main measurements: inputs are token windows from a
+fixed benign passage embedded in `scripts/diagnose_latency.py`. The optional replicate
+reuses the registered 128-example validation profile subset for timing only; no score,
+logit, label or prediction is retained (EXP-012).
+
+**Conditions.** Node d3233, one NVIDIA A100 80GB PCIe, 4 CPUs (Intel Xeon Gold 5418Y),
+32 GiB; Python 3.13.5, torch 2.9.1+cu126, transformers 4.57.1, bitsandbytes 0.48.2;
+thread settings as `run_part1.sbatch`. FP32, FP16 and INT8 are built by the unchanged
+Part 1 runner. Diagnostic-only variants: INT8 with outlier threshold 0, 4-bit NF4, FP16
+with SDPA attention. One fresh process per variant.
+
+**Executions.**
+
+| Job | What ran | Source commit | State |
+|---|---|---|---|
+| 12368488 | Smoke test of every code path, six variants | `31aa2fa` | Completed, exit 0:0, 2m54s |
+| 12373822 | Run 01: full grid and batch-one detail for six variants, then a second round (INT8, FP16, FP32, batch one and validation replicate only) | `7b89092` | Completed, exit 0:0, 21m58s |
+| 12374805 | Run 02: the same sequence with the operator profiler as the last phase of each process | `8161dd7` | Completed, exit 0:0, 21m25s |
+
+Explorer root: `/scratch/chavan.yas/precision-aware-inference/part2-diag-20261203-02`
+(smoke: `part2-diag-20261203-01`). Retained evidence:
+[raw records](evidence/part2-20261203/latency/run-01/) and
+[summary](evidence/part2-20261203/latency/summary-01/); run 02 in
+[run-02](evidence/part2-20261203/latency/run-02/) and
+[summary-02](evidence/part2-20261203/latency/summary-02/) (Explorer root
+`part2-diag-20261203-03`). Results: RES-010, RES-011. Checks: V-055, V-060.
+
+**Failure recorded.** Run 01 placed the operator profiler before two timing phases. The
+before/after measurement built into the script showed a 15 to 17% slowdown for the rest
+of each process. The affected phases are excluded and the script was changed to profile
+last (`8161dd7`). No expected value or tolerance was altered.
+
+
+## R-P2-A-20261203-02 - Paired development scores for the benefit characterization
+
+**Phase and purpose.** P2-A, under D-015. Collect FP32, FP16 and INT8 scores for the same
+development examples, so that recoverable errors, harmful reruns and oracle headroom can
+be counted for each candidate pair (EXTENSION section 3). Verification and description;
+no hypothesis test and no threshold applied during collection.
+
+**Data role.** All 1,000 eligible validation rows and all 18,909 eligible training rows,
+through the guarded development loader (EXP-012). No held-out data.
+
+**Conditions.** Node d3233, one NVIDIA A100 80GB PCIe, 4 CPUs, 32 GiB; the unchanged
+Part 1 runner, preprocessing and environment; unpadded batch one; one fresh process per
+role and treatment. `scripts/collect_development_scores.py` at source commit `9edc16e`.
+
+**Executions.**
+
+| Job | What ran | State |
+|---|---|---|
+| 12373856 | Smoke test: first rows of each role and treatment | Completed, exit 0:0, 5m10s |
+| 12374405 | FP32 and FP16: validation, then training | Completed, exit 0:0, 26m08s |
+| 12374728 | INT8: validation, then training | Completed, exit 0:0, 38m28s |
+
+Explorer root: `/scratch/chavan.yas/precision-aware-inference/part2-dev-20261203-01`
+(`full-01` holds one folder per role and treatment). Retained evidence:
+[score archive, receipt and analyses](evidence/part2-20261203/development/). Results:
+RES-013. Checks: V-057.
+
+**Failure recorded.** The first automatic download ran before the INT8 job had finished,
+because a dropped connection was read as an empty queue. The partial archive was deleted
+before any analysis (V-057).
+
+
+## R-P2-A-20261203-03 - CPU INT8 feasibility probe
+
+**Phase and purpose.** P2-A, under D-015. Exploratory: is there a setting where an INT8
+version of this checkpoint is genuinely faster than floating point, and how far do its
+scores move? This informs a scope decision (Q-017). It is not a study treatment.
+
+**Data role.** Fixed benign passage for timing; 512 eligible training rows, chosen by the
+hash seed `cpu-probe:20261203`, for score comparison (EXP-013). No validation or held-out
+data.
+
+**Conditions.** Node d3204, 8 CPUs (Intel Xeon Platinum 8468, AVX512-VNNI), 32 GiB, no
+GPU; torch 2.9.1 `x86` quantized engine; FP32 on CPU and two PyTorch dynamic INT8
+variants (per-tensor and per-channel weights) of the same 196 projections.
+
+**Executions.** Job 12374052 (smoke, 1m24s) and job 12374161 (full, 6m18s), both exit
+0:0, source commit `dc3bd51`. Explorer root:
+`/scratch/chavan.yas/precision-aware-inference/part2-cpu-20261203-01`. Retained evidence:
+[probe record and summary](evidence/part2-20261203/cpu-probe/). Result: RES-014.
+Check: V-058.
+
+
+## R-P2-A-20261203-04 - Follow-up checks on the INT8 mechanism
+
+**Phase and purpose.** P2-A, under D-015. Settle the points the independent review
+(V-059) left open in RES-010 and RES-011: separate outlier detection from outlier
+handling, time the outlier multiply directly, test batch dependence of INT8 scores at a
+fixed batch size, count outlier activity on real requests, and check sensitivity to the
+cuBLAS workspace setting and to node load. Verification purpose.
+
+**Data role.** Fixed benign passage for timing. Eligible validation rows for two checks
+(EXP-012): requests cut to their last 64 tokens for the composition test, and the 128
+profiling requests for outlier counts. Only aggregate statistics are retained.
+
+**Conditions.** Same allocation shape and thread settings as R-P2-A-20261203-01.
+Variants, one fresh process each: FP16, INT8, INT8 with the outlier threshold at 0, and
+INT8 with a threshold no activation reaches (detection still runs). INT8 is repeated
+without `CUBLAS_WORKSPACE_CONFIG`, and INT8 and FP16 are repeated at the end as a drift
+check. `scripts/diagnose_int8_mechanism.py` at source commit `f4764da`.
+
+**Executions.**
+
+| Job | What ran | Source commit | State |
+|---|---|---|---|
+| 12376418 | Smoke test of every code path, five processes | `f4764da` | Completed, exit 0:0, 4m20s |
+| 12377205 | Full run, first submission | `f4764da` | Cancelled while pending and replaced, because the smoke run showed INT8 faster without the cuBLAS workspace setting and the run was extended to test FP16 and FP32 too |
+| 12379531 | Full run, ten processes: FP16, INT8, detection-only INT8, threshold-0 INT8, FP32, each floating-point and INT8 treatment without the cuBLAS workspace setting, and INT8 and FP16 repeats | `b9eabf9` | Completed, exit 0:0, 13m20s |
+
+Explorer roots: `/scratch/chavan.yas/precision-aware-inference/part2-mech-20261203-01`
+(smoke) and `part2-mech-20261203-02` (full). Retained evidence:
+[raw records](evidence/part2-20261203/latency/mechanism-01/) and
+[summary](evidence/part2-20261203/latency/mechanism-summary-01/). Results: follow-up
+paragraphs of RES-010 and RES-011, and RES-015. Checks: V-060.
+
+**Compute used by this session through December 4, 00:07.** A100 time on node d3233:
+3h00m05s across 13 jobs (12368488, 12373822, 12373856, 12374405, 12374728, 12374805,
+12376418, 12379531, 12387477, 12387478, 12387681, 12388061, 12388267). CPU-only time on
+node d3204: 7m42s on 8 CPUs (12374052, 12374161). Scheduler accounting:
+[slurm-accounting.txt](evidence/part2-20261203/slurm-accounting.txt).
+
+
+## R-P2-A-20261203-06 - TF32 sensitivity of the FP32 cost baseline
+
+**Phase and purpose.** P2-A, under D-015 and D-016. The design review (Q-017, condition 7)
+asked whether FP32 with TF32 enabled would remove the regime in which INT8 is cheaper
+than FP32. Verification purpose; the study baseline stays strict FP32.
+
+**Data role.** None: the fixed benign passage only.
+
+**Conditions and execution.** Same allocation and thread settings as
+R-P2-A-20261203-01. `scripts/diagnose_latency.py` full mode for the diagnostic variant
+`fp32-tf32` and for strict `fp32`, one fresh process each, source commit `04a186a`. Job
+12387681, completed, exit 0:0, 4m37s. Explorer root:
+`/scratch/chavan.yas/precision-aware-inference/part2-diag-20261203-04`. Retained
+evidence: [raw records](evidence/part2-20261203/latency/tf32-01/). Result: RES-016.
+Check: V-061.
+
+
+## R-P2-A-20261203-07 - Layer-level INT8 scaling sweep for the larger-model projection
+
+**Phase and purpose.** P2-A, under D-016 item 9. Measure how one LLM.int8 linear layer
+compares with FP16 and FP32 as the model dimension grows, so the projection in the report
+rests on measured components. Verification purpose.
+
+**Data role.** None: synthetic weights and activations only. No checkpoint, tokenizer or
+dataset row is read.
+
+**Conditions and execution.** Same allocation and thread settings as
+R-P2-A-20261203-01; `scripts/project_int8_scaling.py`, one process with the Part 1 cuBLAS
+workspace setting and one without, source commit `04a186a`. Job 12387477 (smoke,
+completed, 47s) and job 12387478 (full, completed, exit 0:0, 3m28s). Explorer root:
+`/scratch/chavan.yas/precision-aware-inference/part2-scale-20261203-01`. Retained
+evidence: [raw records](evidence/part2-20261203/latency/scaling-01/) and
+[summaries](evidence/part2-20261203/latency/scaling-summary-01/). Result: RES-017.
+Check: V-062.
+
+
+## R-P2-A-20261203-05 - Batched development scores, padding gate and INT8 outlier-threshold sweep
+
+**Phase and purpose.** P2-A and P2-B input, under D-016. (1) Gate: does FP32 scored in
+length-sorted, left-padded batches reproduce its archived batch-one scores? (2) Collect
+batched FP32, FP16 and INT8 development scores, because INT8 scores depend on the batch
+(RES-011). (3) Explore LLM.int8 outlier thresholds for speed and quality (D-016 item 8).
+(4) Measure how INT8 and cascade decisions change with batch composition.
+
+**Data role.** All 1,000 eligible validation rows and all 18,909 eligible training rows,
+through the guarded development loader (EXP-012). No held-out data. No threshold is
+applied during scoring.
+
+**Conditions.** Node d3233, one NVIDIA A100 80GB PCIe, 4 CPUs, 32 GiB, the Part 1
+environment including `CUBLAS_WORKSPACE_CONFIG=:4096:8`, TF32 disabled.
+`scripts/score_batched.py` at source commit `5d33f0e`: token budget 16,384 per batch,
+rows ordered by length then by a hash of the example id, left padding with explicit
+position ids, score head at the final position. One process per precision.
+
+**Passes** (threshold : padding allowed per row : composition seed).
+
+- FP32 and FP16: padded seed 0, exact-length seed 0, padded seed 1.
+- INT8: threshold 6.0 (the Part 1 treatment) padded with seeds 0 to 4 and exact-length;
+  threshold 0 (outlier path off) padded with seeds 0 and 1; thresholds 8, 10, 12, 16, 24
+  and 48 padded with seed 0.
+
+**Executions.**
+
+| Job | What ran | State |
+|---|---|---|
+| 12388061 | Smoke: first 96 rows of each role, a few passes per precision | Completed, exit 0:0, 3m42s. All passes finite. Padded FP32 against batch one on those rows: largest margin difference 0.000027 logits, no decision change. Padded FP16: 0.024, no decision change. |
+| 12388267 | Full run: 40 passes (6 FP32, 6 FP16, 28 INT8) | Completed, exit 0:0, 33m48s |
+
+Explorer root: `/scratch/chavan.yas/precision-aware-inference/part2-batched-20261203-01`.
+Analysis: `scripts/analyze_batched_scores.py`. Retained evidence:
+[score archive, receipt and analysis](evidence/part2-20261203/batched/). Result: RES-018.
+Check: V-063.
+
+
+## R-P2-A-20261204-01 - Hidden states of the outlier-off INT8 pass for the gate study
+
+**Phase and purpose.** P2-C, under D-016 and D-017. Collect the low model's final hidden
+state at the last position for every development row, as representation features for
+the second learned-gate iteration (EXTENSION section 5). Verification of a declared
+hypothesis: the hidden state says something about how far the INT8 margin is from
+FP32's.
+
+**Data role.** All eligible validation and training rows, guarded development loader
+(EXP-012). No held-out data.
+
+**Conditions and execution.** `scripts/score_batched.py --save-hidden`, INT8 with
+outlier threshold 0, the primary batching (length-sorted, padded, seed 0), source commit
+`af6bb63`. Job 12390336, completed, exit 0:0, 2m16s. Explorer root:
+`/scratch/chavan.yas/precision-aware-inference/part2-hidden-20261204-01`. The pass
+reproduces the margins of the archived pass exactly. The hidden-state files are 38.7 MB
+and 2.0 MB and are not stored in the repository; their SHA-256 values are
+`36dbbcdf18796b49ee8f687a6aa1e6dba25c93028a82b8ccdfe1703377ec6362` (training) and
+`25aca798daaef6a9dac5ff7fcc7de7ace721b3fb372235ee12ce19b486d484ef` (validation). The
+fitted gate, including its 16 components, is in
+[gate.json](evidence/part2-20261203/batched/gate-study-t0-representation/gate.json).
+Result: RES-019, iteration 2.
+
+
+## R-P2-A-20261204-02 - Integrated cascade cost on development rows
+
+**Phase and purpose.** P2-D preparation, under D-016 to D-018. Replace the estimated
+cascade time of RES-018 with a measurement: both models resident, the gate and the real
+escalated batches timed, next to every single-model policy on the same rows. Measured
+system profile; no hypothesis test.
+
+**Data role.** All eligible validation and training rows, guarded development loader
+(EXP-012). No held-out data. The low model's operating threshold (0.021348...) and the
+gate come from development evidence (RES-018, RES-019).
+
+**Conditions.** Node d3233, one NVIDIA A100 80GB PCIe, the Part 1 environment including
+the cuBLAS workspace setting. `scripts/measure_cascade_cost.py`; low model INT8 with
+outlier threshold 0; batches of up to 16,384 tokens unless stated.
+
+**Executions.**
+
+| Job | What ran | Source commit | State |
+|---|---|---|---|
+| 12389891 | Smoke, confidence band only | `573d4a9` | Completed, 3m10s |
+| 12389919 | Part a: band cascade (3 trials), FP16 alone, FP32 with TF32 alone | `b260af8` | Completed, exit 0:0, 23m01s |
+| 12389920 | Part b: band cascade at 4,096-token batches and at batch one (validation), with FP16 and TF32 singles | `b260af8` | Completed, exit 0:0, 21m55s |
+| 12390773 | Smoke, learned gate, with the row-level checks added after V-065 | `85bee75` | Completed, 3m38s |
+| 12390782 | Part c: learned-gate cascade to strict FP32 (4 trials), INT8 alone, exact-length pass of the low model | `85bee75` | Completed, exit 0:0, 28m10s |
+| 12391013 | Part d: learned-gate cascade to FP32 with TF32 enabled (4 trials), strict FP32 alone | `85bee75` | Completed, exit 0:0, 17m38s |
+
+Explorer roots: `/scratch/chavan.yas/precision-aware-inference/part2-cost-20261204-01`
+(parts a, b) and `part2-cost-20261204-02` (parts c, d). Retained evidence:
+[archives, receipt and summaries](evidence/part2-20261203/cost/). Result: RES-020.
+Check: V-066.
+
+**Compute used by this session through December 4, 01:53.** A100 time on node d3233:
+4h39m53s across 20 completed jobs. CPU-only time on node d3204: 7m42s on 8 CPUs.
+Scheduler accounting: [slurm-accounting.txt](evidence/part2-20261203/slurm-accounting.txt).
+
+## R-P2-D-20261204-03 - Rehearsal of the frozen Part 2 configuration on validation rows
+
+**Phase and purpose.** P2-D, under D-019 and its Amendment A1. Verification, not a
+result: run the frozen configuration end to end on development rows before Test-B is
+read. It is the first real execution of the release path (freeze and pin checks,
+launcher identity, per-row executed scores, six measurements) and of the frozen
+analysis on real records. Completion: all six measurements complete, the frozen
+analysis accepts them, the counts agree with the development measurement of RES-020
+(127 of 1,000 rows escalated, 0 decisions differing from FP32), the escalation checks
+pass in both cascade records, and the job's recorded `PYTHONPATH` is empty.
+
+**Data role.** Eligible validation, 1,000 rows, guarded development loader. Test-B is
+not opened: the launcher's `rehearsal` part passes `--rehearsal-role
+eligible_validation`, and no held-out file is in the directories given to the job.
+
+**Conditions.** Freeze record `freeze-02.json` (SHA-256 `7e2d1ae3…63b5`), source commit
+`5f29e52`, node d3233 requested, one A100. Every setting comes from the freeze.
+
+**Executions.**
+
+| Job | What ran | Source commit | State |
+|---|---|---|---|
+| 12403866 | Launcher part `rehearsal`: cascade to strict FP32, cascade to FP32 with TF32, FP16, FP32 with TF32, INT8 and FP32 alone | `5f29e52` | Completed December 4, exit 0. Queued 14:29 to 17:07 US Eastern, ran 12m09s on d3233 (NVIDIA A100 80GB PCIe, no other process on the card at start) |
+
+Explorer root: `/scratch/chavan.yas/precision-aware-inference/part2-frozen-20261204-02`
+(code export `code/`, output `rehearsal-01/`).
+
+**Outcome.** Completion condition met; checks in V-068. All six measurements ended with
+exit 0 in the frozen order, and the frozen analysis accepted the six records. The gate
+escalated 127 of 1,000 rows and no executed decision differs from always-FP32, as in
+RES-020. The escalation checks passed for every policy in every trial of both cascade
+records. The recorded `PYTHONPATH` is empty. Relative times agree with the development
+measurement on the same rows. As ratios of medians: gated 0.527 of always-strict FP32
+(development 0.524), confidence band 0.516 (0.517), INT8 alone 0.292 (0.292). The gated
+0.527 holds a one-off 0.28 s in trial 0, the first import of the gate code inside the
+timed selection; without it the ratio is 0.524. An independent automated recomputation
+reproduced every number and found the per-row scores bit-identical to five earlier
+jobs (V-068). This is development data and adds no result; RES-020 stands.
+
+Evidence: `docs/evidence/part2-freeze-20261204/rehearsal-01/` (archive with receipt,
+`analysis/`, `cost/`). A two-minute GPU inventory job on d3204 (12408236, no model and
+no data) was submitted while this job queued and cancelled unstarted once it ran.
+
+## R-P2-E-20261204-04 - Frozen Part 2 evaluation on Test-B (completed December 4)
+
+**Phase and purpose.** P2-E, under D-019 with Amendment A1. The single confirmatory
+evaluation. One test: the gated policy is non-inferior to always-FP32 on macro-F1 if
+the lower end of the two-sided 95% interval of their difference is above -0.10 points.
+Everything else is descriptive, including cost.
+
+**Data role.** Test-B, 11,758 rows, through `scripts/heldout.py` only. Never read
+before this run.
+
+**Conditions.** Freeze record `freeze-02.json` (SHA-256 `7e2d1ae3…63b5`); the same
+code export, Python environment, checkpoint and assets as the rehearsal
+R-P2-D-20261204-03; node d3233, one A100 80GB; launcher part `release`, 60-minute limit.
+
+**State.** Completed. Submitted once, on December 4, after Yash's authorization (D-019,
+release authorization) and the access entry EXP-014. No second submission and no
+recovery.
+
+**Executions.**
+
+| Job | What ran | Source commit | State |
+|---|---|---|---|
+| 12412893 | Launcher part `release`, all six measurements, ten arguments, no `--time` option, `--nodelist=d3233` | `5f29e52` | Completed December 4, exit 0. Submitted 19:33 US Eastern, ran 19:53 to 20:42 (49m07s) on d3233 (NVIDIA A100 80GB PCIe, `GPU-96058d34…`, no other process on the card at start) |
+
+Inputs: `/scratch/chavan.yas/precision-aware-inference/part2-frozen-20261204-02/inputs/`
+(`partitions/` with the summary and the Test-B and Test-A identities, `raw/` with the
+official test source), copies made at 19:32. Output: `release-01/` beside it. Checked
+before submission: the four staged files have the hashes of the committed summary; the
+input directory holds no link and no release marker and is writable; the output
+directory did not exist; the code export is identical to its archive (SHA-256
+`3f130f74…33b8`) apart from the rehearsal's two empty Slurm log files, and its launcher
+and freeze record have the frozen hashes; the submitting shell had an empty
+`PYTHONPATH` and no TF32 variable.
+
+**Expected run time.** About 48 minutes of the 60-minute limit, 54 under pessimistic
+assumptions (V-068, `docs/evidence/part2-freeze-20261204/runtime-projection/`). The
+strict cascade, which carries the confirmatory result, should finish after about 19 to
+22 minutes. If the limit is reached, items 6 and 7 apply to the measurements left.
+
+**Checklist before submission** (from the reviews recorded in V-067 and V-068).
+
+1. The rehearsal completed all six measurements, the frozen analysis accepted them,
+   and its recorded `PYTHONPATH` is empty. Done (V-068).
+2. Stage copies (not links) of `summary.json`, `test-a.jsonl`, `test-b.jsonl` in a new
+   `inputs/partitions` directory and `test.json` in `inputs/raw`; log the access in
+   DATA_REGISTRY first. Confirm the directory is writable and holds no
+   `test-b-release-started.txt`. Before submitting, check the SHA-256 of each staged
+   file against the committed summary `docs/evidence/p1a-partitions-20261117.json`
+   (the loader makes the same check after the marker is written): `summary.json`
+   `04dc6839…18bb`, `test-b.jsonl` `d72d911f…a961`, `test-a.jsonl` `8c1a9645…b780`,
+   `test.json` `526207c2…bc70`.
+3. Confirm the output's parent directory exists and the output directory does not.
+4. Submit once, from the same shell environment as the rehearsal, with ten arguments:
+   the rehearsal's submission line with the two input directories, the output
+   directory and the part changed, `--nodelist=d3233` kept, and no `--time` option, so
+   that the launcher's 60 minutes apply.
+5. If the job ends before the strict cascade has scores, the marker still exists: the
+   first release is then the measurement list naming all six, registered as such.
+6. Recovery uses the measurement list for measurements without a complete record
+   only. A measurement with a complete record is never listed.
+7. A record counts only inside the launcher's output directory, beside
+   `sequence.txt`, `frozen-part.txt` and the accounting file, with a matching marker line.
+8. If the analysis prints a failed-check warning, repeat it beside the cost table.
+9. When reporting (from V-068): give the gate's selection time by trial beside the
+   cost table and name the trial-0 one-off if it appears; cite the escalation check
+   for the gate and the band only, after confirming that each escalated at least one
+   row; if no decision differs, state the supplement's count of decisions as an
+   approximation, because Test-B has groups of more than one row (the largest has 8).
+
+**Outcome.** Result RES-021; checks V-069. All six measurements ended with exit 0 in
+the frozen order on the first submission, so checklist items 5 to 7 were not needed.
+The frozen analysis accepted the six records and printed no failed-check warning
+(item 8). The declared test passed: gated minus always-FP32 macro-F1 is +0.000 points
+[-0.024, +0.024], above the -0.10 margin; 2 of 11,758 decisions differ. The gate
+escalated 2,839 rows (24.1%); the gated policy took 0.62 of strict FP32's forward time
+(TF32 disabled), against 0.33 for FP32 with TF32 enabled alone and 0.25 for FP16
+alone. Item 9: the gate's selection time by trial is in RES-021 (0.094 s in the first
+trial with the one-off import, 0.004 to 0.005 s after); both rules escalated rows in
+every trial, so their escalation checks are cited; two decisions differ, so the
+zero-difference supplement does not apply. The run time was 49m07s against the 48
+minutes projected.
+
+Evidence: `docs/evidence/part2-freeze-20261204/release-01/` (archive of the output
+directory with receipt and checksum list, `analysis/`, `cost/`, `cost-tf32/`,
+`recomputation/`, final accounting). On Explorer the output is `release-01/` under the
+root above, with `release-01.tgz`, `release-01.sha256` and `release-01-accounting.txt`
+beside it. The staged inputs and the release marker remain in `inputs/` (EXP-014).
+
+**Compute.** 49m07s of A100 time for this job; 12m09s for the rehearsal. With the
+4h39m53s recorded above, the session has used 5h41m09s of A100 time.

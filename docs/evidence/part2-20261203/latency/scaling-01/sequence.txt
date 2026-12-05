@@ -1,0 +1,4 @@
+2026-12-04T04:07:12Z start with-cublas-workspace
+2026-12-04T04:08:59Z end with-cublas-workspace exit=0
+2026-12-04T04:08:59Z start without-cublas-workspace
+2026-12-04T04:10:37Z end without-cublas-workspace exit=0

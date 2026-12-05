@@ -1,5 +1,219 @@
 # Session history
 
+## S-20261203-01 - Why INT8 is slow, what a precision gate can recover, and the open Part 2 design
+
+Yash asked three questions about Part 1 and set a goal for Part 2. Why is the INT8
+treatment so slow? Was the missing speed advantage a matter of too little data or of
+batch size one? Is INT8's slightly higher Test-A macro-F1 real, and how can Part 2 be
+kept from depending on it? The goal: make Part 2 a solid research result. He set the
+working rules recorded in D-015: a separate branch, nothing pushed to `main`, reasons
+before any big change, no leakage through thresholds, and verification of every decision
+and result. Yash directed the session; the work was Claude Code-assisted.
+
+All work is on branch `yash/part2-gate-study`. `main` is unchanged, and so is every
+Part 1 result, threshold and evidence file. New code lives in `scripts/` because
+`precision_benchmark/` is hash-locked to the Part 1 plan.
+
+**What was established.**
+
+- RES-010: the INT8 slowdown is a fixed cost in each of the 196 quantized layers, mostly
+  the outlier path of the LLM.int8 implementation. It reproduces Part 1 within 2.3% and
+  agrees with the method's own paper for small models.
+- RES-011: batch one is overhead-bound for most requests, which is why FP16 showed no
+  advantage over FP32 in Part 1. With batching FP16 reaches up to 4.5 times FP32's
+  throughput. INT8 never reaches FP16 at any measured batch size.
+- RES-012: INT8's Test-A macro-F1 edge is a shifted operating point. At a matched
+  operating point FP32 is better.
+- RES-013: on 18,909 training and 1,000 validation rows, FP16 and FP32 decide the same,
+  INT8 is slightly worse, an oracle gate would gain at most 0.3 to 0.4 accuracy points
+  over always-FP32, and the direction of benefit is not predictable from the low pass.
+- RES-014: on a CPU, a different INT8 backend is 1.7 times faster than FP32 with no
+  detectable ranking loss on 512 rows. Exploratory.
+
+**How it was checked.** Each finding was replicated or recomputed: a second round of
+fresh processes for the latency numbers, exact reproduction of the published Part 1
+intervals and validation scores, independent NumPy recomputations, and three independent
+automated reviewers (V-055 through V-059). The reviewers found no wrong number. Their
+wording and robustness findings were applied.
+
+**Failures and corrections, kept on record.** The first diagnostic run profiled before
+two timing phases, which slowed the rest of each process by 13 to 18%; those phases are
+excluded and the script now profiles last (V-055). One automatic download fired on a
+dropped connection and produced a partial archive, which was deleted before analysis
+(V-057). A usage limit stopped a first literature workflow; the sources were then read
+directly (SOURCES, December 3 entries).
+
+**Not decided at that point.** The Part 2 pair, baselines, threshold policy and scenario
+(Q-017, with a recorded recommendation). No held-out data was read and Test-B stays
+sealed.
+
+**Later the same session: the design was chosen and tested on development data.** Yash
+proposed a batched INT8-first cascade measured against always-FP32. An independent design
+review judged it defensible only under ten conditions (Q-017). Yash then decided it
+(D-016), reporting his teammates' agreement: batched scoring, strict FP32 as the
+reference, FP16 and INT8 alone reported beside it, the Part 1 cuBLAS setting kept, and
+outlier thresholds to be explored. What followed:
+
+- RES-015: the cuBLAS workspace setting of the Part 1 jobs adds about 11 ms per request.
+- RES-016: FP32 with TF32 enabled is faster than INT8 everywhere, so the cascade's
+  saving exists only against strict FP32.
+- RES-017: a one-layer sweep gives the measured basis for the larger-model projection.
+- RES-018: a padded batched path was built and validated (FP32 reproduces its batch-one
+  decisions on every development row). In batches, INT8 alone is worse than FP32, a
+  confidence-band cascade reproduces FP32's decisions at about half of strict FP32's
+  time, and FP16 alone takes a quarter. Turning the INT8 outlier path off is the only
+  outlier setting that buys much speed.
+
+Two workflows stopped on a usage limit during this part; the work was resumed with
+smaller ones.
+
+**December 4, after midnight.** Yash chose outlier-off INT8 as the low model (D-017) and
+the learned gate as the routing rule (D-018). A gate study found that a learned gate on
+score and length features matches a plain confidence band, and that adding the low
+model's hidden state did not meet the rule declared for it (RES-019). The cascade was
+then measured in one process with both models resident (RES-020): 0.36 to 0.39 of strict
+FP32's time with the same decisions, a tie with TF32-enabled FP32 when escalating to it,
+and slower than FP16. A second independent review reproduced every batched result and
+found a weakness in the cost script's checks, which was fixed before the learned-gate
+runs (V-065, V-066). Yash asked that only the learned gate be reported; the session
+recorded its position that the confidence band stays as the baseline README names, and
+left that decision to Yash and the team (D-018). Still open before Test-B: the gate
+threshold to freeze, the endpoint and margin, the Test-B batching manifest, and the
+freeze with its review.
+
+**December 4, daytime: the freeze and the release path.** Yash decided the freeze
+(D-019): the gate threshold that left no decision differing from FP32 on development
+data, the confidence band kept as a baseline, macro-F1 as the primary endpoint with a
+0.10-point non-inferiority margin. He reported that Shreyas had reviewed and accepted
+it. The session then built the only path by which Test-B can be read: a loader that
+opens the held-out rows only for a freeze record whose hash is pinned in the repository,
+a frozen mode of the cost measurement, a launcher, the frozen analysis and the cost
+summary, with their tests.
+
+Four automated review rounds followed (V-067). The first found one blocking defect: an
+empty rehearsal argument would have run the real release. The third found four major
+ones, among them a check that would have stopped a Test-B run after scoring and before
+its scores were saved. All were fixed before the freeze record was written. The fourth
+round confirmed the fixes and left seven minor findings that are handled by a submission
+checklist instead of code, because each fix would change a frozen file. The changes
+made after Shreyas's review are listed in Amendment A1 of D-019. None changes a
+threshold, the gate, the endpoint or the margin.
+
+**Failures and corrections, kept on record.** The first tests of the release flag were
+vacuous: they passed with the guard deleted, because another check refused first. They
+were rewritten so that everything else passes, and a mutation check now deletes guards
+one at a time. The first freeze record named a launcher that asked for 90 minutes, more
+than the partition's 60-minute limit. This was found while exporting the code, before
+any use. That record is kept as superseded, and `freeze-02.json` is the pinned one.
+Usage limits stopped review workflows three times; they were resumed as smaller ones.
+
+**State at this point.** The rehearsal on validation rows (R-P2-D-20261204-03, job
+12403866) was submitted at 14:29 US Eastern and was still queued at 16:40, with all
+three A100s of node d3233 held by other users' jobs. The Test-B evaluation is registered
+as planned (R-P2-E-20261204-04) and not submitted. Test-B has not been read, tokenized,
+scored or copied to the cluster. Because the release code changed after Shreyas's
+review, the release waits for the rehearsal and for Yash's go-ahead.
+
+**December 4, evening: the rehearsal.** Job 12403866 started at 17:07 after 2h39m in
+the queue and completed in 12m09s. It met its completion condition (V-068): six
+measurements, the frozen analysis accepted them, 127 of 1,000 rows escalated, no
+decision differing from FP32, the same cost table as development. One automated
+reviewer recomputed everything with its own code and reproduced it; the per-row scores
+are bit-identical to five earlier jobs. It found two wording points, now in V-068 and
+RES-020's limits: the development table and the frozen summary print slightly different
+statistics, and the gated time of the first trial holds a one-off 0.28 s import. A
+second reviewer, asked what the rehearsal could not show, was cut off by a usage limit;
+the session did that review itself and says so in V-068. Its main output is a run-time
+projection for the release: about 48 minutes of the 60-minute limit, 54 under
+pessimistic assumptions, with the confirmatory measurement finishing first. While the
+rehearsal queued, a two-minute GPU inventory request for the other A100 node was
+submitted and then cancelled unstarted. Nothing was decided: the release still waits
+for Yash's go-ahead, and Test-B is still unread and not on the cluster.
+
+**December 4, night: the Test-B release.** Yash wrote "yes, run the Test-B release. i
+confirmed with my teammates"; his words are in D-019, and the teammates' confirmation
+is recorded as he reported it. The access entry EXP-014 was written and pushed before
+anything was staged. The four input files were copied to a new directory on the
+cluster and matched the hashes of the committed summary; no marker existed and the
+output directory did not exist. The launcher's `release` part was submitted once, at
+19:33 (job 12412893), and registered. It started at 19:53 and completed all six
+measurements in 49m07s, against 48 minutes projected, so no recovery was needed.
+
+The outcome is RES-021. The one declared test passed: gated minus always-FP32 macro-F1
+is +0.000 points [-0.024, +0.024], inside the 0.10-point margin, with 2 of 11,758
+decisions differing. The gate escalated 24.1% of the rows, about twice the development
+rate, so the gated policy took 0.62 of strict FP32's time instead of the 0.39 to 0.52
+seen in development. INT8 alone was 1.42 macro-F1 points worse. FP32 with TF32 enabled
+(0.33) and FP16 (0.25) alone were cheaper than the cascade, as development had
+indicated. The learned gate did about what the confidence band did.
+
+How it was checked (V-069): completeness and identity of the six records; the scored
+identities against the committed summary and, independently, against the Test-A,
+training and validation identities in earlier archives; every reported number
+recomputed with the rehearsal reviewer's separately written scripts, including all 144
+bootstrap numbers, with no difference; scores bit-identical across processes;
+regeneration from the committed archive byte-identical. This review was done by the
+session that ran the release, with usage limits ruling out a fresh multi-agent review.
+It is automated and is not a human review.
+
+Records written: RES-021, V-069, the register outcome, the EXP-014 completion and the
+Test-B exposure row, the Part 2 phase closeout (P2-A through P2-E), Q-007 to Q-011 and
+Q-017 marked resolved by D-016 to D-019, the Part 2 section of REPORTING, STATUS and
+CONTRIBUTIONS. Post hoc observations in RES-021 (the two rows the gate missed, why the
+route rate is higher) are labeled as such and select nothing.
+
+Later the same evening Yash asked for recall, precision and false positives in the
+table. RES-021 gained a table of confusion counts and precision, and REPORTING's
+report table was split into a quality table with those columns and a cost table. They
+are computed from the same decisions, were added after the outcomes were seen, and are
+labeled descriptive; nothing was selected with them.
+
+Late on December 4 Yash asked for the final presentation: at most ten slides, strictly
+five minutes, covering only what is new since the December 2 presentation, in the order
+Part 1's low INT8 throughput, the slowdown study, the outlier path, the choice to turn
+it off, the gate and its training, and the results with what they do and do not
+establish. A nine-slide deck was drafted in his Claude account; REPORTING lists each
+slide with its source. The charts are drawn from the recorded numbers (RES-008, RES-010,
+RES-011, RES-018, RES-019, RES-021). The numbers on the two result slides were compared
+by script with the report tables and the RES-021 cost table, with no difference. The
+wording follows D-019 item 9. The deck is not in the repository, has no speaker notes,
+and carries a placeholder for the team names.
+
+**December 5: repository contents and the final report.** Yash asked whether the
+tracking records under `docs/` should be public. A read-only scan of all 857 committed
+file versions on all branches found no passwords, access tokens or keys. It found his
+university address in this log and in four old versions of STATUS, the cluster account
+name in 22 files and a local Windows user name in five early evidence files. Removing
+this log from history was rehearsed on a throwaway copy and not applied. Yash decided to
+leave the repository as it is: every teammate's agent needs these records on the
+remote. Nothing was changed.
+
+Yash supplied the course's instruction sheet for the final report and the code
+repository. It limits the report to four pages; REPORTING and STATUS said five and were
+corrected. A draft of the report was written in his Claude account, with a diagram of
+the cascade and one chart; REPORTING lists its sections, sources and open points.
+
+Yash reported that the first draft exported to seven pages. It was cut to four, and the
+PDF export was counted and read page by page. At his request the date and name line
+under the title and the sentence about AI coding assistance were removed from the
+report, and the four authors were added to the deck's cover.
+
+**December 5: final check and merge.** Yash asked for a final check of everything, a
+merge of the branch into `main` and all records brought up to date. The check is V-070:
+a fresh clone passes the 303 unit tests; every result table with a documented offline
+command regenerates from the committed evidence; 113 claims in the slides, the report
+and the speaker script were recomputed from the primary evidence files and agree. It
+found one thing to correct in the deliverables, a one-pixel offset of the interval bar
+on slide 7. It also found that the README still described the study as planned and had
+no Part 2 commands. The README was rewritten for the completed study, USAGE gained a
+Part 2 section, and the Part 2 evidence README now explains why the regenerated
+development cost summary has more columns than the committed one. A timed speaker
+script for slides 3 to 9 was written to a local file at Yash's request and is not in
+the repository. Yash decided the merge (D-020); `main` had not moved since December 1.
+
+Unresolved: no teammate has reviewed the Part 2 code, RES-021, the slide deck or the
+report. The report and the deck are not yet submitted. No job is running.
+
 ## S-20261201-03 - Presentation evidence and Windows analysis maintenance
 
 Yash requested integration of Hareeshwar's reviewed commit `c7e285b` and the four

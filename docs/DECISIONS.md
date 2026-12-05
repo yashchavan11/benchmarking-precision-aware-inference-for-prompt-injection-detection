@@ -21,6 +21,14 @@ experimental validation.
 | D-010 | User-approved CPU development route; completed | Bounded Explorer tokenizer/config audit with no test source/model/GPU. | R-P1-A-20261117-07 and V-034/V-035. |
 | D-011 | User-approved aggregate official-test administration; completed | Total original token-length statistics/histogram only, no selection or performance release. | R-P1-A-20261117-08 and V-037/V-038. |
 | D-012 | User-authorized progress-report pilot | Fixed 128 training examples and bounded same-GPU FP32/FP16/LLM.int8 feasibility execution. | Detailed conditions below; PILOT-001 and R-P1-B-20261117-01. No main-study freeze or test release. |
+| D-013 | Shreyas-requested implementation candidate | Part 1 threshold rule, uncertainty and profiling design. | Detailed record below. |
+| D-014 | User-approved Part 1 execution | Validation, profiling and the 3.5 GPU-hour Part 1 ceiling. | Detailed record below; RES-007 through RES-009. |
+| D-015 | User-directed Part 2 working rules and diagnostic authorization | Part 2 work happens on a separate branch; diagnostics and development scoring may run; the Part 2 pair and scenario are **not yet decided**. | Detailed record below; R-P2-A-20261203-01 through -03. |
+| D-016 | Part 2 scenario, pair and baselines: batched INT8-first cascade against strict FP32 | Yash's decision on December 3, with team agreement as he reported it: bulk batched scoring, INT8 first and FP32 on escalation, always-FP32 as the cost and quality reference, always-INT8 and always-FP16 reported beside it; the Part 1 cuBLAS and TF32 settings are kept. | Detailed record below; Q-017. The endpoint, margin, gate and freeze are still to be recorded before Test-B. |
+| D-017 | Part 2 low model: INT8 with the LLM.int8 outlier path off | Yash's decision on December 4: the cascade's first stage is the Part 1 INT8 quantization with the outlier threshold set to 0. It is a different INT8 treatment from Part 1's and is labeled as such. | Detailed record below; RES-010, RES-018, RES-019. |
+| D-018 | Part 2 gate: the learned agreement gate on score and length features | Yash's decision on December 4: the cascade's routing rule is the iteration-1 learned gate; the hidden-state gate is not pursued; the confidence band is reported as a baseline. | Detailed record below; RES-019. |
+| D-019 | Part 2 freeze for the single Test-B evaluation | Every setting of the Test-B evaluation: outlier-off INT8 first, strict FP32 on escalation, the learned gate at its zero-differences threshold, confidence and random baselines, macro-F1 as the primary endpoint with a 0.10-point non-inferiority margin. Yash reported Shreyas's review and acceptance on December 4. | Detailed record below; RES-018 to RES-020; machine-readable freeze under `docs/evidence/part2-freeze-20261204/`. |
+| D-020 | Merge of the Part 2 branch into `main` | Yash's decision on December 5: `yash/part2-gate-study` is merged into `main` with a merge commit after the final check V-070. No teammate review of the Part 2 code or of RES-021 is recorded, and the merge does not imply one. | Detailed record below. |
 
 At adoption, D-006 proposed the sequential holdout design without a selected allocation.
 D-008 now records Yash's concrete choice and SPLIT-001 through SPLIT-004 retain checked review-ready
@@ -170,3 +178,418 @@ profiling and protocol evidence before Test-A release. Preserve failed attempts 
 account for allocated runtime before retries. A change to the scientific configuration
 or an unmatched-device fallback requires a new decision. The presentation target is
 completion of P1-C, P1-D and P1-E. Learned-gate work follows the Part 1 closeout.
+
+### D-015 — Part 2 working rules, diagnostics and development scoring, December 3
+
+**Authority.** Yash, December 3, 2026, session S-20261203-01. He asked for the cause of
+the INT8 slowdown to be established "by actually checking everything", for an account of
+why the Part 1 results do not support the Part 2 cost premise, and for Part 2 to become a
+solid research result.
+
+**Working rules he set.**
+
+- All work from this point happens on a branch other than `main`
+  (`yash/part2-gate-study`). Nothing is pushed directly to `main`. The working branch is
+  pushed after each substantial change.
+- Existing Part 1 evidence stays unchanged. Part 1 may be revisited and runs may be
+  repeated where needed, on the branch.
+- Before any big change, the reasons are explained to Yash first. This is a team project.
+- A changed threshold must come with a demonstration that no data leaked.
+- Decisions and results are verified.
+- Commits carry no assistant co-author line.
+
+**What this authorizes, and what was run under it.** Diagnostic and development work that
+changes no scope, method or frozen setting: the latency diagnostic
+(R-P2-A-20261203-01), paired development scores on eligible training and validation with
+the unchanged Part 1 treatments (R-P2-A-20261203-02), and a CPU feasibility probe
+(R-P2-A-20261203-03). GPU time is accounted for in the experiment register. No held-out
+data was read. Test-B stays sealed.
+
+**Implementation constraint adopted.** `precision_benchmark/` is hash-locked to the Part 1
+plan: adding or editing any file there makes the Part 1 plan, freeze and runs fail
+validation. New Part 2 code therefore lives in `scripts/` and imports the package
+unchanged.
+
+**Not decided here. Each needs Yash's decision, and the first three a team decision.**
+
+1. The Part 2 low/high pair and deployment scenario (Q-007, Q-010). The evidence in
+   RES-010 through RES-014 shows the INT8-first premise cannot hold on a GPU with this
+   library. Options are in Q-017.
+2. Any new quantization backend or hardware target. README places additional quantization
+   families outside the initial scope.
+3. Any amendment to the shared-threshold rule for Part 2 returned predictions
+   (RESEARCH_PROTOCOL). RES-012 shows why the shared threshold confounds a treatment's
+   score shift with its detection quality.
+4. A Part 2 GPU or CPU budget.
+
+**Unchanged.** D-001 through D-014, the frozen Part 1 threshold, all Part 1 results and
+their evidence, the Test-A and Test-B roles, and the frozen detector.
+
+
+### D-016 — Part 2 scenario, pair and baselines: batched INT8-first cascade, December 3
+
+**Authority.** Yash, December 3, 2026, session S-20261203-01, after reading RES-010
+through RES-015 and the design review recorded in Q-017. He reported that his teammates
+agreed to the batched pipeline. That agreement is recorded as reported by Yash; no
+separate teammate statement is in the repository.
+
+**Decided.**
+
+1. **Scenario.** Bulk batched scoring on one A100 with both models resident. This is the
+   regime where the INT8 treatment costs less per row than FP32 (RES-011). It was chosen
+   after the December 3 measurements, and the report has to say so and show the batch
+   sizes where the cascade loses, including batch one.
+2. **Pair.** INT8 first; FP32 on escalation.
+3. **Cost baseline.** Always-FP32, strict FP32 with TF32 disabled as in Part 1, which is
+   also the framework default.
+4. **Quality comparison.** The cascade against always-INT8 and always-FP32. Matching
+   FP32 is acceptable if the cascade is faster than always-FP32. Always-INT8 has to be
+   worse than the cascade for the gate to be worth having, and that is checked rather
+   than assumed.
+5. **FP16.** Reported in the results as the faster single-precision option on this GPU,
+   with the measured mechanism (RES-010) and the LLM.int8 paper's own account of small
+   models (SOURCES) as the explanation.
+6. **Route rate.** Not fixed at 5%. The escalation band is to be set so that the cascade
+   reproduces FP32's decisions, about 10% on the batch-one evidence of RES-013, and
+   re-derived on batched scores.
+7. **cuBLAS workspace setting.** Kept as in Part 1 for every Part 2 arm. Yash's reason:
+   it does not change the comparison. Recorded qualification: the setting adds about
+   11 ms per forward call on overhead-bound inputs and is not neutral between treatments
+   (INT8 pays it at every length, FP32 almost nothing from 256 tokens; RES-015). It
+   shifts ratios at batch one and matters little in large batches, which is where Part 2
+   is measured.
+8. **Outlier settings.** Explore which LLM.int8 outlier thresholds raise speed without
+   hurting quality. Any threshold other than 6.0 is a different INT8 treatment from
+   Part 1's, is selected on development data only, and is labeled as such.
+9. **Larger-model projection.** Wanted in the report. It is to be built from measured
+   components and labeled as a projection (Q-017, condition 9).
+
+**What this changes.** For Part 2 only, a validated padded batched path replaces the
+unpadded batch-one contract of D-013 and D-014, which stay in force for Part 1. The
+batch-one headroom of RES-013 is development background, not evidence for the batched
+system; batched development scores are collected for that (R-P2-A-20261203-05). New code
+stays in `scripts/` (D-015).
+
+**Unchanged.** D-001 through D-015, every Part 1 result and its evidence, the frozen
+threshold, the Test-A and Test-B roles, and the working rules of D-015.
+
+**Still to be decided and recorded before Test-B is touched.** The primary endpoint and
+the non-inferiority margin for "matches FP32"; the threshold rule for returned INT8
+predictions; the INT8 outlier threshold, if it is changed; the batching policy and its
+Test-B manifest; the gate family and the escalation rule; the cost statistic and trial
+count; and who reviews the freeze. The conditions listed in Q-017 are the checklist.
+
+
+### D-017 — Part 2 low model: INT8 with the outlier path off, December 4
+
+**Authority.** Yash, December 4, 2026, session S-20261203-01, after reading RES-018.
+
+**Decided.** The first stage of the Part 2 cascade is INT8 with the LLM.int8 outlier
+threshold set to 0 after loading, so no layer takes the mixed-precision outlier path.
+Everything else about the treatment is as in Part 1: the same checkpoint, the same
+bitsandbytes 8-bit quantization of the same 196 projection layers, the same preprocessing.
+The second stage stays strict FP32 (D-016).
+
+**Yash's reasons.** The Part 1 to Part 2 transition in the report is the December 3
+study: it found that the outlier path is the main reason for INT8's low throughput
+(RES-010), which is why it is turned off. Results are to show that FP32 alone takes more
+time, that INT8 alone has worse quality, and that the gated version is faster than FP32
+alone and better than INT8 alone. FP16 is explained with the LLM.int8 paper and the
+layer scaling study (RES-017).
+
+**Qualifications recorded with the decision** (from the evidence; they constrain the
+wording, not the choice):
+
+1. "Turning the outlier path off degrades INT8's quality" is likely but not established
+   against the threshold-6.0 INT8. At the matched operating point the outlier-off model
+   is 0.12 to 0.19 accuracy points lower in all five comparisons (paired p from 0.02 to
+   0.15); at the frozen threshold it is slightly higher (p = 0.38), and its ROC-AUC is
+   slightly higher. What is established: both are below FP32, and the outlier-off model
+   differs from FP32 on more decisions (232 against 151), so the gate has more to
+   correct and escalates more rows (RES-018).
+2. Always-FP16 is faster than the gated version and is shown in the results (D-016).
+   Always-FP32 with TF32 enabled is expected to be faster too, from the equal-length grid
+   (RES-016) and the estimated cascade time; this is being measured on the same rows.
+   Outlier-off INT8 alone is faster than TF32-enabled FP32 in large batches.
+5. The outlier-off model's scores depend on a row's padded length (RES-018), so the
+   batch plan is part of the treatment and has to be fixed in the Test-B manifest.
+3. "INT8 has an advantage for larger models" is supported for one layer's multiply
+   (RES-017 and the paper's Table 5) and not end to end (SOURCES, December 3).
+4. Part 1's INT8 results (RES-008, RES-009) describe the threshold-6.0 treatment. The
+   outlier-off treatment has development results only. Test-A is not used to select or
+   tune anything about it.
+
+**Unchanged.** D-001 through D-016 and every Part 1 result.
+
+**Still to be decided before Test-B.** The escalation rule and band, the primary endpoint
+and non-inferiority margin, the cost statistic and trial count, the batching manifest,
+and the review of the freeze (D-016, Q-017).
+
+
+### D-018 — Part 2 gate: the learned agreement gate on score and length features, December 4
+
+**Authority.** Yash, December 4, 2026, session S-20261203-01, after reading both
+iterations of RES-019.
+
+**Decided.**
+
+1. The cascade's routing rule is the learned gate of iteration 1: a regularized logistic
+   regression that predicts "FP32 will decide differently" from six features of the low
+   pass (distance of the margin from the low model's threshold, signed margin, squared
+   distance, log token length, distance times log length, truncation flag). The fitted
+   gate and its out-of-fold score thresholds are in
+   `docs/evidence/part2-20261203/batched/gate-study-t0/gate.json`. This is the gate the
+   cost measurements use and the gate to be frozen for Test-B.
+2. The gate with hidden-state features (iteration 2) is not pursued. It did not meet the
+   adoption rule declared before it was run, and no further iteration is planned.
+3. The project reports the learned gate as its gate. Yash asked on December 4 that only
+   the learned gate be reported. Recorded position of the session: the confidence band
+   stays in the results as a baseline row, because README names confidence routing as a
+   baseline of the study and RES-019 shows the learned gate performs the same as it.
+   Removing that row is a decision for Yash and the team and has not been made here.
+
+**Still to be decided before Test-B.** Which of the gate's score thresholds is frozen
+(the out-of-fold thresholds for at most 0, 3 or 10 differing decisions are measured in
+R-P2-A-20261204-02); the primary endpoint and non-inferiority margin; the batching
+manifest; the cost statistic and trial count; and the review of the freeze (D-016,
+Q-017).
+
+**Unchanged.** D-001 through D-017 and every Part 1 result.
+
+
+### D-019 — Part 2 freeze for the single Test-B evaluation, December 4
+
+**Status.** Accepted. Yash decided items 4 and 6 on December 4, 2026 (session
+S-20261203-01). He then reported that Shreyas had reviewed everything and accepted it,
+which settles items 7 and 12 as proposed. That review is recorded as reported by Yash;
+no separate statement from Shreyas is in the repository. The freeze is applied through
+the machine-readable record `docs/evidence/part2-freeze-20261204/freeze.json`, which
+carries these settings and the hashes of the release scripts; Test-B can be read only by
+code that is given that file's SHA-256 (`scripts/heldout.py`). Everything here was
+chosen on eligible training and validation data. Test-A selected nothing.
+
+**1. Scenario and hardware.** Bulk scoring of a fixed set of requests on one NVIDIA A100
+80GB, both models resident in one process, the Part 1 software environment (torch
+2.9.1+cu126, transformers 4.57.1, bitsandbytes 0.48.2), eager attention,
+`CUBLAS_WORKSPACE_CONFIG=:4096:8`, TF32 disabled.
+
+**2. Treatments.**
+
+| Role | Treatment |
+|---|---|
+| Low model | INT8: the Part 1 bitsandbytes 8-bit quantization of the 196 projection layers, with the LLM.int8 outlier threshold set to 0 after loading (D-017) |
+| High model | FP32, strict (TF32 disabled), as in Part 1 |
+| Reported single-model policies | Always-FP32 strict (reference), always-INT8 as above, always-FP16, always-FP32 with TF32 enabled |
+
+**3. Batching, which is part of the treatment** (RES-020). `plan_batches` of
+`scripts/score_batched.py`: rows ordered by token length and then by the SHA-256 of
+`0:<example id>`; a batch closes when the longest row times the row count would exceed
+16,384 tokens or 1,024 rows; left padding with token id 0, attention mask on the real
+tokens, position ids starting at 0 at each row's first real token; the score head reads
+the final position. The plan is computed over all Test-B rows at once and its SHA-256 is
+recorded before any model runs. Escalated rows are batched by the same rule.
+
+**4. Decision thresholds and the gate** (decided).
+
+- FP32, FP16 and FP32 with TF32: the frozen Part 1 threshold on the injection score,
+  0.011848179623484612.
+- INT8 low model: 0.02134847454726696, the label-free matched point from validation
+  (RES-018).
+- Gate: the learned agreement gate of D-018, file
+  `docs/evidence/part2-20261203/batched/gate-study-t0/gate.json`, SHA-256
+  `3d87eecb9e899b0ed6d9403c2963afc5b3c7afedc16c73f959ff1a4005cab808`, gate name
+  `learned_agreement`. A row is escalated when its gate score is at least
+  -3.3468152847846575, the out-of-fold threshold for zero decisions differing from FP32
+  (Yash, December 4). Development figures at this setting: 12.4% of training rows and
+  12.7% of validation rows escalated; 0 decisions differing from FP32 on both; 0.39 of
+  strict FP32's time on the training rows (RES-020). The realized Test-B route rate is an
+  outcome, not a setting.
+
+**5. Final decision rule.** A row that is escalated takes the FP32 decision; every other
+row keeps the INT8 decision.
+
+**6. Baselines for the gate** (decided: the confidence baseline stays).
+
+- Confidence routing at matched coverage: escalate the same number of rows as the
+  learned gate escalates on Test-B, taking those whose INT8 margin is nearest the INT8
+  operating threshold.
+- Confidence band of 1.5 logits, the development band of RES-020.
+- Random routing at matched coverage: 100 seeded draws (seeds 0 to 99), mean and range.
+- Oracle on agreement, as a nondeployable reference only.
+
+**7. Quality analysis.** Macro-F1 is the primary endpoint, as in Part 1, with accuracy as
+the named secondary; "matches FP32" is supported if the lower end of the two-sided 95%
+interval of (gated minus always-FP32) is above -0.10 points. The margin is under a third of the development gap between
+always-INT8 and FP32 (0.38 points), so always-INT8 is expected to fail it. Interval
+procedure: the Part 1 paired, class-stratified, exact-text-cluster bootstrap with 2,000
+draws and seed 20261205. Reported for every policy against always-FP32 and for the gated
+policy against always-INT8: the paired difference with its interval, the count of
+decisions that differ, helpful and harmful escalations, accuracy, macro-F1, injection
+recall, FPR and ROC-AUC. An interval that spans zero is reported as spanning zero. The
+comparison of the gated policy with always-INT8 is expected to be about 0.3 to 0.4
+points and may not be resolved by Test-B's 11,758 rows; that will be said, not hidden.
+
+**8. Cost analysis.** `scripts/measure_cascade_cost.py` on the Test-B rows: four trials
+in balanced order; the statistic is the median of the summed synchronized forward time,
+gate included, relative to always-FP32 in the same process; wall time, peak allocated
+memory and every trial are reported. Always-FP16, always-FP32 with TF32 and always-INT8
+alone are timed in their own processes on the same batches. A second cascade run
+escalates to FP32 with TF32 enabled, for the comparison with always-FP32 with TF32.
+Batch-one and 4,096-token development results (RES-020) are shown beside the Test-B
+figures so the regime where the cascade loses is visible.
+
+**9. What may be claimed.** Statements are scoped to this GPU, library version,
+checkpoint and bulk-batched workload. Every cost sentence names "strict FP32 (TF32
+disabled)". Always-FP16 and always-FP32 with TF32 enabled appear in the same table as the
+gated policy. The learned gate is reported with the confidence baseline beside it. The
+larger-model material (RES-017) is a labeled projection in the discussion.
+
+**10. Release rule.** One release. Test-B is scored once per treatment under the frozen
+batch plan. If a job fails before producing scores, the same configuration is rerun and
+the failure is recorded. Anything changed after Test-B outcomes are seen is labeled
+exploratory. Tokenizing Test-B to build the batch plan is an administrative access and is
+logged in DATA_REGISTRY before any model runs.
+
+**11. Release path.** `scripts/heldout.py` is the only Test-B loader for these scripts.
+The existing guarded loader refuses held-out roles, and the hash-locked package's release
+path covers Test-A only. The new loader verifies the freeze file before it opens any
+population or source file, returns only verified Test-B rows, and is tested on synthetic
+fixtures. The frozen configuration is first rehearsed on development rows
+(`--rehearsal-role`), which does not open Test-B.
+
+**12. Review.** Human review: Shreyas, as reported by Yash on December 4. Automated
+reviews of the loader and of the analysis code are recorded separately and labeled as
+automated; they support the human review and do not replace it.
+
+**Amendment A1, December 4 (session S-20261203-01; evidence V-067).** Automated
+reviews of the release code ran after the acceptance above: one of the release path,
+then one of the analysis and one of access and operation. No selected setting changed:
+the treatments, thresholds, gate and gate threshold, batching, baselines, primary
+endpoint, margin and bootstrap of items 1 to 7 are as accepted. The amendment tightens
+how the freeze is enforced, fixes reporting details the text above left open, and
+changes what a frozen run does when one of its own checks fails. Shreyas's review
+covered the settings; the code described here has had automated review only.
+
+- *Enforcement (items 1, 3 and 11).* The release needs the explicit flag
+  `--release-test-b`; a rehearsal needs `--rehearsal-role` with a development role; the
+  two exclude each other and neither has a default. (The first review found that an
+  empty rehearsal role would have run the real release. That path is closed and
+  tested.) The freeze record now also fixes the hashes of the benchmark package and of
+  the job launcher, and which runs exist: the cascade to strict FP32, the cascade to
+  FP32 with TF32, and the four single-model policies. Its own SHA-256 is pinned in
+  `scripts/release_pin.json`, which is read as data and never imported, so a different
+  freeze cannot be substituted without a visible change of that file. Before Test-B is
+  opened the run checks, in order: the freeze and its pin;
+  `CUBLAS_WORKSPACE_CONFIG=:4096:8`; that no environment variable overrides TF32; that
+  the script Slurm is executing is the frozen launcher; the model assets and
+  checkpoint; the Part 1 software versions; and that the GPU is an A100 80GB. The
+  loader measures that no Test-A identity is among the rows it returns. The launcher
+  reads bytecode only from a new, empty directory. Three further refusals come after
+  the rows are read and tokenized but before any model scores them: explicit position
+  ids, the count of 196 quantized layers, and agreement of the gate file with the
+  freeze. They depend only on the code, the assets and the environment, so a release
+  from the same code export and environment as a completed rehearsal passes them.
+- *On Test-B a frozen run does not stop on a check of its own scores.* During
+  development the cascade stopped when an escalated row's margin differed from the same
+  trial's full FP32 pass by more than 0.001 logits (strict FP32 only), or when
+  escalated decisions differed in more than the larger of 2 rows and 0.5% of the
+  escalated rows (both cascades). The review showed that on Test-B this would stop the
+  run after the population had been scored, before the per-row scores were saved, and
+  that an unchanged rerun would stop the same way. A frozen run now saves the per-row
+  scores of the first trial before it checks anything, records a failed check and
+  continues. The analysis works from the executed scores, counts the affected rows and
+  prints a warning; the cost table does not, so the warning is repeated beside it when
+  results are written. Outside a freeze the stop is kept, with the scores already
+  saved. A rehearsal on validation rows still stops if escalating nothing or everything
+  does not reproduce the single models; Test-B has no such check. Development headroom:
+  the largest margin difference seen was 0.000045 logits (V-066).
+- *Quality analysis (item 7).* The learned gate and the confidence band are analysed
+  from the decisions the run executed: an escalated row takes the score its escalation
+  pass returned, and the result must reproduce the counts and metrics the run recorded.
+  Confidence routing at matched coverage, random routing and the oracle were not
+  executed; they are rebuilt from the saved scores and labeled so. ROC-AUC is reported
+  for single-model policies only, because a gated policy has no single score. There is
+  one confirmatory test, the rule of item 7; every other interval is descriptive. If
+  no decision differs, the bootstrap interval is [0, 0] at any sample size, so the
+  report adds, outside the frozen rule, the exact one-sided 97.5% bound on the share of
+  exact-text groups whose decision could differ and the worst-case change of macro-F1
+  at that share, compared with the margin. With TF32 a row's score depends on its
+  batch; escalated rows whose escalation pass and full pass decide differently are
+  counted separately from rows the gate did not escalate.
+- *Cost analysis (item 8).* The statistic is a ratio of medians: the median over the
+  four trials of a policy's summed forward time, divided by the median for always-FP32
+  in the cascade process. The lowest and highest per-trial ratio are reported beside
+  it. Always-FP32 strict is also timed alone in its own process, so there are six
+  measurements: two cascades and four single models. A single-model ratio compares two
+  processes and is labeled so.
+- *Release rule (item 10).* The six measurements run in a fixed order in one job and
+  stop at the first failure. A full release writes a marker beside the staged Test-B
+  identities; the launcher refuses a second full release from the same inputs. A
+  measurement that has no complete record is rerun unchanged through the launcher's
+  measurement list, which requires that marker and refuses an empty or malformed list;
+  its partial output is kept and, where it holds scores, compared with the rerun. A
+  measurement with a complete record is never rerun; that last rule is procedural and
+  rests on the run register, as does the rule that a release record counts only if it
+  sits in a launcher output directory beside the launcher's own files: the launcher
+  identity reaches the run as an environment variable, which shows an honest operator
+  used the frozen launcher and cannot prove it. The marker is written before the
+  output directory is made, so a submission that fails before any measurement starts
+  still leaves it; the first release is then the measurement list naming all six. If a
+  secondary record cannot be produced, the analysis
+  runs without it only with `--allow-missing-secondary` and stamps the output
+  incomplete; the confirmatory test uses the strict cascade alone. The job's time limit
+  is 60 minutes, the most the `sharing` partition allows. Rows of the official test
+  file, Test-A and Test-B together, average 161.7 tokens after the 1,024-token cap
+  against about 125 for development rows (the text-free length audit of November 17),
+  so the expected runtime is about 43 minutes, not the 35 a row count suggests. The
+  measurement the analysis does not need, always-FP32 alone, runs last.
+- *Staging.* The cluster's development directories hold no held-out file. The Test-B
+  and Test-A identities, the population summary and the official test source are
+  staged in a separate release directory, and that access is logged in DATA_REGISTRY
+  before the release job is submitted.
+
+**Freeze record.** `docs/evidence/part2-freeze-20261204/freeze-02.json`, written from
+commit `649eb97` on December 4, SHA-256
+`7e2d1ae387be385d1bef382b2017a1016967f93cc8576bc95e44d080fbdb63b5`, pinned in
+`scripts/release_pin.json`. It is first used for the rehearsal on validation rows. If
+the rehearsal or a review requires a change to a frozen file before Test-B is read, a
+new freeze record is written, this one is kept, and the supersession is recorded here.
+
+*Superseded, never used:* `freeze.json` (SHA-256 `e7c4f35e…0900`, from commit
+`57c3c47`). Its launcher asked for 90 minutes, which the partition rejects; the launcher
+now asks for 60. Nothing else differs between the two records, and no job ran under
+the first.
+
+**Release authorization, December 4.** The rehearsal under `freeze-02.json` met its
+completion condition and an independent automated recomputation reproduced it (V-068).
+Yash was given the review findings, the limits of the rehearsal and the expected run
+time, and was told that the release code had changed after Shreyas's review (Amendment
+A1). He authorized the single Test-B release: "yes, run the Test-B release. i confirmed
+with my teammates". The teammates' confirmation is as Yash reported it; the record
+holds no separate statement from them. No frozen file changed between the freeze
+record and this authorization.
+
+**Unchanged.** D-001 through D-018, every Part 1 result and its evidence, and the
+frozen Part 1 threshold.
+
+### D-020 — Merge `yash/part2-gate-study` into `main`, December 5
+
+**Authority.** Yash, December 5, 2026, session S-20261203-01: "Merge the branch we
+created into main."
+
+**Decided.** The Part 2 branch is merged into `main` with a merge commit. The default
+branch of the public repository then holds the Part 2 code, evidence and records that
+the final report links to. The branch's commits stay in the history as they are.
+
+**State at the merge.** `main` had not moved since the branch was created (commit
+`9612119`, December 1), so there is no conflict. Against `main` the branch adds files
+under `scripts/`, `tests/` and `docs/`, and changes README, `.gitattributes` and
+records under `docs/`. It changes no file in `precision_benchmark/` and no existing
+script or test. The final check V-070 passed before the merge.
+
+**What the merge does not establish.** No teammate review of the Part 2 code or of
+RES-021 is recorded. That review stays open (STATUS) and is not implied by the merge.
+
+**Unchanged.** D-001 through D-019, every result and its evidence, and the freeze. For
+later work the rule stays: work on a branch, and no direct push to `main` without a
+decision.

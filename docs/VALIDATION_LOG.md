@@ -1,5 +1,655 @@
 # Correctness and validity evidence
 
+### V-070 - Final check before the merge: regeneration, claims in the deliverables, repository
+
+S-20261203-01, December 5. Branch `yash/part2-gate-study`, cloned fresh from GitHub at
+commit `a521ad1` and then rerun on the working tree that was committed with this entry.
+Python 3.11.9 with NumPy 2.4.6 on a Windows workstation; no GPU, model or dataset file
+was used. Scripts, outputs and the checked text of the deliverables:
+`docs/evidence/final-check-20261205/`.
+
+- **Unit tests.** `python -m unittest discover -s tests` in the fresh clone: 303 tests,
+  all pass, 1 skipped (the optional plotting test). Without NumPy 247 tests run and three
+  Part 2 test modules fail to import; README and USAGE now say that NumPy is needed.
+- **Test-B (RES-021).** The archive has the SHA-256 of the receipt and all 33 members
+  match the checksum list. The frozen analysis and both cost summaries, regenerated with
+  the receipt's commands, are identical to the committed files. The five recomputation
+  scripts reproduce their committed outputs, the independent bootstrap of all 144
+  interval numbers included. The frozen analysis verified the freeze, its pin and the
+  frozen script hashes on this checkout, so no frozen file has changed.
+- **Part 2 development (RES-010 to RES-020).** The commands of the evidence README were
+  rerun. The latency summaries of both runs, the mechanism summary, the operating-point
+  analysis, the CPU probe, the development headroom, the benefit signal, the batched
+  scores and the gate study reproduce their committed files exactly, and the regenerated
+  `gate.json` has the SHA-256 that the freeze names. The development cost summary
+  differs in layout only: the script was extended before the freeze and now prints two
+  more columns and own-process rows. All 160 cells of the committed table equal the
+  regenerated ones. The evidence README now says so.
+- **Part 1 (RES-007 to RES-009).** `stage_part1_evidence.py` restored the published
+  archives. `part1_analysis_pack.py` reproduced the six committed tables (quality,
+  paired counts, paired intervals, reliability bins, truncation groups, validation
+  resources). `verify_part1_development.py` exited 0, and the resource receipt recheck
+  passed its 81 checks.
+- **Deliverables against the evidence.** `claims_check.py` recomputed 113 claims made in
+  the nine slides, the report (text extracted from its exported PDF) and the speaker
+  script. It reads the primary evidence files, not prose: the Part 1 tables, the latency
+  grid, the 64-token detail, the outlier breakdown, the threshold sweep, the gate study
+  table, the frozen analysis and the archived cost record. It also recomputes the
+  geometry of every chart in the slides (bar widths, column heights, line points). All
+  113 agree. Two numbers that no summary file stores were recomputed from raw records:
+  the int8 multiply kernel time (8,224 microseconds over 5 profiled forwards, 1.6 ms
+  each, from `latency/run-01/r1-int8.json`) and the INT8 decisions that change between
+  two batch orders (111 with the outlier threshold at 6.0, 3 with the path off, from the
+  batched score archive).
+- **One correction.** On slide 7 the interval bar had been drawn from the rounded bounds
+  of plus and minus 0.024 and sat about one pixel from the exact bounds (-0.0244,
+  +0.0244). It was redrawn. No number on any slide or in the report changed.
+- **README.** Rewritten to describe the completed study. Its two result tables were
+  compared by script with the Part 1 CSV files and the report tables in REPORTING, and
+  its quickstart commands were run as written in the fresh clone; the Test-B replay
+  reproduces the committed analysis.
+- **Links and course items.** All 413 relative links in the 61 markdown files resolve.
+  The repository has what the course sheet lists: README.md with purpose, organization
+  and usage examples, `precision_benchmark/__init__.py`, modules and unit tests.
+- **Report and deck.** The report's PDF export has four pages. The deck has nine slides.
+
+**Limits.** Automated, and run by the session that produced the deliverables; it is not
+a human review. The checks rebuild tables from stored records. They do not run the
+detector again, so no time or score was re-measured. The release directory on the
+cluster was not inspected again.
+
+### V-069 - The Test-B release: completeness, identity and recomputation
+
+S-20261203-01, December 4. R-P2-E-20261204-04, job 12412893, node d3233, one NVIDIA A100
+80GB PCIe (UUID `GPU-96058d34…`), code export of commit `5f29e52`, freeze record
+`freeze-02.json`. Held-out data: Test-B, read under EXP-014. Result: RES-021. Evidence
+for every point: `docs/evidence/part2-freeze-20261204/release-01/`.
+
+- **One release, complete.** The launcher's `release` part was submitted once and
+  never again; no recovery was needed. `sequence.txt` shows the six measurements in the
+  frozen order, each with exit 0, in 49m07s of the 60-minute limit (V-068 projected
+  48). `frozen-part.txt` reads "release all measurements". The marker file holds one
+  line, naming this job and this output directory. Each `cost.json` has status
+  complete, `held_out_release` true, no rehearsal role, the freeze hash
+  `7e2d1ae3…63b5`, the launcher hash `5fec07d6…ed15` and the pin hash of the committed
+  `scripts/release_pin.json`. Each measurement's log line reports no failed escalation
+  check. The job recorded an empty `PYTHONPATH` and no other process on the card at
+  start. The two Slurm log files are empty.
+- **The rows scored are Test-B.** Every record's `input_evidence` carries the
+  population, membership and ordered-identity hashes of the committed summary
+  (`docs/evidence/p1a-partitions-20261117.json`), 11,758 validated rows, 8,515 benign
+  and 3,243 injection, 11,702 exact-text groups, and "Test-A rows returned: 0" after
+  checking 11,758 Test-A identities. Independently, the scored identities and text
+  hashes were compared with those in the committed Part 1 Test-A packet and the Part 2
+  development archive: no example identity and no exact text is shared with Test-A,
+  training or validation (`recomputation/membership-output.txt`). The six examples
+  files are byte-identical, and all six records carry one batch-plan hash.
+- **Transfer.** The archive made on the cluster (SHA-256 `252a24be…2537`, 33 files) is
+  the output directory as the job left it. Every file was checked after download
+  against the checksum list made before it. All files are text-free: identities,
+  labels, token counts, text hashes, scores and timings.
+- **Frozen analysis.** `scripts/analyze_test_b.py --role test_b` accepted all six
+  records (freeze, launcher and pin identity, file hashes, settings, software versions,
+  cuBLAS setting, position ids) and printed no warning. Its own recomputation of the
+  gate's and the band's selections equals the rows the cluster escalated (0 rows on a
+  routing boundary). `zero_difference_supplement` is null because two decisions
+  differ, so item 9's supplement wording does not apply.
+- **Recomputation with separately written code.** The rehearsal reviewer's scripts
+  (V-068), which import neither the analysis nor the summary code, were run on the
+  Test-B records with only the role name changed
+  (`recomputation/recompute_testb.py`, `boot_all_testb.py`, `md_check_testb.py`).
+  They reproduce, with a largest difference of 0: all 16 quality numbers of the four
+  executed cascade policies and their counts; the rebuilt baselines (confidence
+  routing at the gate's coverage, the oracle, 100 seeds of random routing); ROC-AUC;
+  the single-model metrics and confusion counts stored by the cluster; all 144
+  bootstrap numbers of the 12 reported comparisons; every time, ratio and range of the
+  cost summary; and every printed cell of the two Markdown tables that the check
+  covers. The gate score recomputed from the gate file, the INT8 margin, the token
+  count and the truncation flag selects exactly the 2,839 escalated rows; the nearest
+  row is 0.00056 from the gate threshold. The batch plan rebuilt from lengths and
+  identities has the recorded hash, and the rebuilt escalation plans have the recorded
+  39 and 42 batches.
+- **Scores agree across the six processes.** FP32 alone equals the strict cascade's
+  full FP32 pass on every row, bit for bit. INT8 alone equals both cascades' INT8
+  pass. FP32 with TF32 alone equals the TF32 cascade's full pass. In the strict
+  cascade an escalated row's score differs from its full-pass score by at most
+  2.6e-06 (130 of 2,839 rows are not bit-identical, because they sit in different
+  batches), and no decision changes.
+- **Regeneration.** The analysis and both cost summaries were regenerated from the
+  committed archive in a new directory and are byte-identical to the stored outputs.
+- **Written tables.** Every cell of RES-021's quality and cost tables was compared by
+  script with the stored analysis and cost outputs: no difference. The confusion
+  counts and precision added later the same evening come from
+  `recomputation/extra_metrics.py`, which imports no project code and reproduces the
+  stored accuracy, macro-F1, recall, FPR and predicted-positive counts of all seven
+  policies exactly.
+- **Timing conditions.** All six processes ran on one card in one job. Per-trial
+  ratios of the gated policy range from 0.613 to 0.618. Other users' jobs ran on the
+  node's other two cards throughout (`node-jobs-during-release.txt`).
+
+Limits of these checks. The recomputation scripts were written by an automated
+reviewer during the rehearsal and run here by the session that ran the release; no
+second person or fresh reviewer has examined the Test-B result. They share the input
+files with the analysis, so they cannot detect an error made on the cluster before the
+scores were written; the cross-process score agreement and the rehearsal's agreement
+with five earlier jobs (V-068) are the evidence for that part. The Markdown check
+covers the quality and cost tables, not the paired-difference table, whose numbers
+were compared in JSON form.
+
+### V-068 - Rehearsal of the frozen path on validation rows
+
+S-20261203-01, December 4. R-P2-D-20261204-03, job 12403866, node d3233, one NVIDIA A100
+80GB PCIe, code export of commit `5f29e52`, freeze record `freeze-02.json`. Development
+data only: 1,000 validation rows. No held-out file was in any directory given to the
+job, and no release marker exists on the cluster.
+
+- **The run.** `sequence.txt` shows the six measurements in the frozen order, each with
+  exit 0, in 12m09s. Each `cost.json` has status complete and carries the freeze hash
+  `7e2d1ae3…63b5`, the launcher hash `5fec07d6…ed15` (the launcher the freeze names),
+  the pin hash of the committed `scripts/release_pin.json`, `held_out_release` false
+  and the rehearsal role. The job recorded an empty `PYTHONPATH` and no other process
+  on the GPU at start.
+- **Transfer.** The archive made on the cluster (SHA-256 `480585f2…5c7f`, 35 files) was
+  downloaded and every file checked against the checksum list made before download.
+- **Frozen analysis.** `scripts/analyze_test_b.py --role eligible_validation` accepted
+  all six records: freeze, launcher and pin identity, file hashes, settings, software
+  versions, cuBLAS setting and position ids. It reports 127 rows escalated by the
+  learned gate and 132 by the confidence band, and 0 executed decisions differing from
+  always-FP32 for both, as in RES-020. Always-INT8 differs on 12 rows (FP32 right on
+  10, INT8 right on 2). Its local recomputation of both selections equals the rows the
+  cluster escalated. No escalated row decides differently from the same trial's full
+  high pass, in either cascade record, in any trial.
+- **Cost summary.** `scripts/summarize_cascade_cost.py` on the same records, beside the
+  development measurement of the same rows (RES-020, validation table):
+
+  | Policy | Forward time, rehearsal (s) | Development (s) | Relative to always-strict FP32, rehearsal | Development |
+  |---|---:|---:|---:|---:|
+  | Always-strict FP32 (in the cascade process) | 10.14 | 10.30 | 1.00 | 1.00 |
+  | Always-INT8, outlier path off (in the cascade process) | 2.96 | 3.01 | 0.29 | 0.29 |
+  | Gated, learned gate | 5.35 | 5.40 | 0.53 | 0.52 |
+  | Gated, confidence band | 5.24 | 5.32 | 0.52 | 0.52 |
+  | Always-FP16 (own process) | 2.52 | 2.53 | 0.25 | 0.25 |
+  | Always-FP32 with TF32 (own process) | 3.40 | 3.41 | 0.33 | 0.33 |
+
+  Peak allocated memory is identical to development for every policy. On 1,000 rows
+  the gated policy takes about half of strict FP32's time, against 0.39 on the 18,909
+  training rows: the few escalated rows of a small set fill their batches poorly
+  (33,801 padded tokens for 13,016 real ones in the gate's escalation pass).
+
+  Two cautions on this table. The committed development table predates the frozen
+  summary and prints the median of per-trial ratios; the rehearsal prints the frozen
+  statistic, the ratio of medians. Like for like (ratio of medians on both sides) the
+  gated policy is 0.527 in the rehearsal and 0.524 in development, the band 0.516 and
+  0.517, INT8 0.292 and 0.292. And the 0.527 holds a one-off: in trial 0 the gate's
+  selection took 0.278 s against about 0.0005 s in the other trials, because the gate
+  code is first imported inside the timed region. Without it the rehearsal gives
+  0.524, as development does. The frozen code is left as it is. On Test-B the same
+  one-off will sit in trial 0 of a gated time of tens of seconds; the selection time
+  by trial will be shown beside the cost table.
+- **Zero-difference supplement on a small set.** With 1,000 groups and none differing,
+  the supplement reports that up to 4 decisions could differ at one-sided 97.5%
+  confidence, worth 0.41 macro-F1 points in the worst case, outside the 0.10-point
+  margin. This is the intended reading for a set of this size. It says nothing about
+  Test-B, which has 11,702 groups. The supplement multiplies a share of groups by the
+  number of rows, which is exact here (every group is one row). Test-B has 36 groups
+  of more than one row, the largest of 8, so there the count of decisions is an
+  approximation and will be stated as one.
+- **Independent recomputation** (one automated reviewer, a Claude Code subagent, not
+  human review; told to try to show the results wrong, with its own code and without
+  the frozen analysis). It met every part of the completion condition from the raw
+  files. Its own gate implementation selects exactly the 127 escalated rows (closest
+  row 0.0021 from the threshold) and the band's 132. Every metric, count, cost ratio
+  and all 144 bootstrap numbers of the frozen analysis reproduce. Running the frozen
+  scripts itself gave byte-identical outputs. The per-row INT8 and strict FP32 scores
+  are bit-identical to five earlier jobs, from four source commits and two physical
+  A100 cards. It found the two cautions above and these limits:
+  - Of the 32 escalation checks in the two cascade records, 16 are the two
+    validation-only check policies, which pass trivially. The 16 that count are the
+    gate and the band, in four trials of two records. All pass.
+  - The rehearsal ran four policies per trial; the release runs two, without the
+    validation-only checks. That branch and the Test-B loader ran only with synthetic
+    fixtures and fake models (`tests/test_frozen_release.py`, `tests/test_heldout.py`,
+    51 tests pass), not on a GPU with the frozen code.
+  - The count of 0 differing decisions on validation rests on one row that sits
+    9.5e-08 above the FP32 threshold (already in V-066). It is bit-reproducible, and it
+    is specific to validation, where the threshold was chosen.
+  - The development cascade reference ran on another card of the same node while a
+    second job ran there; the rehearsal's absolute times are about 1.5% lower.
+- **Release readiness.** A second automated reviewer, asked for what the rehearsal
+  could not show, was cut off by a usage limit and returned nothing. The session did
+  that review itself, so it is not independent:
+  - Run time. A per-batch cost model (constant, rows × length, rows × length squared)
+    fitted on the 149 development training batches of each precision reproduces the
+    validation passes within 4%. Applied to a stand-in for Test-B built from the
+    committed aggregate length histogram of the whole official test split (every
+    second row in length order: 11,758 rows, 161.7 tokens on average, 120 batches),
+    with the rehearsal's untimed overhead per process (289 s for the first, cold
+    process, 31 to 53 s for the others) and a 30 s allowance per process for the
+    larger input: about 48 minutes. With every row 10% longer and escalation passes
+    twice as costly: about 54 minutes. The limit is 60, the partition's maximum. This
+    replaces the 43 minutes of V-067. The strict cascade, which carries the
+    confirmatory result, finishes after about 19 to 22 minutes. A job that reaches
+    the limit leaves the later measurements for the launcher's recovery list.
+  - Memory. Batches are capped at 16,384 padded tokens and 1,024 rows, so the peak
+    does not grow with the number of rows: 5.9 GiB allocated on 18,909 training rows.
+  - Loader. `heldout.load_test_b` verifies each file against the hash in the
+    partition summary, whose own hash is pinned in the package. The committed copy
+    `docs/evidence/p1a-partitions-20261117.json` has that hash, so the staged files
+    can be checked against it before submission. Its row checks mirror the Part 1
+    loader, which read the Test-A identities and the same official source file.
+
+Evidence: `docs/evidence/part2-freeze-20261204/rehearsal-01/` (archive, receipt,
+`analysis/`, `cost/`, `cost-tf32/`) and `runtime-projection/` (script and output,
+regenerated from the committed archives). The reviewer's own scripts were scratch files
+and are not kept; the numbers they produced are above.
+
+### V-067 - Automated reviews of the Test-B release path and the frozen analysis
+
+S-20261203-01, December 4. No GPU and no held-out file: the reviewers were told not to
+open any official test file, and worked from the code, synthetic fixtures and text-free
+development records. Reviewed commits `2a05dbe`, `f681075` and `9e4c4d8`; fixes in
+`f681075`, `9e4c4d8` and `57c3c47`. All of this happened before the freeze record was
+written (D-019, Amendment A1).
+
+- **First review, release path.** One blocking defect: an empty `--rehearsal-role`
+  value would have run the real Test-B release. Fixed with an explicit
+  `--release-test-b` flag that excludes the rehearsal flag. Other findings, all fixed:
+  the freeze attested itself, the benchmark package and the launcher were not frozen,
+  the TF32 cascade was not a frozen choice, the analysis was not bound to the freeze
+  and replayed decisions instead of using the executed ones.
+- **Second review, analysis and record format.** No blocking or major finding. The
+  reviewer drove the real `run()` with fake models for all six measurements and
+  compared every key the analysis reads with what the run writes. It reproduced the
+  Part 1 bootstrap exactly (largest absolute difference 0 on 3,000 rows in 1,669
+  groups). On real development records its local recomputation selects exactly the
+  rows the cluster escalated: 127 and 2,338 for the gate, 132 and 2,449 for the band.
+  Four minor findings, fixed: escalation-pass disagreements are now recounted and
+  shown; a zero-difference result is reported with what the sample size supports; the
+  cost table says which ratios compare two processes; a secondary record that cannot
+  be produced no longer blocks the confirmatory result.
+- **Third review, access, freeze integrity and operation.** Four major findings, all
+  fixed before the freeze. (1) The escalation check would have stopped a Test-B run
+  after scoring and before the per-row scores were saved, and an unchanged rerun would
+  have stopped the same way. Scores are now saved before any check, and a frozen run
+  records a failed check and continues. (2) An empty recovery list would have run the
+  whole release again. A malformed list is refused, and a full release leaves a marker
+  that refuses a second one. (3) The time limit left two to three minutes of slack,
+  because official-test rows average 161.7 tokens against about 125 in development. It
+  is now the partition's maximum of 60 minutes against about 43 expected. (4) The
+  tests of the release flag passed with the guard deleted, because another check
+  refused first. Eight minor findings, fixed: TF32 environment overrides, software
+  versions and launcher identity are checked before data is opened; bytecode is read
+  only from a new directory; the pin is data, not an importable module; the launcher
+  checks that it runs under Slurm.
+- **Tests after the fixes.** Every refusal is tested with all other checks passing and
+  its message asserted. A whole frozen run is driven with fake models, as a release
+  and as a rehearsal. The launcher runs under a stub interpreter. A mutation check
+  deleted 37 guards one at a time from the release script and the loader; the tests
+  fail for every one. 303 unit tests pass.
+- **Own checks.** The frozen analysis run on real validation records from RES-020
+  reproduces the recorded counts (127 rows escalated, 0 decisions differing from FP32,
+  no boundary difference between cluster and local arithmetic). The rewritten cost
+  summary reproduces the committed development table.
+
+- **Fourth review, of those fixes** (commits `9e4c4d8` to `5f29e52`, after the freeze
+  record was written). All twelve fixes confirmed, with its own mutation run of 27
+  deleted guards. Seven minor findings, none unsafe for Test-B and none fixed in code,
+  because each fix would change a frozen file: the marker is written before steps that
+  can still fail harmlessly; the launcher identity is an environment variable; three
+  deterministic refusals come after tokenization; a foreign package named `scripts` on
+  `PYTHONPATH` would replace the frozen modules; a failed marker write reads as "already
+  started"; the cost table does not show a recorded failed check; two sentences of
+  Amendment A1 were inexact (corrected). Each is handled by the submission checklist in
+  the release's register entry.
+
+Limits: automated reviewers, not human review; each round found defects the previous
+one missed, so absence of findings is not proof. The Test-B loader can be exercised only
+on synthetic fixtures before the release. Real GPU execution of the new code is first
+tested by the rehearsal (R-P2-D-20261204-03).
+
+### V-066 - Integrated cost measurement: replay, row-level checks and stability
+
+S-20261203-01, December 4. R-P2-A-20261204-02, node d3233, one A100.
+
+- **First measurement checked by replay.** Parts a and b (jobs 12389919 and 12389920)
+  ran before the row-level check existed. Every recorded count of trial 0 was recomputed
+  from the saved scores (routed rows, decisions differing from FP32, for each band and
+  role). All match, except one decision on the validation rows of the 4,096-token run.
+- **That exception is a row on the threshold, not a mapping error.** The frozen Part 1
+  threshold (0.011848179623484612) is exactly the batch-one FP32 score of one validation
+  row. In batches its margin is 0.000008 or 0.0000009 logits above the threshold,
+  depending on the batch plan, so an escalation batch can put it on the other side. No
+  training row changes its FP32 decision between batch plans.
+- **Second measurement checked row by row.** Parts c and d (jobs 12390782 and 12391013,
+  source commit `85bee75`) compare every escalated row with the same trial's full FP32
+  pass. With strict FP32: no decision differs and the largest margin difference is
+  0.000045 logits, in all four trials, both roles and all four routing rules. With TF32
+  enabled, margins differ by up to 0.021 logits and 0 to 2 escalated decisions differ,
+  which is TF32's own batch dependence.
+- **Zero and full escalation.** On the validation rows, escalating nothing reproduces
+  always-INT8 and escalating everything reproduces always-FP32, in every trial.
+- **The low model is what the record says.** The outlier threshold was set on 196
+  quantized layers, and always-INT8 reproduces the archived pass: 232 training and 12
+  validation decisions differing from FP32 (RES-018).
+- **The cost script scores rows exactly as the gate study does.** A unit test compares
+  the two implementations of the gate score, with and without representation features.
+- **Stable and consistent across jobs.** FP32 alone took 161.0 and 161.5 s in its own
+  process, 161.5 to 161.6 s in part a and 163.2 to 163.3 s in part c; outlier-off INT8
+  47.0 to 47.7 s in every setting. Each ratio varies by under 0.5% across trials.
+- **Unpadded reference for the low model.** An exact-length pass of outlier-off INT8 was
+  compared with the padded pass (RES-020).
+- **Software.** 252 unit tests pass.
+
+Limits: development data; forward time only; one node and GPU; FP16 and TF32-enabled
+FP32 alone come from a different job of the same night than the learned-gate cascade;
+automated review only.
+
+### V-065 - Independent recomputation and audit of the batched pipeline (RES-015 to RES-019)
+
+S-20261203-01, December 4. Two independent automated reviewers (Claude Code subagents,
+not human review).
+
+- **Recomputation.** One reviewer rebuilt RES-018 and RES-019 from the raw batched and
+  batch-one score files with its own NumPy code, without reading the analysis scripts.
+  Every table cell reproduced: the padding gate, the single-policy table, the paired
+  counts and p-values, the band-cascade table with its across-composition ranges, the
+  outlier-threshold table, and the confidence-band column and route rates of the gate
+  study. Its own logistic gates were also no better than the band. One figure depended
+  on an unstated convention: 208 rows change their INT8 decision across five
+  compositions under one operating threshold, 217 under per-composition thresholds.
+- **Audit.** A second reviewer read the scoring, gating, analysis and cost code and the
+  records. It found no bug that changes a reported number. It did find that the cost
+  script's two consistency checks could pass even if escalated results were attached to
+  the wrong rows, which it demonstrated by mutation on archived scores.
+
+**What changed as a result.**
+
+- `scripts/measure_cascade_cost.py` now checks every routed row of every policy against
+  the same trial's full FP32 pass (decision and margin) and stops on a disagreement;
+  requires the outlier threshold to be set on exactly 196 layers and the GPU to be an
+  A100; reports a cascade's peak memory over both of its stages; warms up on the shapes
+  of the real batch plan; and runs an even number of trials in balanced order. The
+  assembly step is a pure function with unit tests for empty, partial, full and
+  wrongly mapped routing.
+- RES-015 no longer says the cuBLAS setting costs every request 11 ms: FP32 from 256
+  tokens is unaffected, so the setting is not neutral between treatments.
+- RES-016 and RES-017 have corrected ranges and scoped statements.
+- RES-018 states both conventions for the composition count, compares like with like
+  (3 against 111 changed decisions over the same two compositions), says that outlier-off
+  INT8 scores depend on the padded length, gives the cross-fitted leftover for the band,
+  and notes that batched INT8 is not the Part 1 batch-one scorer (111 of 18,909 decisions
+  differ).
+- RES-019 is retitled as iteration 1 with a bootstrap interval, and no longer says the
+  learned-gate question is closed.
+- D-017's first qualification now reflects that the outlier-off model is lower than the
+  threshold-6.0 model at the matched point in all five comparisons.
+
+The additional figures were recomputed by the session before being recorded. The first
+cost measurement (parts a and b) ran before these fixes and is checked by replay from
+its saved scores before any of it is used.
+
+### V-064 - Gate study: evaluation logic and consistency with the band cascade
+
+S-20261203-01, December 4. `scripts/study_gate.py` on the batched scores of
+R-P2-A-20261203-05. The evaluation function has a known-answer unit test (residual
+differences, helpful and harmful counts, accuracy, and the route rate needed for a given
+residual). The study loads passes through the same guarded loader as the batched
+analysis. Its starting counts equal RES-018's for the same pass (232 differing decisions,
+152 against 80, matched threshold 0.021348), and its confidence-band column agrees with
+RES-018's band table at matching route rates (14 differing decisions at 6%, 1 at 13%).
+Folds are assigned by a hash of the example id, scaling is fitted inside each fold, and
+no setting was tuned. 248 unit tests pass. Limits: one feature set and model family;
+development data only.
+
+### V-063 - Batched scoring: padding gate, completeness and consistency with batch one
+
+S-20261203-01, continued on December 4. R-P2-A-20261203-05, jobs 12388061 (smoke) and
+12388267 (full), node d3233, source commit `5d33f0e`.
+
+- **Padding gate passed.** FP32 scored in length-sorted, left-padded batches reproduces
+  its archived batch-one scores on every development row: largest margin difference
+  0.000084 logits, no decision change among 18,909 training and 1,000 validation rows.
+  Exact-length batching gives the same result, and a second batch composition changes no
+  FP32 decision. FP16 moves by at most 0.055 logits, with 3 and 2 decisions changed,
+  which is its known batch-size rounding effect near the threshold (RES-011).
+- **Position handling.** The model's forward accepts explicit position ids, so padded
+  rows keep the positions they have unpadded. No pass produced a non-finite logit.
+- **Complete.** All 40 passes ended complete: 6 for FP32, 6 for FP16 and 28 for INT8.
+  The analysis refuses a pass whose manifest, role, precision, hashes, row order or run
+  id do not match its folder.
+- **Consistent with the batch-one study.** Batched FP32 accuracy, macro-F1 and ROC-AUC
+  equal the batch-one values of RES-013, and the INT8 gap to FP32 is the same size
+  (0.19 to 0.26 points in batches, 0.21 to 0.26 at batch one).
+- **Consistent with the synthetic grid.** INT8 with the Part 1 setting takes 0.44 of
+  FP32's time on real padded batches, against 0.41 to 0.54 in the equal-length grid from
+  4,096 tokens per batch (RES-011). FP16 takes 0.25 in both.
+- **Archive.** `batched-scores-full-01.tgz`, 15,100,613 bytes, SHA-256
+  `7735d73addd9edf8eb6885c693cc3cf3231b202230124d375797b988347dafed`, identical on the
+  cluster and locally; text-free.
+- **Software.** 244 unit tests pass, including 8 for batch planning and padding and 5
+  for the batched analysis helpers.
+
+Limits: development data only; single-pass timings; the cascade's escalation time is an
+estimate; the band cascade's figures are in-sample for the band on the training rows;
+automated review only.
+
+### V-062 - Layer scaling sweep: completeness and agreement with the model-level measurement
+
+S-20261203-01. R-P2-A-20261203-07, jobs 12387477 (smoke) and 12387478 (full), node d3233,
+source commit `04a186a`. Both full processes ended complete with all 20 cells measured and
+no out-of-memory cell. The synthetic inputs produced exactly 1% outlier columns at every
+dimension (10, 20, 41, 82, 123). The summary function has four known-answer unit tests.
+Consistency check against the real model: at dimension 1,024 and 64 tokens the sweep
+gives 394 µs for the INT8 layer and 65 µs for FP16, against 391 µs and 64 µs measured on
+layer 13 `up_proj` of the checkpoint (RES-010). Limits: synthetic tensors; one process
+per setting; one layer shape.
+
+### V-061 - TF32 sensitivity run: same grid, same job, comparable device
+
+S-20261203-01. R-P2-A-20261203-06, job 12387681, node d3233, source commit `04a186a`. Both
+processes ended complete with no recorded error. The recorded flags show TF32 matrix
+multiplication enabled in the sensitivity process and disabled in the strict FP32 process
+of the same job. The job ran on a different physical A100 of the same node (UUID
+`4ecb7684...`); its strict FP32 grid agrees with run 02 in all 39 cells (ratios 0.988 to
+1.015), so the device change does not explain the TF32 effect. The INT8 and FP16 columns
+of RES-016 come from run 02. Limits: one job; logit agreement checked on eight benign
+windows only.
+
+### V-060 - INT8 mechanism follow-up and clean rerun: completeness, stability and score invariance
+
+S-20261203-01. R-P2-A-20261203-04: jobs 12376418 (smoke) and 12379531 (full), node d3233,
+source commit `b9eabf9`. Clean rerun of R-P2-A-20261203-01: job 12374805, source commit
+`8161dd7`.
+
+- **Complete records.** All ten follow-up processes and all nine rerun processes ended
+  with status complete and no recorded phase error. Every follow-up record carries the
+  same script hashes, host and GPU (UUID `96058d34...`, the device of runs 01 and 02).
+  No other process held the GPU at job start, and the node's load average was about 3 on
+  96 logical CPUs.
+- **Checked from the raw records, not only the summary.** The decomposition, the
+  composition differences, the per-call costs and the outlier counts in RES-010, RES-011
+  and RES-015 were read back from the per-process JSON files.
+- **Stability.** Repeat processes at the end of the follow-up job gave 105.0 ms against
+  104.5 ms (INT8) and 30.7 against 30.6 ms (FP16) at 64 tokens.
+- **Rerun agrees with run 01.** With the profiler as the last phase, every one of the 39
+  grid cells of each of the six variants is within 3% of run 01 (ratios 0.971 to 1.011).
+  Validation replicates are now clean in both rounds: 28.6 and 28.8 ms (FP32), 30.2 and
+  30.9 ms (FP16), 108.1 and 108.6 ms (INT8). The built-in before/after measurement again
+  shows the slowdown that follows the profiler (INT8 104.6 to 121.7 ms), now after every
+  timing phase.
+- **The composition test is known-answer tested.** Four unit tests cover independence,
+  dependence on the set of companions, dependence on order, and input guards.
+- **The cuBLAS setting does not change scores.** For FP32, FP16 and INT8 the recorded
+  margin ranges are identical with and without `CUBLAS_WORKSPACE_CONFIG`, on the passage
+  and on the validation rows.
+- **Control variants behave as designed.** With the outlier threshold at 0, or at a value
+  no activation reaches, no layer reports an outlier column, the two variants return
+  identical margins, and every composition difference is exactly 0.
+
+Limits: one node and GPU; each configuration in one process apart from the two repeats;
+the validation composition test uses rows cut to their last 64 tokens, none of them near
+the threshold, so it measures score movement and not decision changes.
+
+### V-059 - Independent recomputation and adversarial review of RES-010 to RES-014
+
+S-20261203-01. Three independent automated reviewers (Claude Code subagents, not human
+review) worked from the committed evidence without the summary scripts' output:
+
+- **Recomputation.** One reviewer rebuilt every number in RES-010 and RES-011 with its
+  own code from the nine raw records of run 01, the utilization samples and the Part 1
+  profile. Thirty checks passed and no number disagreed after rounding. It confirmed that
+  all nine records carry the script hash of commit `7b89092`, that every cell statistic
+  recomputes from its samples, and that each 64-token figure precedes the profiler.
+- **Attempt to refute the mechanism.** A second reviewer tried to break six claims
+  (fixed per-layer overhead, outlier path as the main cost, not sample size or length or
+  warm-up or order, batch one overhead-bound, INT8 never reaching FP16, batch dependence
+  of INT8 scores). None was refuted; each held with a caveat.
+- **Analysis audit.** A third reviewer re-derived RES-012 and RES-014 from the evidence
+  with independent code, re-ran the committed functions (0 differing values), and looked
+  for leakage paths. It found no held-out leakage and no number mismatch.
+
+**What changed as a result.** No value was wrong. The corrections are wording and
+robustness:
+
+- RES-010 now states the hooked and unhooked gaps on separate bases, reports kernel
+  launches, memory copies and synchronizations separately, says that readback waits are a
+  small part of the cost, and gives the share of the gap that is GPU time.
+- RES-011 no longer says every treatment is overhead-bound at batch one: FP32 is
+  compute-bound above about 256 tokens (15 of the 128 profile requests). Ranges now
+  include the transitional cells, and the batch-dependence note says that batch size and
+  composition were confounded in the first test.
+- RES-012 reports all 29 grid points (8 had been dropped silently because of INT8 score
+  ties), adds FP16, and no longer stores Test-A label-optimal threshold values.
+- RES-014 reports the ROC-AUC difference with an interval, and compares INT8 at its own
+  threshold with FP32 at the frozen threshold (a tie) instead of with an FP32 threshold
+  re-selected on 244 rows.
+- `analyze_development_headroom.py` now refuses a run folder whose manifest or rows carry
+  another role or precision, enforces pairing, labels validation figures as in-sample for
+  the thresholds, and reports a measured cascade cost beside the uniform-cost bound.
+- The orientation test is now asymmetric (it distinguishes missed injections from false
+  alarms). 223 unit tests pass.
+
+**Follow-up measurements registered** (`scripts/diagnose_int8_mechanism.py`): a
+detection-only threshold variant to separate outlier detection from outlier handling, a
+direct timing of the outlier multiply with an empty-step baseline, a fixed-batch-size
+composition test on the passage and on validation requests, outlier counts on the
+validation profile requests, load averages, and a run without the cuBLAS workspace
+setting.
+
+**Not verified by the review.** External-source statements (checked separately against
+the sources, SOURCES December 3 entries), CPU-side contention on the shared node, and the
+cause of the persistent slowdown after the profiler.
+
+### V-058 - CPU INT8 probe: conversion and measurement checks
+
+S-20261203-01. Exploratory probe R-P2-A-20261203-03 (jobs 12374052 smoke, 12374161 full,
+node d3204, 8 CPUs, no GPU). The run record shows 196 projection modules converted to
+`torch.ao.nn.quantized.dynamic.modules.linear.Linear` in both INT8 variants, the `score`
+head left as `torch.nn.Linear`, the `x86` quantized engine, and a CPU with AVX512-VNNI.
+The guarded loader supplied eligible training rows only; the 512 rows were chosen by a
+fixed hash, not by any model output. Thresholds for the quality look were selected on
+one hash half (244 rows) and applied to the other (268 rows). Limits: one node, one
+thread count, single-pass per-row timings, small halves. This probe is not a treatment
+validation.
+
+Amended after V-059. The summary now reports FP32 at the frozen Part 1 threshold as the
+comparison for INT8 at its own threshold, labels the tables that use an FP32 threshold
+re-selected on 244 rows as threshold-noise limited, adds a class-stratified paired row
+bootstrap (2,000 draws, seed 20261203) for the ROC-AUC difference, and names the
+all-row statistics as such. All 256 values of the earlier summary are unchanged at their
+new key paths, `probe.json` is byte-identical, and the reviewer's independent figures
+agree (17 differing decisions, 9 recoverable, 8 harmful, accuracy 0.8806 against 0.8843).
+
+### V-057 - Development score collection: validity, reproduction and recomputation
+
+S-20261203-01. R-P2-A-20261203-02, jobs 12374405 (FP32, FP16) and 12374728 (INT8), node
+d3233, source commit `9edc16e`.
+
+- **Guarded input.** All rows came through the development loader: 1,000 eligible
+  validation rows (497 benign, 503 injection) and 18,909 eligible training rows (9,457
+  and 9,452). No held-out membership file was staged.
+- **The pipeline reproduces Part 1 exactly.** The new FP32 validation scores equal the
+  published Part 1 FP32 validation scores on 1,000 of 1,000 rows (largest difference 0),
+  and the Part 1 selection rule applied to them returns the frozen threshold.
+- **Pairing is enforced.** The analysis stops unless each run folder's manifest and rows
+  carry the folder's role and precision, and unless the three treatments share examples,
+  order, token schedule, package sources and execution characteristics. All held. The
+  INT8 run came from a second job on the same node.
+- **Accounting identities are enforced** in every pair analysis: the four correctness
+  combinations cover every row, helpful minus harmful equals the net accuracy-count
+  change, and oracle accuracy equals always-low plus recoverable errors.
+- **Independent recomputation.** A separate NumPy script that uses no project code
+  reproduced every RES-013 figure from the raw prediction files: treatment quality,
+  changed decisions (183, 111, 72, 2,521), the matched threshold and its counts (152,
+  101, 51), McNemar p-values, the distance bands, the routing counts and the cost ratios.
+- **Archive.** `development-scores.tgz`, 5,922,796 bytes, SHA-256
+  `9f87d10bf0e752c702d50c74320fca53475f9420fb5e70cbbcc979e37ca122c1`, identical on the
+  cluster and locally; text-free.
+- **Failure recorded.** A first download fired early after a dropped connection made the
+  job-status query return nothing. It produced a partial archive without the INT8
+  training scores. That archive was deleted on both sides before any analysis. The
+  waiter now needs two successful scheduler queries and packages only when all six run
+  manifests are complete.
+- **Software.** 227 unit tests pass, including 20 for the analysis helpers.
+
+Limits: development data only; automated review only; the signal check uses one simple
+model family and is not the P2-C gate study.
+
+### V-056 - Operating-point analysis reproduces the published Part 1 intervals
+
+S-20261203-01. `scripts/analyze_operating_point.py` reads the published Test-A archive,
+checks its length and SHA-256 against `test-a-receipt.json` and each prediction file
+against the receipt, and reuses the Part 1 bootstrap design and random sequence. Its
+frozen-threshold contrasts for INT8 minus FP32 equal the published
+`paired_intervals.csv` values to within 1e-9 for all four metrics (macro-F1, accuracy,
+injection recall, FPR). The confusion counts and ROC-AUC values equal RES-009.
+
+A second, independent implementation (NumPy, different random generator, written before
+the script) gave the same point estimates and intervals within 0.01 points: matched
+operating-point macro-F1 difference -0.373 [-0.671, -0.099] against the script's
+-0.373 [-0.662, -0.095]; ROC-AUC difference -0.411 [-0.472, -0.350] against
+-0.411 [-0.470, -0.350].
+
+Four known-answer unit tests cover this script's helper functions. Limits: descriptive
+analysis of seen data; the matched threshold's own selection is not resampled.
+
+Amended after V-059. The equal-count comparison now covers all 29 grid points: 21 at the
+exact count and 8 at the nearest count both treatments can produce exactly, because INT8
+has 7,324 distinct scores in 11,758 rows. INT8 is higher at none (FP32 at 28, equal at
+one), which matches the reviewer's independent expected-value tie handling. Every
+previously published value is unchanged except the grid size and the grid mean
+(-0.29374 to -0.29441 points). The published-interval reproduction is still exact for all
+four metrics. The matched FP32 threshold at 3,529 predicted positives remains in the
+evidence as a description of seen data; no script reads it.
+
+### V-055 - Latency diagnostic: comparability, replication and a measurement artifact
+
+S-20261203-01. Diagnostic R-P2-A-20261203-01, job 12373822 (smoke 12368488), node d3233.
+
+- **Same workload and environment as RES-008.** The timing-only validation replicate
+  has token schedule SHA-256 `20b3f272e0c9cb51ea4a4f440bd252255eff2e478e41985a239e163e2fc4bdd9`,
+  identical to the Part 1 profile. GPU name, GPU memory, CUDA and cuDNN versions and all
+  package versions equal the Part 1 profile's environment record. The physical GPU differs
+  (UUID `96058d34...`, the device used for Part 1 validation). No other process held the
+  GPU at job start. All treatments are built by the unchanged Part 1 runner.
+- **Replication.** Round-two fresh processes gave forward medians of 28.86 / 30.52 /
+  110.23 ms (FP32 / FP16 / INT8) against RES-008's 29.21 / 31.10 / 107.75 ms: within 2.3%.
+- **Stability.** Batch-one medians on the fixed passage changed by at most 2.2% between
+  round one and round two.
+- **Batched path.** For every variant the equal-length batched path used in the grid
+  returns logits identical to the official batch-one call (maximum absolute difference 0).
+- **Artifact found and handled.** Forward medians at 64 tokens were 15 to 17% higher
+  after the operator profiler had run in the same process (FP16 30.7 to 35.3 ms, INT8
+  104.3 to 122.3 ms). Reported timings use only phases before the profiler or processes
+  that never started it. Round one's validation replicate and 512-token detail came
+  after the profiler and are excluded. The script now profiles last. The clean rerun
+  (job 12374805) confirmed every cell of run 01 within 3% (V-060).
+- **Software.** 209 unit tests pass locally, including five for the development score
+  collector and six for the analysis helpers.
+
+Limits: hooks add synchronization overhead; profiler output is used for counts only;
+one GPU model and node; automated review only.
+
 ### V-054 - Maintenance and portable evidence replay
 
 S-20261201-03. The maintained V-053 verifier reproduced all 81 original checks and

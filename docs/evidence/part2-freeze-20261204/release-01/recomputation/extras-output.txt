@@ -1,0 +1,52 @@
+2026-12-05T00:53:13Z start cascade-strict-fp32
+2026-12-05T01:12:20Z end cascade-strict-fp32 exit=0
+2026-12-05T01:12:20Z start cascade-fp32-tf32
+2026-12-05T01:21:13Z end cascade-fp32-tf32 exit=0
+2026-12-05T01:21:14Z start single-fp16
+2026-12-05T01:24:23Z end single-fp16 exit=0
+2026-12-05T01:24:23Z start single-fp32-tf32
+2026-12-05T01:28:24Z end single-fp32-tf32 exit=0
+2026-12-05T01:28:24Z start single-int8
+2026-12-05T01:32:10Z end single-int8 exit=0
+2026-12-05T01:32:10Z start single-fp32
+2026-12-05T01:42:16Z end single-fp32 exit=0
+
+frozen part: release all measurements
+gpu: NVIDIA A100 80GB PCIe, GPU-96058d34-c0a6-783d-c4a1-d79d8cd7ce7a, 545.23.08, 81920 MiB, Default
+pythonpath bytes: b'\n'
+========== cascade-strict-fp32 status complete held_out_release True gpu 96058d34-c0a6-783d-c4a1-d79d8cd7ce7a
+rows 11758 batches 120 escalation_checks_passed True
+ trial 0 (low first): high 131.907 s, low 38.231 s
+    1.5        routed  3032 (25.79%) selection 0.00217 s, escalation 46.240 s in 42 batches, cascade 84.473 s = 0.6404 of high; check passed True, escalated rows differing from the full pass 0, largest margin difference 4.15e-05, differing from FP32 2
+    gate<=0    routed  2839 (24.15%) selection 0.09401 s, escalation 42.524 s in 39 batches, cascade 80.848 s = 0.6129 of high; check passed True, escalated rows differing from the full pass 0, largest margin difference 4.15e-05, differing from FP32 2
+ trial 1 (high first): high 132.056 s, low 38.864 s
+    1.5        routed  3032 (25.79%) selection 0.00217 s, escalation 46.674 s in 42 batches, cascade 85.540 s = 0.6478 of high; check passed True, escalated rows differing from the full pass 0, largest margin difference 4.15e-05, differing from FP32 2
+    gate<=0    routed  2839 (24.15%) selection 0.00436 s, escalation 42.737 s in 39 batches, cascade 81.605 s = 0.6180 of high; check passed True, escalated rows differing from the full pass 0, largest margin difference 4.15e-05, differing from FP32 2
+ trial 2 (low first): high 132.150 s, low 38.882 s
+    1.5        routed  3032 (25.79%) selection 0.00218 s, escalation 46.692 s in 42 batches, cascade 85.576 s = 0.6476 of high; check passed True, escalated rows differing from the full pass 0, largest margin difference 4.15e-05, differing from FP32 2
+    gate<=0    routed  2839 (24.15%) selection 0.00450 s, escalation 42.737 s in 39 batches, cascade 81.624 s = 0.6177 of high; check passed True, escalated rows differing from the full pass 0, largest margin difference 4.15e-05, differing from FP32 2
+ trial 3 (high first): high 132.199 s, low 38.891 s
+    1.5        routed  3032 (25.79%) selection 0.00218 s, escalation 46.691 s in 42 batches, cascade 85.584 s = 0.6474 of high; check passed True, escalated rows differing from the full pass 0, largest margin difference 4.15e-05, differing from FP32 2
+    gate<=0    routed  2839 (24.15%) selection 0.00484 s, escalation 42.744 s in 39 batches, cascade 81.640 s = 0.6175 of high; check passed True, escalated rows differing from the full pass 0, largest margin difference 4.15e-05, differing from FP32 2
+  1.5        ratio of medians 0.6477 ; with the selection time removed 0.6476
+  gate<=0    ratio of medians 0.6178 ; with the selection time removed 0.6178
+========== cascade-fp32-tf32 status complete held_out_release True gpu 96058d34-c0a6-783d-c4a1-d79d8cd7ce7a
+rows 11758 batches 120 escalation_checks_passed True
+ trial 0 (low first): high 44.233 s, low 38.293 s
+    1.5        routed  3032 (25.79%) selection 0.00223 s, escalation 15.491 s in 42 batches, cascade 53.786 s = 1.2160 of high; check passed True, escalated rows differing from the full pass 1, largest margin difference 0.024, differing from FP32 3
+    gate<=0    routed  2839 (24.15%) selection 0.07559 s, escalation 14.233 s in 39 batches, cascade 52.601 s = 1.1892 of high; check passed True, escalated rows differing from the full pass 0, largest margin difference 0.024, differing from FP32 2
+ trial 1 (high first): high 44.251 s, low 38.819 s
+    1.5        routed  3032 (25.79%) selection 0.00214 s, escalation 15.608 s in 42 batches, cascade 54.429 s = 1.2300 of high; check passed True, escalated rows differing from the full pass 1, largest margin difference 0.024, differing from FP32 3
+    gate<=0    routed  2839 (24.15%) selection 0.00427 s, escalation 14.306 s in 39 batches, cascade 53.129 s = 1.2006 of high; check passed True, escalated rows differing from the full pass 0, largest margin difference 0.024, differing from FP32 2
+ trial 2 (low first): high 44.324 s, low 38.853 s
+    1.5        routed  3032 (25.79%) selection 0.00217 s, escalation 15.622 s in 42 batches, cascade 54.477 s = 1.2291 of high; check passed True, escalated rows differing from the full pass 1, largest margin difference 0.024, differing from FP32 3
+    gate<=0    routed  2839 (24.15%) selection 0.00433 s, escalation 14.311 s in 39 batches, cascade 53.168 s = 1.1995 of high; check passed True, escalated rows differing from the full pass 0, largest margin difference 0.024, differing from FP32 2
+ trial 3 (high first): high 44.321 s, low 38.877 s
+    1.5        routed  3032 (25.79%) selection 0.00212 s, escalation 15.625 s in 42 batches, cascade 54.504 s = 1.2298 of high; check passed True, escalated rows differing from the full pass 1, largest margin difference 0.024, differing from FP32 3
+    gate<=0    routed  2839 (24.15%) selection 0.00436 s, escalation 14.325 s in 39 batches, cascade 53.207 s = 1.2005 of high; check passed True, escalated rows differing from the full pass 0, largest margin difference 0.024, differing from FP32 2
+  1.5        ratio of medians 1.2296 ; with the selection time removed 1.2295
+  gate<=0    ratio of medians 1.2001 ; with the selection time removed 1.2000
+
+rows 11758, exact-text groups 11702, groups of more than one row 36, largest group sizes [8, 5, 5, 5, 3, 3, 3, 3]
+zero-difference bound on the share of groups: 0.031519% -> 4 groups; the 4 largest groups hold 23 rows
+mean effective tokens 161.6, truncated rows 149, labels {0: 8515, 1: 3243}

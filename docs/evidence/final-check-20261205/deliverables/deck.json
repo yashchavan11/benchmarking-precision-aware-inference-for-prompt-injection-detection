@@ -1,0 +1,21 @@
+{
+  "v": 5,
+  "createdOnFiles": {"v": 1, "at": "2026-12-05T04:34:29Z"},
+  "lists": "css",
+  "format": {"v": 1, "shared": ["project/deck.css"]},
+  "title": "Part 2: Why INT8 was slow, and a gate that makes it useful",
+  "cover": "cover",
+  "order": ["cover", "part1", "diagnosis", "outlier", "path-off", "gate", "quality", "cost", "claims"],
+  "sections": {
+    "s1": {"description": "Part 1 left INT8 as the slowest precision, which is the question Part 2 starts from.", "start": "cover"},
+    "s2": {"description": "The slowdown study: a fixed cost in every quantized layer, the LLM.int8 outlier path behind it, and what turning that path off does.", "start": "diagnosis"},
+    "s3": {"description": "The cascade and how its learned gate was trained.", "start": "gate"},
+    "s4": {"description": "The frozen Test-B evaluation: quality, cost, and what the results do and do not establish.", "start": "quality"}
+  },
+  "faces": {
+    "space-grotesk": {"family": "Space Grotesk", "href": "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&display=swap"},
+    "inter": {"family": "Inter", "href": "https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap"},
+    "jetbrains-mono": {"family": "JetBrains Mono", "href": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap"}
+  },
+  "designSystems": []
+}

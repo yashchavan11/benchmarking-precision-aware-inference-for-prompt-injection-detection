@@ -1,0 +1,5 @@
+JobID             JobName  Partition        NodeList                                     AllocTRES              Submit               Start                 End    Elapsed      State ExitCode     MaxRSS     ReqMem 
+------------ ------------ ---------- --------------- --------------------------------------------- ------------------- ------------------- ------------------- ---------- ---------- -------- ---------- ---------- 
+12412893         pai-cost    sharing           d3233   billing=104,cpu=4,gres/gpu=1,mem=32G,node=1 2026-12-04T19:33:46 2026-12-04T19:53:10 2026-12-04T20:42:17   00:49:07  COMPLETED      0:0                   32G 
+12412893.ba+        batch                      d3233               cpu=4,gres/gpu=1,mem=32G,node=1 2026-12-04T19:53:10 2026-12-04T19:53:10 2026-12-04T20:42:17   00:49:07  COMPLETED      0:0   2103168K            
+12412893.ex+       extern                      d3233   billing=104,cpu=4,gres/gpu=1,mem=32G,node=1 2026-12-04T19:53:10 2026-12-04T19:53:10 2026-12-04T20:42:17   00:49:07  COMPLETED      0:0          0            

@@ -1,0 +1,15 @@
+fields: test-a ['data_role', 'effective_tokens', 'example_id', 'label', 'original_tokens', 'raw_text_sha256', 'source_row', 'source_split', 'truncated', 'unicode_characters', 'utf8_bytes'] | training ['data_role', 'effective_tokens', 'example_id', 'label', 'original_tokens', 'raw_text_sha256', 'source_row', 'source_split', 'truncated', 'unicode_characters', 'utf8_bytes']
+rows: test-b 11758, test-a 11758, training 18909, validation 1000
+test-b data_role values: ['test_b'] | source_split values: ['test']
+distinct ids test-b 11758 ; distinct text hashes test-b 11702
+test-b vs test-a    : shared example ids 0 ; shared text hashes 0
+test-b vs training  : shared example ids 0 ; shared text hashes 0
+test-b vs validation: shared example ids 0 ; shared text hashes 0
+test-a and test-b together: 23516 distinct ids of 23516 rows
+labels in the scored rows: benign 8515, injection 3243
+  summary /isolation_intersections/eligible_training__test_b -> 0
+  summary /isolation_intersections/eligible_validation__test_b -> 0
+  summary /isolation_intersections/test_a__test_b -> 0
+  summary /output_files/test-b.jsonl -> "d72d911f004b5088b0a6ddadc39e1e207bc61f4772164b21e98f5de2402fa961"
+  summary /populations/test_b -> {"class_counts": {"0": 8515, "1": 3243}, "class_groups": {"0": 8459, "1": 3243}, "duplicate_groups": 36, "exact_text_groups": 11702, "file": "test-b.jsonl", "largest_group": 8, "membership_sha256": "5f257fbada54ce202d2489756598be1df93414c3b7083e7c5e871e8f5bfb163c", "ordered_id_sha256": "79493426f914bf54bfbedf4eca09c68dddf1b8987dea27193c9042f312bee941", "rows": 11758}
+input_evidence of the strict cascade record: {"class_counts": {"0": 8515, "1": 3243}, "data_role": "test_b", "decision": "D-019", "exact_text_groups": 11702, "expected_rows": 11758, "freeze_sha256": "7e2d1ae387be385d1bef382b2017a1016967f93cc8576bc95e44d080fbdb63b5", "membership_sha256": "5f257fbada54ce202d2489756598be1df93414c3b7083e7c5e871e8f5bfb163c", "ordered_id_sha256": "79493426f914bf54bfbedf4eca09c68dddf1b8987dea27193c9042f312bee941", "population_sha256": "d72d911f004b5088b0a6ddadc39e1e207bc61f4772164b21e98f5de2402fa961", "source_sha256": "526207c2485829d9961407011d7f4cd929569e7f285dc8396b3f385e0608bc70", "test_a_identities_checked": 11758, "test_a_rows_returned": 0, "validated_rows": 11758}

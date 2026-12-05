@@ -1,0 +1,11 @@
+Jobs on node d3233 between the start and the end of release job 12412893
+(sacct -a -N d3233 -S 2026-12-04T19:53:10 -E 2026-12-04T20:42:17 -X, read about 21:00 US Eastern; user column removed).
+Each job held one GPU. 12412893 is the release job; the others belong to other users and ran on the node's other two cards.
+
+JobID        State      Start                End                  AllocTRES
+12411697_1   COMPLETED  2026-12-04T19:00:49  2026-12-04T19:56:38  cpu=8,gres/gpu=1,mem=64G
+12411735_0   COMPLETED  2026-12-04T19:10:43  2026-12-04T20:05:25  cpu=8,gres/gpu=1,mem=64G
+12412840_0   RUNNING    2026-12-04T19:56:52  (still running)      cpu=8,gres/gpu=1,mem=64G
+12412840_1   RUNNING    2026-12-04T20:05:52  (still running)      cpu=8,gres/gpu=1,mem=64G
+12412893     COMPLETED  2026-12-04T19:53:10  2026-12-04T20:42:17  cpu=4,gres/gpu=1,mem=32G
+12412925_0   RUNNING    2026-12-04T20:43:04  (started after)      cpu=8,gres/gpu=1,mem=64G

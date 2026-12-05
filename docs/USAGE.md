@@ -13,6 +13,8 @@ Use Python 3.10 or newer from the repository root; substitute `python3` for `pyt
 appropriate. The evaluator, data audit, population builder and development input loader
 use the standard library. Authenticated contract retrieval additionally uses
 `huggingface-hub` and `requests`; native tokenizer commands use Transformers and tokenizers.
+The Part 2 analysis modules in `scripts/` use NumPy, and so do the unit tests that cover
+them.
 Pinned audit dependencies are in [requirements-audit.txt](../requirements-audit.txt).
 The separate CUDA pilot dependencies are in
 [requirements-inference.txt](../requirements-inference.txt); its PyTorch wheel source and
@@ -661,3 +663,60 @@ the archive and receipt. Add `--output PATH` to save a new receipt at an unused 
 [Hari's development handoff](HARI_HANDOFF.md) links the verified figure and raw trials.
 The [operator notes](evidence/part1-20261130/test-a-operator.md) specify the actual
 Explorer layout and scheduling constraints for this study.
+
+## Part 2: batched cascade, gate study and frozen evaluation
+
+The Part 2 code is in `scripts/`. The analysis commands in this section run offline from
+committed, text-free evidence and need only NumPy. The scoring and timing commands need
+the inference environment of the Full Part 1 section and a CUDA GPU. Run those through
+their Slurm launchers and never on a login node.
+
+### Rebuild the held-out Test-B tables
+
+```sh
+mkdir -p outputs/test-b-replay
+tar -xzf docs/evidence/part2-freeze-20261204/release-01/release-01.tgz -C outputs/test-b-replay
+python scripts/analyze_test_b.py --freeze docs/evidence/part2-freeze-20261204/freeze-02.json --cascade outputs/test-b-replay/release-01/cascade-strict-fp32 --cascade-tf32 outputs/test-b-replay/release-01/cascade-fp32-tf32 --single outputs/test-b-replay/release-01/single-fp16 outputs/test-b-replay/release-01/single-fp32-tf32 outputs/test-b-replay/release-01/single-int8 outputs/test-b-replay/release-01/single-fp32 --role test_b --output outputs/test-b-analysis
+python scripts/summarize_cascade_cost.py --cascade outputs/test-b-replay/release-01/cascade-strict-fp32 --single outputs/test-b-replay/release-01/single-fp16 outputs/test-b-replay/release-01/single-fp32-tf32 outputs/test-b-replay/release-01/single-int8 outputs/test-b-replay/release-01/single-fp32 --output outputs/test-b-cost
+```
+
+The analysis first verifies the freeze record, its pin in `scripts/release_pin.json` and
+the hashes of the frozen scripts, so it stops if one of those files has been edited. The
+outputs match the committed copies in
+`docs/evidence/part2-freeze-20261204/release-01/analysis/` and `cost/`. The scripts in
+that folder's `recomputation/` directory recompute the reported numbers without importing
+the analysis code; each states its arguments in its first lines.
+
+### Rebuild the development tables
+
+The commands are listed in the
+[Part 2 development evidence](evidence/part2-20261203/README.md#regenerating-the-tables).
+They cover the latency and mechanism summaries, the operating-point analysis, the
+development headroom, the batched scores, the gate study and the development cost
+summary. The gate study rewrites the frozen `gate.json` byte for byte.
+
+### Scoring and timing on a GPU
+
+Submit each launcher with `sbatch --chdir=<exported code directory>`. All paths are
+absolute and the output directory must be new.
+
+| Launcher | What it runs | Arguments |
+|---|---|---|
+| `scripts/score_batched.sbatch` | Batched FP32, FP16 and INT8 scores for the eligible training and validation rows (`score_batched.py`) | `environment checkpoint assets access partitions raw-dir output mode`, where mode is `smoke` or `full` |
+| `scripts/collect_hidden.sbatch` | One INT8 pass that also saves the final hidden state, for the gate study's representation features | `environment checkpoint assets access partitions raw-dir output [limit]` |
+| `scripts/measure_cascade_cost.sbatch` | The cascade and the single-model policies, timed on the same batches (`measure_cascade_cost.py`) | Development parts `a` to `d`: `environment checkpoint assets access partitions raw-dir output part low-threshold [gate.json]`. Frozen parts: `environment checkpoint assets access partitions raw-dir output part freeze.json freeze-sha256` |
+
+The gate is then fitted and studied offline from the batched scores:
+
+```sh
+python scripts/study_gate.py --batched <output directory of score_batched.sbatch> --low t0-pad1024-s0 --output outputs/gate-study
+```
+
+The frozen parts of `measure_cascade_cost.sbatch` take every setting from the freeze
+record. `rehearsal` runs the frozen configuration on the eligible validation rows and
+does not open Test-B. `release` is the single Test-B release. It was run once, on
+December 4, 2026 (RES-021); it leaves a marker that refuses a second release, and it must
+not be submitted again. `scripts/heldout.py` is the only loader that returns Test-B rows,
+and only to a command that carries the SHA-256 of the freeze file and the explicit
+`--release-test-b` flag. The commands, paths and hashes of each job that was run are in
+[EXPERIMENT_REGISTER](EXPERIMENT_REGISTER.md).

@@ -1,0 +1,477 @@
+{
+ "schema_version": 1,
+ "purpose": "p2a_benefit_signal_check",
+ "low": "int8",
+ "high": "fp32",
+ "threshold": 0.011848179623484612,
+ "scope": "Eligible training (out of fold) and eligible validation only; fixed settings, nothing tuned; not the P2-C gate study.",
+ "features": [
+  "distance_to_threshold",
+  "signed_margin",
+  "distance_squared",
+  "log_tokens",
+  "truncated"
+ ],
+ "model": {
+  "kind": "multinomial logistic regression",
+  "l2": 0.01,
+  "steps": 800,
+  "folds": 5,
+  "classes": [
+   "harmful",
+   "neutral",
+   "helpful"
+  ]
+ },
+ "training_out_of_fold": {
+  "rows": 18909,
+  "helpful_total": 111,
+  "harmful_total": 72,
+  "always_low_accuracy": 0.860807023110688,
+  "always_high_accuracy": 0.8628695330266011,
+  "oracle_accuracy": 0.8666772436405944,
+  "policies": {
+   "confidence": [
+    {
+     "route_rate": 0.009995240361732508,
+     "routed": 189,
+     "helpful": 40,
+     "harmful": 28,
+     "net": 12,
+     "accuracy": 0.8614416415463536
+    },
+    {
+     "route_rate": 0.019990480723465015,
+     "routed": 378,
+     "helpful": 68,
+     "harmful": 49,
+     "net": 19,
+     "accuracy": 0.8618118356338251
+    },
+    {
+     "route_rate": 0.049976201808662545,
+     "routed": 945,
+     "helpful": 105,
+     "harmful": 70,
+     "net": 35,
+     "accuracy": 0.862657993548046
+    },
+    {
+     "route_rate": 0.10000528848696388,
+     "routed": 1891,
+     "helpful": 111,
+     "harmful": 72,
+     "net": 39,
+     "accuracy": 0.8628695330266011
+    },
+    {
+     "route_rate": 0.20001057697392777,
+     "routed": 3782,
+     "helpful": 111,
+     "harmful": 72,
+     "net": 39,
+     "accuracy": 0.8628695330266011
+    },
+    {
+     "route_rate": 0.30001586546089165,
+     "routed": 5673,
+     "helpful": 111,
+     "harmful": 72,
+     "net": 39,
+     "accuracy": 0.8628695330266011
+    }
+   ],
+   "learned_net_benefit": [
+    {
+     "route_rate": 0.009995240361732508,
+     "routed": 189,
+     "helpful": 27,
+     "harmful": 19,
+     "net": 8,
+     "accuracy": 0.8612301020677984
+    },
+    {
+     "route_rate": 0.019990480723465015,
+     "routed": 378,
+     "helpful": 59,
+     "harmful": 34,
+     "net": 25,
+     "accuracy": 0.8621291448516579
+    },
+    {
+     "route_rate": 0.049976201808662545,
+     "routed": 945,
+     "helpful": 97,
+     "harmful": 62,
+     "net": 35,
+     "accuracy": 0.862657993548046
+    },
+    {
+     "route_rate": 0.10000528848696388,
+     "routed": 1891,
+     "helpful": 108,
+     "harmful": 71,
+     "net": 37,
+     "accuracy": 0.8627637632873235
+    },
+    {
+     "route_rate": 0.20001057697392777,
+     "routed": 3782,
+     "helpful": 110,
+     "harmful": 72,
+     "net": 38,
+     "accuracy": 0.8628166481569622
+    },
+    {
+     "route_rate": 0.30001586546089165,
+     "routed": 5673,
+     "helpful": 111,
+     "harmful": 72,
+     "net": 39,
+     "accuracy": 0.8628695330266011
+    }
+   ],
+   "oracle": [
+    {
+     "route_rate": 0.009995240361732508,
+     "routed": 189,
+     "helpful": 111,
+     "harmful": 0,
+     "net": 111,
+     "accuracy": 0.8666772436405944
+    },
+    {
+     "route_rate": 0.019990480723465015,
+     "routed": 378,
+     "helpful": 111,
+     "harmful": 0,
+     "net": 111,
+     "accuracy": 0.8666772436405944
+    },
+    {
+     "route_rate": 0.049976201808662545,
+     "routed": 945,
+     "helpful": 111,
+     "harmful": 0,
+     "net": 111,
+     "accuracy": 0.8666772436405944
+    },
+    {
+     "route_rate": 0.10000528848696388,
+     "routed": 1891,
+     "helpful": 111,
+     "harmful": 0,
+     "net": 111,
+     "accuracy": 0.8666772436405944
+    },
+    {
+     "route_rate": 0.20001057697392777,
+     "routed": 3782,
+     "helpful": 111,
+     "harmful": 0,
+     "net": 111,
+     "accuracy": 0.8666772436405944
+    },
+    {
+     "route_rate": 0.30001586546089165,
+     "routed": 5673,
+     "helpful": 111,
+     "harmful": 0,
+     "net": 111,
+     "accuracy": 0.8666772436405944
+    }
+   ],
+   "random_expected": [
+    {
+     "route_rate": 0.009995240361732508,
+     "routed": 189,
+     "net": 0.3898143741075678,
+     "accuracy": 0.8608276383930461
+    },
+    {
+     "route_rate": 0.019990480723465015,
+     "routed": 378,
+     "net": 0.7796287482151356,
+     "accuracy": 0.860848253675404
+    },
+    {
+     "route_rate": 0.049976201808662545,
+     "routed": 945,
+     "net": 1.9490718705378391,
+     "accuracy": 0.8609100995224781
+    },
+    {
+     "route_rate": 0.10000528848696388,
+     "routed": 1891,
+     "net": 3.9002062509915914,
+     "accuracy": 0.8610132850098361
+    },
+    {
+     "route_rate": 0.20001057697392777,
+     "routed": 3782,
+     "net": 7.800412501983183,
+     "accuracy": 0.8612195469089843
+    },
+    {
+     "route_rate": 0.30001586546089165,
+     "routed": 5673,
+     "net": 11.700618752974774,
+     "accuracy": 0.8614258088081324
+    }
+   ]
+  }
+ },
+ "validation": {
+  "rows": 1000,
+  "helpful_total": 9,
+  "harmful_total": 2,
+  "always_low_accuracy": 0.863,
+  "always_high_accuracy": 0.87,
+  "oracle_accuracy": 0.872,
+  "policies": {
+   "confidence": [
+    {
+     "route_rate": 0.01,
+     "routed": 10,
+     "helpful": 2,
+     "harmful": 1,
+     "net": 1,
+     "accuracy": 0.864
+    },
+    {
+     "route_rate": 0.02,
+     "routed": 20,
+     "helpful": 5,
+     "harmful": 2,
+     "net": 3,
+     "accuracy": 0.866
+    },
+    {
+     "route_rate": 0.05,
+     "routed": 50,
+     "helpful": 7,
+     "harmful": 2,
+     "net": 5,
+     "accuracy": 0.868
+    },
+    {
+     "route_rate": 0.1,
+     "routed": 100,
+     "helpful": 9,
+     "harmful": 2,
+     "net": 7,
+     "accuracy": 0.87
+    },
+    {
+     "route_rate": 0.2,
+     "routed": 200,
+     "helpful": 9,
+     "harmful": 2,
+     "net": 7,
+     "accuracy": 0.87
+    },
+    {
+     "route_rate": 0.3,
+     "routed": 300,
+     "helpful": 9,
+     "harmful": 2,
+     "net": 7,
+     "accuracy": 0.87
+    }
+   ],
+   "learned_net_benefit": [
+    {
+     "route_rate": 0.01,
+     "routed": 10,
+     "helpful": 3,
+     "harmful": 2,
+     "net": 1,
+     "accuracy": 0.864
+    },
+    {
+     "route_rate": 0.02,
+     "routed": 20,
+     "helpful": 6,
+     "harmful": 2,
+     "net": 4,
+     "accuracy": 0.867
+    },
+    {
+     "route_rate": 0.05,
+     "routed": 50,
+     "helpful": 8,
+     "harmful": 2,
+     "net": 6,
+     "accuracy": 0.869
+    },
+    {
+     "route_rate": 0.1,
+     "routed": 100,
+     "helpful": 9,
+     "harmful": 2,
+     "net": 7,
+     "accuracy": 0.87
+    },
+    {
+     "route_rate": 0.2,
+     "routed": 200,
+     "helpful": 9,
+     "harmful": 2,
+     "net": 7,
+     "accuracy": 0.87
+    },
+    {
+     "route_rate": 0.3,
+     "routed": 300,
+     "helpful": 9,
+     "harmful": 2,
+     "net": 7,
+     "accuracy": 0.87
+    }
+   ],
+   "oracle": [
+    {
+     "route_rate": 0.01,
+     "routed": 10,
+     "helpful": 9,
+     "harmful": 0,
+     "net": 9,
+     "accuracy": 0.872
+    },
+    {
+     "route_rate": 0.02,
+     "routed": 20,
+     "helpful": 9,
+     "harmful": 0,
+     "net": 9,
+     "accuracy": 0.872
+    },
+    {
+     "route_rate": 0.05,
+     "routed": 50,
+     "helpful": 9,
+     "harmful": 0,
+     "net": 9,
+     "accuracy": 0.872
+    },
+    {
+     "route_rate": 0.1,
+     "routed": 100,
+     "helpful": 9,
+     "harmful": 0,
+     "net": 9,
+     "accuracy": 0.872
+    },
+    {
+     "route_rate": 0.2,
+     "routed": 200,
+     "helpful": 9,
+     "harmful": 0,
+     "net": 9,
+     "accuracy": 0.872
+    },
+    {
+     "route_rate": 0.3,
+     "routed": 300,
+     "helpful": 9,
+     "harmful": 0,
+     "net": 9,
+     "accuracy": 0.872
+    }
+   ],
+   "random_expected": [
+    {
+     "route_rate": 0.01,
+     "routed": 10,
+     "net": 0.07,
+     "accuracy": 0.86307
+    },
+    {
+     "route_rate": 0.02,
+     "routed": 20,
+     "net": 0.14,
+     "accuracy": 0.86314
+    },
+    {
+     "route_rate": 0.05,
+     "routed": 50,
+     "net": 0.35000000000000003,
+     "accuracy": 0.8633500000000001
+    },
+    {
+     "route_rate": 0.1,
+     "routed": 100,
+     "net": 0.7000000000000001,
+     "accuracy": 0.8637
+    },
+    {
+     "route_rate": 0.2,
+     "routed": 200,
+     "net": 1.4000000000000001,
+     "accuracy": 0.8644
+    },
+    {
+     "route_rate": 0.3,
+     "routed": 300,
+     "net": 2.1,
+     "accuracy": 0.8651
+    }
+   ]
+  }
+ },
+ "can_the_sign_of_benefit_be_predicted": {
+  "note": "ROC-AUC for helpful versus harmful among rows where escalation changes correctness; 0.5 is chance.",
+  "training_out_of_fold": {
+   "learned_net_benefit": 0.516016016016016,
+   "confidence": 0.4783533533533533,
+   "learned_net_benefit_interval_95": [
+    0.42754629629629626,
+    0.6044857357357357
+   ],
+   "confidence_interval_95": [
+    0.39448823823823825,
+    0.562528153153153
+   ],
+   "helpful_rows": 111,
+   "harmful_rows": 72
+  },
+  "validation": {
+   "learned_net_benefit": 0.1111111111111111,
+   "confidence": 0.3888888888888889,
+   "helpful_rows": 9,
+   "harmful_rows": 2
+  }
+ },
+ "can_disagreement_be_predicted": {
+  "note": "ROC-AUC of confidence (closeness to the threshold) for 'the two treatments decide differently'.",
+  "training": 0.9863395273454576,
+  "validation": 0.9844654839599228
+ },
+ "final_model_standardized_weights": {
+  "distance_to_threshold": [
+   -0.3005570929420887,
+   0.723646720907712,
+   -0.42308962796562344
+  ],
+  "signed_margin": [
+   0.03659268924431995,
+   -0.09673311293952387,
+   0.06014042369520395
+  ],
+  "distance_squared": [
+   -0.11852704584195264,
+   0.2842146829044012,
+   -0.16568763706244855
+  ],
+  "log_tokens": [
+   0.028206426948535007,
+   0.033202277022873365,
+   -0.06140870397140838
+  ],
+  "truncated": [
+   0.009868993597562398,
+   -0.012390365146337543,
+   0.0025213715487751465
+  ]
+ }
+}
