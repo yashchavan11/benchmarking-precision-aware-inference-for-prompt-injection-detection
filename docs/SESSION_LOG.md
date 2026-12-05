@@ -193,9 +193,13 @@ repository. It limits the report to four pages; REPORTING and STATUS said five a
 corrected. A draft of the report was written in his Claude account, with a diagram of
 the cascade and one chart; REPORTING lists its sections, sources and open points.
 
+Yash reported that the first draft exported to seven pages. It was cut to four, and the
+PDF export was counted and read page by page. At his request the date and name line
+under the title and the sentence about AI coding assistance were removed from the
+report, and the four authors were added to the deck's cover.
+
 Unresolved: no teammate has reviewed the Part 2 code, RES-021, the slide deck or the
-report draft; the branch is not merged; the report's page count is unchecked. No job is
-running.
+report draft; the branch is not merged. No job is running.
 
 ## S-20261201-03 - Presentation evidence and Windows analysis maintenance
 

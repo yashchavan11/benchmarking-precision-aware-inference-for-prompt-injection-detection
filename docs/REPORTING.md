@@ -111,8 +111,8 @@ cluster-bootstrap interval [-0.024, +0.024], inside the predeclared 0.10-point m
 presentation was drafted in session S-20261203-01 at Yash's request. It covers only
 what is new since the December 2 presentation. The deck is in Yash's Claude account and
 is private until he shares or exports it (PowerPoint or PDF); it is not stored in this
-repository. The team names on the cover are a placeholder, and the deck has no speaker
-notes. The numbers on slides 7 and 8 were compared by script with the two tables above
+repository. The cover lists the four authors (added December 5), and the deck has no
+speaker notes. The numbers on slides 7 and 8 were compared by script with the two tables above
 and the RES-021 cost table (no cell differs); the other slides were checked by reading
 them against the results they cite. No teammate has reviewed the deck.
 
@@ -132,15 +132,18 @@ them against the results they cite. No teammate has reviewed the deck.
 S-20261203-01 at Yash's request, following the course's instruction sheet. It is a
 document in Yash's Claude account, private until he shares or exports it; it is not
 stored in this repository. Its sections are: authors and repository link, summary,
-architecture and method (with a diagram of the cascade), results (the Part 1 table from
-RES-008 and RES-009, a chart of batch-one latency by prompt length from RES-010 and
-RES-011, and the Test-B table from RES-021), limitations, statement of contributions
-(from CONTRIBUTIONS) and eleven references (from SOURCES and the pinned requirements).
-Open points: the page count has to be checked on export, because the draft was sized by
-word count and not measured in pages; each teammate should confirm the sentence about
-their own contribution; the sentence that discloses AI coding assistance is the team's
-call under the course's rules; references 9 to 11 give the first author only, as SOURCES
-records them. No teammate has reviewed the draft.
+architecture and method (with a diagram of the cascade), results (the Part 1 figures
+from RES-008 and RES-009, a chart of batch-one latency by prompt length from RES-010 and
+RES-011, the Test-B table from RES-021 and a short paragraph of limits), statement of
+contributions (from CONTRIBUTIONS) and ten references (from SOURCES and the pinned
+requirements).
+
+The first draft exported to seven pages. On December 5 it was cut to four: the PDF
+export of the revised draft was counted and read page by page (four letter pages, the
+last about three quarters full). At Yash's request the date and name line under the
+title and the sentence about AI coding assistance were removed. Open points: each
+teammate should confirm the sentence about their own contribution; references 3, 4 and
+6 to 9 give the first author only. No teammate has reviewed the draft.
 
 ## December 1 Part 1 evidence for presentation and final reporting
 
