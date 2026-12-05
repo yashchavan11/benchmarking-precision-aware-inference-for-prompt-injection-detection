@@ -210,6 +210,8 @@ Part 2 section, and the Part 2 evidence README now explains why the regenerated
 development cost summary has more columns than the committed one. A timed speaker
 script for slides 3 to 9 was written to a local file at Yash's request and is not in
 the repository. Yash decided the merge (D-020); `main` had not moved since December 1.
+The merge commit is `7b26afd`. A fresh clone of the merged `main` passed the unit
+tests, the regeneration check and the claim check again.
 
 Unresolved: no teammate has reviewed the Part 2 code, RES-021, the slide deck or the
 report. The report and the deck are not yet submitted. No job is running.

@@ -276,7 +276,8 @@ seen data. Test-B has not been read.
 | Method and limitations are understandable without earlier chats | README (design, findings, limits), RES-021 and its limits, the Part 2 closeout above, REPORTING. |
 | Course requirements in REPORTING are satisfied | Public repository with README.md, `precision_benchmark/__init__.py`, modules and unit tests; report of four pages with the required sections; deck of nine slides. Submission is by the team. |
 
-- **Merge:** `yash/part2-gate-study` was merged into `main` on December 5 (D-020).
+- **Merge:** `yash/part2-gate-study` was merged into `main` on December 5 (D-020, merge
+  commit `7b26afd`).
 - **Test-A and Test-B kept apart:** the report, the deck and the README present Part 1
   on Test-A and Part 2 on Test-B in separate tables and compare policies only within
   one population.

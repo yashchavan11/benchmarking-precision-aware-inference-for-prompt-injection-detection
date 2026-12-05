@@ -4,7 +4,8 @@
 
 **Snapshot.** Prepared December 5, 2026, session S-20261203-01, Yash directing with
 Claude Code assistance. The Part 2 work was done on branch `yash/part2-gate-study` and
-was merged into `main` on December 5 at Yash's direction (D-020). No Part 1 result,
+was merged into `main` on December 5 at Yash's direction (D-020, merge commit
+`7b26afd`). No Part 1 result,
 threshold or evidence file was modified. Read RES-021 (the Test-B result), D-019 with
 its Amendment A1 (the freeze) and the Part 2 closeout in PHASE_RECORDS first; D-015 to
 D-018 give the working rules, scenario, low model and gate.

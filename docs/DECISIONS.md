@@ -590,6 +590,11 @@ script or test. The final check V-070 passed before the merge.
 **What the merge does not establish.** No teammate review of the Part 2 code or of
 RES-021 is recorded. That review stays open (STATUS) and is not implied by the merge.
 
+**Carried out.** December 5, 2026: merge commit `7b26afd`, with parents `9612119`
+(`main`) and `1163899` (the branch), pushed to `main`. The merged tree is identical to
+the branch tip. In a fresh clone of the merged `main` the 303 unit tests pass and the
+regeneration and claim checks of V-070 have no failure.
+
 **Unchanged.** D-001 through D-019, every result and its evidence, and the freeze. For
 later work the rule stays: work on a branch, and no direct push to `main` without a
 decision.

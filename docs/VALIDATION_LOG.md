@@ -52,6 +52,11 @@ was used. Scripts, outputs and the checked text of the deliverables:
   The repository has what the course sheet lists: README.md with purpose, organization
   and usage examples, `precision_benchmark/__init__.py`, modules and unit tests.
 - **Report and deck.** The report's PDF export has four pages. The deck has nine slides.
+- **After the merge.** A fresh clone of the merged `main` (merge commit `7b26afd`)
+  passed the unit tests again (303, 1 skipped), the regeneration check without the
+  bootstrap (43 checks, none failed) and the claim check (110 claims, none failed; the
+  three that read the speaker script are skipped because that file is not in the
+  repository).
 
 **Limits.** Automated, and run by the session that produced the deliverables; it is not
 a human review. The checks rebuild tables from stored records. They do not run the
