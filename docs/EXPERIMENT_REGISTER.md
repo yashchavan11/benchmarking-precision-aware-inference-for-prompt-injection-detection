@@ -614,7 +614,7 @@ Evidence: `docs/evidence/part2-freeze-20261204/rehearsal-01/` (archive with rece
 `analysis/`, `cost/`). A two-minute GPU inventory job on d3204 (12408236, no model and
 no data) was submitted while this job queued and cancelled unstarted once it ran.
 
-## R-P2-E-20261204-04 - Frozen Part 2 evaluation on Test-B (planned; not submitted)
+## R-P2-E-20261204-04 - Frozen Part 2 evaluation on Test-B (submitted December 4)
 
 **Phase and purpose.** P2-E, under D-019 with Amendment A1. The single confirmatory
 evaluation. One test: the gated policy is non-inferior to always-FP32 on macro-F1 if
@@ -628,8 +628,24 @@ before this run.
 code export, Python environment, checkpoint and assets as the rehearsal
 R-P2-D-20261204-03; node d3233, one A100 80GB; launcher part `release`, 60-minute limit.
 
-**State.** Planned. The rehearsal completed cleanly (V-068). Waiting for Yash's
-go-ahead under Amendment A1. Nothing held-out is staged on the cluster.
+**State.** Submitted once, on December 4, after Yash's authorization (D-019, release
+authorization) and the access entry EXP-014.
+
+**Executions.**
+
+| Job | What ran | Source commit | State |
+|---|---|---|---|
+| 12412893 | Launcher part `release`, all six measurements, ten arguments, no `--time` option, `--nodelist=d3233` | `5f29e52` | Submitted December 4 at 19:33 US Eastern; pending when this was written |
+
+Inputs: `/scratch/chavan.yas/precision-aware-inference/part2-frozen-20261204-02/inputs/`
+(`partitions/` with the summary and the Test-B and Test-A identities, `raw/` with the
+official test source), copies made at 19:32. Output: `release-01/` beside it. Checked
+before submission: the four staged files have the hashes of the committed summary; the
+input directory holds no link and no release marker and is writable; the output
+directory did not exist; the code export is identical to its archive (SHA-256
+`3f130f74…33b8`) apart from the rehearsal's two empty Slurm log files, and its launcher
+and freeze record have the frozen hashes; the submitting shell had an empty
+`PYTHONPATH` and no TF32 variable.
 
 **Expected run time.** About 48 minutes of the 60-minute limit, 54 under pessimistic
 assumptions (V-068, `docs/evidence/part2-freeze-20261204/runtime-projection/`). The

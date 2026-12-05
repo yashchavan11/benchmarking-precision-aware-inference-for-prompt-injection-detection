@@ -1,8 +1,8 @@
 # Current project state and handoff
 
-## Current state - Part 2 frozen, rehearsal passed, Test-B unread, waiting for Yash's go-ahead, December 4
+## Current state - Part 2 frozen, Test-B release submitted (job 12412893), December 4
 
-**Snapshot.** Prepared December 4, 2026, about 19:15 US Eastern, session S-20261203-01,
+**Snapshot.** Prepared December 4, 2026, about 19:40 US Eastern, session S-20261203-01,
 Yash directing with Claude Code assistance. All of this work is on branch
 `yash/part2-gate-study`; `main` is unchanged at the Part 1 state, and no Part 1 result,
 threshold or evidence file was modified. Read D-015 (working rules), D-016 (scenario),
@@ -46,12 +46,18 @@ file the freeze hashes** (`heldout.FROZEN_SCRIPTS`, `precision_benchmark/`, the 
 file, `scripts/measure_cascade_cost.sbatch`): a change needs a new freeze record, a new
 pin, a new rehearsal and an entry in D-019.
 
-**Test-B is unread.** It has not been read, tokenized or scored, and its identity file
-is not on the cluster. This workstation holds the git-ignored official test source and
+**Test-B release in progress.** Yash authorized the single release on December 4
+(D-019, release authorization). The Test-B and Test-A identities, the summary and the
+official test source were staged on the cluster and hash-checked (EXP-014), and job
+12412893 was submitted once at 19:33 (R-P2-E-20261204-04). Until that job has run,
+Test-B has not been read, tokenized or scored. **Do not submit the launcher's `release`
+part again**: a second full release is refused by the marker, and only a recovery of
+measurements without a complete record is allowed (checklist items 5 to 7 of the
+register entry). This workstation holds the git-ignored official test source and
 Test-B identities, so a frozen release command must never be run here; the run also
 refuses any GPU that is not an A100 80GB and any launch outside the frozen launcher.
 
-**Jobs.** None running. The rehearsal of the frozen configuration on the 1,000
+**Jobs.** Release job 12412893 on Explorer, pending when this was written; monitor with `squeue -j 12412893`, then read `release-01/sequence.txt`. The rehearsal of the frozen configuration on the 1,000
 validation rows (R-P2-D-20261204-03, Slurm job 12403866) completed on December 4 in
 12m09s and met its completion condition: six measurements complete, the frozen analysis
 accepted them, 127 rows escalated and 0 decisions differing from FP32, as in RES-020.
@@ -78,8 +84,8 @@ environment, checkpoint and partitions listed under "Reusable Explorer reference
 
 | Order | Next bounded task | Recognizable completion condition |
 |---|---|---|
-| 1 | Get Yash's go-ahead for the release under Amendment A1 (the release code changed after Shreyas's review; no threshold, gate, endpoint or margin changed). The report of the reviews and the rehearsal was given to him on December 4. | Yash's answer is recorded in D-019 and in the register entry. |
-| 2 | Release (P2-E), once, by the checklist of R-P2-E-20261204-04: log the access in DATA_REGISTRY, stage the Test-B and Test-A identities, the summary and the official test source in a new cluster directory, check their hashes, submit launcher part `release` without a `--time` option, then analyze and summarize. | A registered run, a RESULTS entry, a verification entry and the evidence archive. |
+| 1 | When job 12412893 has left the queue: check `release-01/sequence.txt` and the six records, apply checklist items 5 to 7 if a measurement has no complete record, download the text-free outputs, run `scripts/analyze_test_b.py --role test_b` and `scripts/summarize_cascade_cost.py`. | Six complete records and the frozen analysis's outputs, or a registered recovery. |
+| 2 | Record the result: RESULTS entry, verification entry, register, EXP-014 completion, evidence archive with receipt, P2-D and P2-E phase records. | Each record written from the actual outputs, following checklist items 8 and 9. |
 | 3 | Report and slides (F). | Tables and wording follow REPORTING, D-019 item 9 and item 9 of the release checklist. |
 
 Not merged and not reviewed by a teammate: the branch needs a human review before any of
