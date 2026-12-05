@@ -559,6 +559,15 @@ new freeze record is written, this one is kept, and the supersession is recorded
 now asks for 60. Nothing else differs between the two records, and no job ran under
 the first.
 
+**Release authorization, December 4.** The rehearsal under `freeze-02.json` met its
+completion condition and an independent automated recomputation reproduced it (V-068).
+Yash was given the review findings, the limits of the rehearsal and the expected run
+time, and was told that the release code had changed after Shreyas's review (Amendment
+A1). He authorized the single Test-B release: "yes, run the Test-B release. i confirmed
+with my teammates". The teammates' confirmation is as Yash reported it; the record
+holds no separate statement from them. No frozen file changed between the freeze
+record and this authorization.
+
 **Unchanged.** D-001 through D-018, every Part 1 result and its evidence, and the
 frozen Part 1 threshold.
 

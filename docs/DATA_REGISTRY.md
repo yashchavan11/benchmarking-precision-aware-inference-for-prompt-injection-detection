@@ -29,7 +29,7 @@ here; raw prompt collections and credentials do not.
 | Eligible training | SPLIT-001; `eligible-training.jsonl` in current partition directory | ASSET-001 | 18,909 rows/groups; 9,457 benign / 9,452 injection | D-008/V-021; D-009 development-access amendment | Native tokenization EXP-005/006; selected 128-row model pilot and score/error inspection EXP-008; earlier training snippets EXP-002; FP32/FP16/INT8 scores for all rows EXP-012; 512-row CPU probe EXP-013 |
 | Eligible validation | SPLIT-002; `eligible-validation.jsonl` | ASSET-001 | 1,000 rows/groups; 497 benign / 503 injection | D-008/V-021; D-009 development-access amendment | Development tokenization (EXP-005/006), FP32 validation scores/selected threshold (EXP-010), and FP32/FP16/INT8 scores plus timing and mechanism checks (EXP-012) |
 | Test-A | SPLIT-003; `test-a.jsonl` | ASSET-001 official test | 11,758 rows; 8,515 benign / 3,243 injection; 11,657 groups | D-008 membership, D-014 review and verified P1-C freeze | Released for R-P1-D-20261201-01; EXP-011. Prior external exposure remains unknown |
-| Test-B | SPLIT-004; `test-b.jsonl` | ASSET-001 official test | 11,758 rows; 8,515 benign / 3,243 injection; 11,702 groups | D-008; performance release pending P2-D/P2-E | Administrative only; no claim of cryptographic or universal historical sealing |
+| Test-B | SPLIT-004; `test-b.jsonl` | ASSET-001 official test | 11,758 rows; 8,515 benign / 3,243 injection; 11,702 groups | D-008; D-019 freeze with Amendment A1; release authorized December 4 | Administrative only until December 4; release under EXP-014 (see its completion note for what was read). No claim of cryptographic or universal historical sealing |
 
 The index describes recorded state, not proof that an asset has never been inspected.
 Any verified prior access must appear in the exposure log. Pilot, profiling,
@@ -367,3 +367,24 @@ the hash seed `cpu-probe:20261203` and not by any model output, were scored on a
 with FP32 and two dynamic INT8 variants. Text-free scores, labels, lengths and timings
 are retained in the probe record. No validation or held-out row was read.
 
+
+### EXP-014 - Release of Test-B under the Part 2 freeze
+
+December 4, 2026, session S-20261203-01, under D-019 with Amendment A1; run
+R-P2-E-20261204-04. Yash authorized the release after the rehearsal (V-068). This entry
+was written before any held-out file was staged.
+
+- **What is staged**, as copies in a new directory on Explorer
+  (`/scratch/chavan.yas/precision-aware-inference/part2-frozen-20261204-02/inputs/`):
+  the population summary; the text-free Test-B identities (SPLIT-004), copied from
+  this workstation's partition directory and never on the cluster before; the
+  text-free Test-A identities, read only to measure that no Test-A row is among the
+  rows scored; and the official test JSON, the shared container of Test-A and Test-B.
+  Each file is checked against the hash in the committed summary
+  (`docs/evidence/p1a-partitions-20261117.json`) before the job is submitted.
+- **What the job does with them.** `scripts/heldout.py` verifies the freeze record and
+  its pin, then each file by hash, and turns only the verified Test-B positions into
+  records. The frozen run tokenizes and scores them. Outputs are text-free:
+  identities, labels, token counts, text hashes and scores. No prompt text is
+  displayed, exported or published.
+- **State.** Staging and submission follow this entry. Completion is appended below.
