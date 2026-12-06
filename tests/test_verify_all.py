@@ -43,6 +43,21 @@ class VerifyAllTests(unittest.TestCase):
                         dict(base, extra=1), dict(base, weight=[1.0, 1.0])):
             self.assertFalse(v.numeric_match(base, changed))
 
+    def test_missing_empty_extra_and_changed_outputs_fail(self):
+        a, b = self.root/'new', self.root/'old'
+        a.mkdir(); b.mkdir()
+        (b/'table.csv').write_text('count\n2\n')
+        v.compare_dir('missing', a, b)
+        self.assertEqual(v.finish(), 1)
+        self.assertIn('MISSING OUTPUT', self.output.getvalue())
+        (a/'table.csv').write_text('count\n3\n')
+        v.results.clear(); v.compare_dir('changed', a, b)
+        self.assertEqual(v.finish(), 1)
+        (a/'table.csv').write_text((b/'table.csv').read_text())
+        (a/'unexpected').write_text('extra')
+        v.results.clear(); v.compare_dir('extra', a, b)
+        self.assertEqual(v.finish(), 1)
+
 
 if __name__ == '__main__':
     unittest.main()
