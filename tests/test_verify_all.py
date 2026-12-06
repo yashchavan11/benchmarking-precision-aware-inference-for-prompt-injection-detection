@@ -64,6 +64,18 @@ class VerifyAllTests(unittest.TestCase):
                     'fp32,10,0.7312', 'fp32,10,nan', 'fp32,10,inf', 'fp32,10,0.7311501244937824,extra'):
             self.assertFalse(v.numeric_text_match('fp32,10,0.7311501244937827', bad))
 
+    def test_selected_nested_csv_is_required_and_compared_to_flat_reference(self):
+        a, b = self.root/'new', self.root/'old'
+        (a/'quality').mkdir(parents=True); b.mkdir()
+        (a/'quality/quality.csv').write_text('count,score\n10,0.5000000000000001\n')
+        (b/'quality.csv').write_text('count,score\n10,0.5\n')
+        v.compare_dir('nested', a, b, only={'quality/quality.csv'}, numeric_csv={'quality/quality.csv'})
+        self.assertEqual(v.finish(), 0)
+        (a/'quality/quality.csv').unlink()
+        v.results.clear()
+        v.compare_dir('nested', a, b, only={'quality/quality.csv'}, numeric_csv={'quality/quality.csv'})
+        self.assertEqual(v.finish(), 1)
+
 
 if __name__ == '__main__':
     unittest.main()
