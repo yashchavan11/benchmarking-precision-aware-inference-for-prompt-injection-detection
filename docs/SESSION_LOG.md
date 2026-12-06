@@ -764,3 +764,18 @@ after exposure and no new model rerun was used to obtain a preferred result. Sep
 presentation-ready paired-effect and reliability graphics are in the final handoff. The
 November progress PDF remains a historical milestone. Publication/merge follows final
 archive-byte, regression and branch checks under Yash's standing instructions.
+
+
+### S-20261206-01 — Repair and test the final offline verifier
+
+Shreyas asked to fix the remaining coding issues, test everything and preserve frozen
+results. Worked on fix-offline-verification from 1146754. Fixed first-match smoke
+selection, failure exit status/diagnostics and missing-output detection. Full replay
+exposed additional harmless platform roundoff and nested Part 1 CSV paths; handled only
+explicit summary files, preserving strict scientific artifact hashes. Added eight
+regression tests and documented the comparison boundaries. V-071 records 311 passing
+tests with no skips, 44 passing full replay checks, 127 passing claim checks and
+independent automated review. Original frozen files/results remain unchanged; no GPU
+execution or submission. At Shreyas's request, recorded the maintenance work as 15
+focused local commits; nothing pushed. Next: review/publish these maintenance changes;
+report wording corrections and final export/submission remain separate tasks.

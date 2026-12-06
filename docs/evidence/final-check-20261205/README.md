@@ -34,3 +34,22 @@ it reads committed files only.
 They rebuild tables from stored records. They do not run the detector again, so they do
 not re-measure any time or score. They are automated checks by the session that produced
 the deliverables, not a review by a teammate.
+
+## Portable replay maintenance, December 6
+
+The verifier now names the full development cost runs explicitly; smoke-run folders
+with the same basename cannot shadow them. It reports child-command diagnostics and
+returns a nonzero status for failed checks, missing outputs or interrupted verification
+errors. Use a new work directory for every attempt; failed output is preserved.
+
+Numerical tolerance is explicitly limited to regenerated CPU/batched/learned-fit JSON,
+four Part 1 summary CSVs, and the independent Test-B diagnostic's printed summary.
+Floating-point values use relative and absolute tolerance 1e-12; JSON types, keys and
+list shapes, integer counts, booleans, labels and other text remain exact. The two Part 1
+quality CSVs are checked at their actual `quality/` output paths. Missing expected files
+fail. Markdown tables, primary Test-B outputs and its independently recomputed bootstrap
+remain exact after newline normalization. This accommodates arithmetic roundoff across
+Python/NumPy/BLAS platforms, not changed scientific results. The **original** frozen gate
+must still match its freeze hash exactly; the regenerated fit never replaces it.
+Existing freeze records, results and historical verification logs are unchanged.
+Regression checks: `python -m unittest tests.test_verify_all -v`.

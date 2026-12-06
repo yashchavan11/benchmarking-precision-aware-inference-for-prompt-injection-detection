@@ -1,5 +1,14 @@
 # Current project state and handoff
 
+## Verification maintenance — December 6
+
+Shreyas's requested offline-check fixes are complete locally on
+`fix-offline-verification`: full development paths, meaningful failure status,
+missing-output guards and narrowly scoped numerical roundoff handling. V-071 records
+311 passing tests (no skips), all 44 replay checks and all 127 numerical claim checks.
+Original frozen code/results are unchanged. Changes are recorded in 15 local commits; nothing has been pushed. Report wording
+corrections and final submission remain outstanding.
+
 ## Current state - both parts complete, Part 2 merged into `main`, December 5
 
 **Snapshot.** Prepared December 5, 2026, session S-20261203-01, Yash directing with
