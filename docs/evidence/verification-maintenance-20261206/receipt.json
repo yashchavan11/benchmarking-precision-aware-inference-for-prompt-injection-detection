@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-06",
+  "base_commit": "11467546e6a56e3a8d9de48ee7f99624b050c1ba",
+  "purpose": "offline verifier maintenance; no scientific result or frozen code changes",
+  "tests": {
+    "total": 311,
+    "passed": 311,
+    "skipped": 0,
+    "new_regressions": 8
+  },
+  "replay": {
+    "checks": 44,
+    "not_clean": 0,
+    "independent_bootstrap_included": true
+  },
+  "claim_checks": {
+    "total": 127,
+    "failed": 0
+  },
+  "freeze_sha256": "7e2d1ae387be385d1bef382b2017a1016967f93cc8576bc95e44d080fbdb63b5",
+  "frozen_hash_validation": "passed; gate, package, release scripts, launcher and pin unchanged",
+  "protected_git_diff": "empty",
+  "independent_review": "automated read-only review passed; not human signoff",
+  "environment": {
+    "python": "3.13.3 (main, Apr  8 2025, 13:54:08) [Clang 17.0.0 (clang-1700.0.13.3)]",
+    "packages": {
+      "numpy": "2.5.5",
+      "requests": "2.34.2",
+      "matplotlib": "3.11.2"
+    }
+  },
+  "test_setup": "Isolated temporary venv. Optional plotting-package path temporarily linked to installed site-packages for existing test; link removed after suite.",
+  "files": {
+    "docs/evidence/final-check-20261205/verify_all.py": "88861e656c9f347a908a2a1fedf2f5813c7e6a6145391dca80b4e87c97af36f8",
+    "tests/test_verify_all.py": "f3e2802be30ec56353583796fa5491357143a8dae5b615d9acba782e2e421ad6"
+  },
+  "limits": [
+    "No new GPU execution or Test-B release.",
+    "Roundoff tolerance only on explicitly named regenerated numerical summaries; original frozen hashes exact."
+  ],
+  "commands": [
+    "python -m unittest discover -s tests -v",
+    "python docs/evidence/final-check-20261205/verify_all.py outputs/verification-fix-20261206/replay-final",
+    "python -I docs/evidence/final-check-20261205/claims_check.py . docs/evidence/final-check-20261205/deliverables docs/evidence/final-check-20261205/deliverables/report-text.txt"
+  ]
+}
