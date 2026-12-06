@@ -93,6 +93,4 @@ NeurIPS 2019. Version 2.9.1.
 8. C. R. Harris et al. Array programming with NumPy. Nature, 2020.
 9. G. Xiao et al. SmoothQuant: Accurate and Efficient Post-Training Quantization for
 Large Language Models. ICML 2023.
-10. J. D. Hunter. Matplotlib: A 2D Graphics Environment. Computing in Science and
-Engineering, 2007.
 Page 4 of 4
