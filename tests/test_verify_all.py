@@ -1,0 +1,48 @@
+"""Offline verifier regressions; no GPU, source dataset, or scientific rerun."""
+import contextlib
+import importlib.util
+import io
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location('final_verifier', ROOT/'docs/evidence/final-check-20261205/verify_all.py')
+v = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(v)
+
+
+class VerifyAllTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        v.results.clear()
+        self.output = io.StringIO()
+        self.redirect = contextlib.redirect_stdout(self.output)
+        self.redirect.__enter__()
+        self.addCleanup(self.redirect.__exit__, None, None, None)
+
+    def test_roundoff_only_in_opted_in_refit_json(self):
+        a, b = self.root/'new', self.root/'old'
+        a.mkdir(); b.mkdir()
+        base = dict(weight=[1.0], count=10, enabled=True, name='gate')
+        changed = dict(base, weight=[1.0+1e-15])
+        (a/'gate.json').write_text(json.dumps(changed)); (b/'gate.json').write_text(json.dumps(base))
+        v.compare_dir('strict', a, b)
+        self.assertEqual(v.finish(), 1)
+        v.results.clear()
+        v.compare_dir('refit', a, b, numeric_json={'gate.json'})
+        self.assertEqual(v.finish(), 0)
+        for changed in (dict(base, weight=[1.001]), dict(base, count=11), dict(base, enabled=1),
+                        dict(base, weight=[float('nan')]), dict(base, weight=[float('inf')]),
+                        dict(base, extra=1), dict(base, weight=[1.0, 1.0])):
+            self.assertFalse(v.numeric_match(base, changed))
+
+
+if __name__ == '__main__':
+    unittest.main()
