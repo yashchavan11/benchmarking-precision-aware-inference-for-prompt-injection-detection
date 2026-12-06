@@ -58,6 +58,12 @@ class VerifyAllTests(unittest.TestCase):
         v.results.clear(); v.compare_dir('extra', a, b)
         self.assertEqual(v.finish(), 1)
 
+    def test_summary_text_tolerance_keeps_counts_labels_and_structure_exact(self):
+        self.assertTrue(v.numeric_text_match('fp32,10,0.7311501244937827', 'fp32,10,0.7311501244937824'))
+        for bad in ('fp32,11,0.7311501244937824', 'fp16,10,0.7311501244937824',
+                    'fp32,10,0.7312', 'fp32,10,nan', 'fp32,10,inf', 'fp32,10,0.7311501244937824,extra'):
+            self.assertFalse(v.numeric_text_match('fp32,10,0.7311501244937827', bad))
+
 
 if __name__ == '__main__':
     unittest.main()
