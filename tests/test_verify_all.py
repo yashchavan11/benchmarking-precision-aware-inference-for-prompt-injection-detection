@@ -94,6 +94,11 @@ class VerifyAllTests(unittest.TestCase):
         with patch.object(v, 'verify', side_effect=lambda: v.results.append(('good', 'MATCH', 'hash'))):
             self.assertEqual(v.main([str(self.root/'success')]), 0)
 
+    def test_cli_returns_nonzero_for_existing_directory(self):
+        result = subprocess.run([sys.executable, str(SPEC.origin), str(self.root)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('Verification stopped', result.stdout)
+
 
 if __name__ == '__main__':
     unittest.main()
