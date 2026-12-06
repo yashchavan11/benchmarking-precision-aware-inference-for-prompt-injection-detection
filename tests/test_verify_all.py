@@ -76,6 +76,13 @@ class VerifyAllTests(unittest.TestCase):
         v.compare_dir('nested', a, b, only={'quality/quality.csv'}, numeric_csv={'quality/quality.csv'})
         self.assertEqual(v.finish(), 1)
 
+    def test_child_failure_reports_diagnostic_and_stops(self):
+        with self.assertRaises(RuntimeError):
+            v.run('broken command', ['-c', 'import sys; print("specific failure", file=sys.stderr); sys.exit(7)'])
+        self.assertEqual(v.finish(), 1)
+        self.assertIn('exit 7', self.output.getvalue())
+        self.assertIn('specific failure', self.output.getvalue())
+
 
 if __name__ == '__main__':
     unittest.main()
