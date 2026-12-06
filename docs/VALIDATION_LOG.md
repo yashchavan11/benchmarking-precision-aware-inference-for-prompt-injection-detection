@@ -1603,3 +1603,24 @@ tables from the relocated review/freeze/workflow references. The paired-contrast
 reliability plots were visually inspected. Pre-existing pilot and development measurements
 remain distinct and intact. The full local suite passed all 193 tests. These checks used
 automated independent reviewers.
+
+
+### V-071 — Portable offline verification fixes, December 6
+
+At Shreyas's request, repaired the non-frozen final-check helper: explicit full-run
+paths prevent smoke records shadowing real development cost runs; failures retain
+diagnostics and return nonzero; missing expected outputs fail. Explicitly named
+recomputed summary floats allow 1e-12 relative/absolute roundoff, while discrete fields,
+primary Test-B files, bootstrap output and original frozen hashes remain exact. Part 1
+quality CSVs are checked at their actual nested output paths.
+
+[Receipt and environment](evidence/verification-maintenance-20261206/receipt.json),
+[full replay output](evidence/verification-maintenance-20261206/replay.txt): **311 tests
+passed, no skips** (eight new regressions); all **44 replay checks** passed with the
+independent bootstrap included; all **127 report/deck numerical checks** passed. The
+optional transport and plotting dependencies were installed only in a temporary local
+venv. Earlier failure logs remain under ignored outputs/verification-fix-20261206.
+Independent automated review of the final changes passed; no human signoff is claimed.
+The freeze validator passed and Git comparison confirms no original package, scripts,
+Part 1/Part 2 result evidence or frozen gate changed. No new GPU run, gate selection,
+Test-B release, commit or push was performed in this maintenance task.
