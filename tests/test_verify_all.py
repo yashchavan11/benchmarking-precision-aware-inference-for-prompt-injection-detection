@@ -99,6 +99,32 @@ class VerifyAllTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn('Verification stopped', result.stdout)
 
+    def test_full_development_runs_selected_even_with_smoke_names(self):
+        # Intercept execution, but exercise the real verification orchestration and path selection.
+        for folder, limited in [('cost01/smoke-01/fp32-tf32-16384', 16),
+                                ('cost02/smoke2-01/cascade-gate-16384', 16),
+                                ('cost01/part-a-01/fp16-16384', None),
+                                ('cost01/part-a-01/fp32-tf32-16384', None),
+                                ('cost02/part-c-01/cascade-gate-16384', None),
+                                ('cost02/part-c-01/int8-16384', None),
+                                ('cost02/part-d-01/fp32-16384', None)]:
+            p = self.root/folder; p.mkdir(parents=True)
+            (p/'cost.json').write_text(json.dumps({'limited_to_first_rows': limited}))
+        class ReachedFullRuns(Exception):
+            pass
+        def run(label, args, isolated=False):
+            if label == 'B. dev cost':
+                records = [Path(a)/'cost.json' for a in args if isinstance(a, Path) and (a/'cost.json').exists()]
+                self.assertEqual(len(records), 5)
+                self.assertTrue(all(json.loads(p.read_text())['limited_to_first_rows'] is None for p in records))
+                raise ReachedFullRuns()
+            return 0, b'', b''
+        with patch.object(v, 'REPO', ROOT), patch.object(v, 'WORK', self.root), \
+             patch.object(v, 'extract', side_effect=lambda archive, name: self.root/name), \
+             patch.object(v, 'compare_dir'), patch.object(v, 'compare_stdout'), patch.object(v, 'run', side_effect=run):
+            with self.assertRaises(ReachedFullRuns):
+                v.verify()
+
 
 if __name__ == '__main__':
     unittest.main()
