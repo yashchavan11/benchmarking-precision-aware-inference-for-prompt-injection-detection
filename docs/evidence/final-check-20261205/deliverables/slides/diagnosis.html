@@ -1,56 +1,61 @@
 <section id="diagnosis" class="s" data-transition="fade">
 <p class="eyebrow">THE SLOWDOWN STUDY</p>
-<h2 class="title">The slowdown is a fixed cost in every quantized layer</h2>
+<h2 class="title">Why INT8 was slow: a fixed cost in every quantized layer</h2>
 <div class="row">
 <div class="col" style="width:860px">
 <p class="label">BATCH-ONE FORWARD TIME (MS) BY PROMPT LENGTH</p>
-<div class="plot" style="width:860px; height:364px">
-<svg class="plot-svg" width="860" height="364" viewBox="0 0 860 364" aria-label="Line chart. INT8 stays between 102 and 113 milliseconds from 16 to 1,024 tokens. FP16 stays near 31 milliseconds. FP32 stays near 29 milliseconds up to 256 tokens and rises to 95 at 1,024.">
-<path d="M84 16 H690 M84 116.7 H690 M84 217.3 H690" stroke="#D5DCE6" stroke-width="2" fill="none"/>
-<path d="M84 318 H690" stroke="#9AA5B4" stroke-width="2" fill="none"/>
-<path d="M200 68 V231 M190 68 H210 M190 231 H210" stroke="#9AA5B4" stroke-width="2" fill="none"/>
-<path d="M84 246 L286 245.5 L387 245.5 L488 243.5 L589 201.7 L690 79.7" stroke="#257DE0" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M84 240.5 L286 241 L387 241.5 L488 241.7 L589 240 L690 240.5" stroke="#00B894" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M84 62.1 L286 54 L387 53.5 L488 51.5 L589 45.2 L690 34.1" stroke="#F47230" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-<g fill="#257DE0" stroke="#F5F7FA" stroke-width="3"><circle cx="84" cy="246" r="7"/><circle cx="286" cy="245.5" r="7"/><circle cx="387" cy="245.5" r="7"/><circle cx="488" cy="243.5" r="7"/><circle cx="589" cy="201.7" r="7"/><circle cx="690" cy="79.7" r="7"/></g>
-<g fill="#00B894" stroke="#F5F7FA" stroke-width="3"><circle cx="84" cy="240.5" r="7"/><circle cx="286" cy="241" r="7"/><circle cx="387" cy="241.5" r="7"/><circle cx="488" cy="241.7" r="7"/><circle cx="589" cy="240" r="7"/><circle cx="690" cy="240.5" r="7"/></g>
-<g fill="#F47230" stroke="#F5F7FA" stroke-width="3"><circle cx="84" cy="62.1" r="7"/><circle cx="286" cy="54" r="7"/><circle cx="387" cy="53.5" r="7"/><circle cx="488" cy="51.5" r="7"/><circle cx="589" cy="45.2" r="7"/><circle cx="690" cy="34.1" r="7"/></g>
+<div class="plot" style="width:860px; height:312px">
+<svg class="plot-svg" width="860" height="312" viewBox="0 0 860 312" aria-label="Line chart. INT8 stays between 102 and 113 milliseconds from 16 to 1,024 tokens. FP16 stays near 31 milliseconds. FP32 stays near 29 milliseconds up to 256 tokens and rises to 95 at 1,024.">
+<path d="M84 16 H690 M84 99.3 H690 M84 182.7 H690" stroke="#D5DCE6" stroke-width="2" fill="none"/>
+<path d="M84 266 H690" stroke="#9AA5B4" stroke-width="2" fill="none"/>
+<path d="M200 60 V192 M190 60 H210 M190 192 H210" stroke="#9AA5B4" stroke-width="2" fill="none"/>
+<path d="M84 206.4 L286 206 L387 206 L488 204.3 L589 169.8 L690 68.7" stroke="#257DE0" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M84 201.8 L286 202.3 L387 202.7 L488 202.9 L589 201.4 L690 201.8" stroke="#00B894" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M84 54.1 L286 47.5 L387 47 L488 45.4 L589 40.2 L690 31" stroke="#F47230" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<g fill="#257DE0" stroke="#F5F7FA" stroke-width="3"><circle cx="84" cy="206.4" r="7"/><circle cx="286" cy="206" r="7"/><circle cx="387" cy="206" r="7"/><circle cx="488" cy="204.3" r="7"/><circle cx="589" cy="169.8" r="7"/><circle cx="690" cy="68.7" r="7"/></g>
+<g fill="#00B894" stroke="#F5F7FA" stroke-width="3"><circle cx="84" cy="201.8" r="7"/><circle cx="286" cy="202.3" r="7"/><circle cx="387" cy="202.7" r="7"/><circle cx="488" cy="202.9" r="7"/><circle cx="589" cy="201.4" r="7"/><circle cx="690" cy="201.8" r="7"/></g>
+<g fill="#F47230" stroke="#F5F7FA" stroke-width="3"><circle cx="84" cy="54.1" r="7"/><circle cx="286" cy="47.5" r="7"/><circle cx="387" cy="47" r="7"/><circle cx="488" cy="45.4" r="7"/><circle cx="589" cy="40.2" r="7"/><circle cx="690" cy="31" r="7"/></g>
 </svg>
 <p class="tick-y" style="top:1px">120</p>
-<p class="tick-y" style="top:102px">80</p>
-<p class="tick-y" style="top:202px">40</p>
-<p class="tick-y" style="top:303px">0</p>
-<p class="tick-x" style="left:34px; top:330px">16</p>
-<p class="tick-x" style="left:236px; top:330px">64</p>
-<p class="tick-x" style="left:337px; top:330px">128</p>
-<p class="tick-x" style="left:438px; top:330px">256</p>
-<p class="tick-x" style="left:539px; top:330px">512</p>
-<p class="tick-x" style="left:640px; top:330px">1,024</p>
-<p class="end" style="left:708px; top:19px; width:152px">INT8 113</p>
-<p class="end" style="left:708px; top:65px; width:152px">FP32 95</p>
-<p class="end" style="left:708px; top:226px; width:152px">FP16 31</p>
-<p class="anno" style="left:222px; top:116px; width:300px">Gap to FP16: 71 to 82 ms at every length</p>
+<p class="tick-y" style="top:84px">80</p>
+<p class="tick-y" style="top:168px">40</p>
+<p class="tick-y" style="top:251px">0</p>
+<p class="tick-x" style="left:34px; top:278px">16</p>
+<p class="tick-x" style="left:236px; top:278px">64</p>
+<p class="tick-x" style="left:337px; top:278px">128</p>
+<p class="tick-x" style="left:438px; top:278px">256</p>
+<p class="tick-x" style="left:539px; top:278px">512</p>
+<p class="tick-x" style="left:640px; top:278px">1,024</p>
+<p class="end" style="left:708px; top:16px; width:152px">INT8 113</p>
+<p class="end" style="left:708px; top:54px; width:152px">FP32 95</p>
+<p class="end" style="left:708px; top:187px; width:152px">FP16 31</p>
+<p class="anno" style="left:222px; top:106px; width:300px">Gap to FP16: 71 to 82 ms at every length</p>
 </div>
 </div>
-<div class="col fill" style="gap:12px">
-<p class="label">ONE FORWARD PASS: 64 TOKENS, BATCH ONE</p>
-<table class="tbl">
-<tr class="thead"><th class="th" style="width:58%">Measured</th><th class="thr">FP16</th><th class="thr">INT8</th></tr>
-<tr><td class="td">Forward time</td><td class="num">30.7 ms</td><td class="num">104.3 ms</td></tr>
-<tr><td class="td">Inside the 196 quantized layers</td><td class="num">13.6 ms</td><td class="num">84.7 ms</td></tr>
-<tr><td class="td">Per layer call</td><td class="num">70 µs</td><td class="num">432 µs</td></tr>
-<tr><td class="td">GPU kernel launches</td><td class="num">1,770</td><td class="num">4,325</td></tr>
-<tr><td class="td">Device-to-host copies</td><td class="num">1</td><td class="num">749</td></tr>
-<tr><td class="td">Stream synchronizations</td><td class="num">1</td><td class="num">571</td></tr>
-</table>
+<div class="col fill">
+<p class="label">WHAT EVERY INT8 LAYER DOES</p>
+<div class="steps">
+<div class="node step"><div class="chip seg-c"></div><p class="node-t"><b class="ink">1 · Detect outliers.</b> Is any value above 6.0? The answer is read back to the CPU.</p></div>
+<div class="node step"><div class="chip seg-b"></div><p class="node-t"><b class="ink">2 · Regular columns</b> go through an 8-bit multiply.</p></div>
+<div class="node step"><div class="chip seg-d"></div><p class="node-t"><b class="ink">3 · Outlier columns</b> get a second, 16-bit multiply. On real prompts 167 to 180 of the 196 layers do this.</p></div>
+</div>
 </div>
 </div>
 <div class="spacer"></div>
-<div class="tiles">
-<div class="tile"><p class="mid">93%</p><p class="note">of INT8’s gap to FP16 sits inside the 196 quantized projection layers</p></div>
-<div class="tile"><p class="mid">1.6 ms</p><p class="note">is all the int8 matrix multiply takes per forward: the arithmetic is cheap</p></div>
-<div class="tile"><p class="mid">≈ 2,500</p><p class="note">extra small GPU operations per forward, issued layer by layer</p></div>
+<p class="label">WHERE 104.5 MS GOES: ONE INT8 FORWARD PASS, 64 TOKENS, BATCH ONE</p>
+<div class="seg-row" style="margin-top:10px">
+<div class="seg seg-a" style="width:484px"><p class="seg-t">30.6 ms</p></div>
+<div class="seg seg-b" style="width:237px"><p class="seg-t">+15.0 ms</p></div>
+<div class="seg seg-c" style="width:340px"><p class="seg-t">+21.5 ms</p></div>
+<div class="seg seg-d" style="width:591px"><p class="seg-t seg-t-light">+37.3 ms</p></div>
 </div>
-<p class="src">Development diagnostic on one A100 (RES-010, RES-011), bitsandbytes 0.48.2</p>
+<div class="seg-row" style="margin-top:10px">
+<p class="seg-cap" style="width:484px">What the same pass costs in FP16</p>
+<p class="seg-cap" style="width:237px">8-bit path: 20%</p>
+<p class="seg-cap" style="width:340px">Detecting outliers: 29%</p>
+<p class="seg-cap" style="width:591px">Handling outliers: 50% of the gap to FP16</p>
+</div>
+<p class="takeaway" style="margin-top:18px">So Part 2 turns the outlier path off. INT8 then runs 1.5 times faster in batches, but 232 instead of 151 of 18,909 development decisions differ from FP32. Closing that gap is the gate’s job.</p>
+<p class="src">Development data, one A100, bitsandbytes 0.48.2 (RES-010, RES-011, RES-018) · LLM.int8: Dettmers et al., 2022</p>
 <div class="pg"></div>
 </section>

@@ -1,0 +1,52 @@
+<section id="result" class="s" data-transition="fade">
+<p class="eyebrow">TEST-B · THE RESULT</p>
+<h2 class="title">The cascade matches FP32, but FP16 and TF32 are faster</h2>
+<div class="flow">
+<div class="node node-int8" style="width:496px"><p class="node-k">1 · INT8, OUTLIER PATH OFF</p><p class="node-t">Scores every prompt: 38.9 s</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="node node-gate" style="width:496px"><p class="node-k">2 · LEARNED GATE</p><p class="node-t">Will FP32 decide differently?</p></div>
+<x-shape kind="arrow-right" class="arr"></x-shape>
+<div class="node node-fp32" style="width:496px"><p class="node-k">3 · STRICT FP32</p><p class="node-t">Re-scores the selected 24%: 42.7 s</p></div>
+</div>
+<div class="row" style="margin-top:26px">
+<div class="col" style="width:1010px">
+<div class="rg">
+<div class="cg-h"><p class="cg-ht cg-ht-left">Policy</p></div>
+<div class="cg-h"><div class="lg-row"><div class="lg"><div class="sw bar-int8"></div><p class="lg-t">INT8</p></div><div class="lg"><div class="sw bar-fp32"></div><p class="lg-t">FP32</p></div><div class="lg"><div class="sw bar-fp16"></div><p class="lg-t">FP16</p></div></div></div>
+<div class="cg-h"><p class="cg-ht">Time (s)</p></div>
+<div class="cg-h"><p class="cg-ht">vs strict FP32</p></div>
+<div class="cg-h"><p class="cg-ht">Differ from FP32</p></div>
+
+<p class="cg-c cg-name">FP32, strict</p>
+<div class="cg-bars"><div class="cbar-h bar-fp32" style="width:300px"></div></div>
+<p class="cg-c">132.1</p><p class="cg-c">1.00</p><p class="cg-c">0</p>
+
+<p class="cg-c cg-name cg-hl">Gated cascade</p>
+<div class="cg-bars cg-hl"><div class="cbar-h cbar-first bar-int8" style="width:88px"></div><div class="cbar-h bar-fp32" style="width:97px"></div></div>
+<p class="cg-c cg-hl">81.6</p><p class="cg-c cg-hl">0.62</p><p class="cg-c cg-hl">2</p>
+
+<p class="cg-c cg-name">FP32 with TF32</p>
+<div class="cg-bars"><div class="cbar-h bar-fp32" style="width:100px"></div></div>
+<p class="cg-c">44.1</p><p class="cg-c">0.33</p><p class="cg-c">2</p>
+
+<p class="cg-c cg-name">INT8, path off</p>
+<div class="cg-bars"><div class="cbar-h bar-int8" style="width:88px"></div></div>
+<p class="cg-c">38.6</p><p class="cg-c">0.29</p><p class="cg-c">354</p>
+
+<p class="cg-c cg-name">FP16</p>
+<div class="cg-bars"><div class="cbar-h bar-fp16" style="width:76px"></div></div>
+<p class="cg-c">33.4</p><p class="cg-c">0.25</p><p class="cg-c">5</p>
+</div>
+</div>
+<div class="col fill">
+<p class="label">WHY FP16 AND TF32 ARE FASTER</p>
+<div class="why-row why-first"><p class="why-n">1</p><p class="note"><b class="ink">Native fast paths.</b> FP16 and TF32 use the GPU’s tensor cores: 3 to 4 times faster than strict FP32.</p></div>
+<div class="why-row"><p class="why-n">2</p><p class="note"><b class="ink">INT8 overhead.</b> Converting numbers around each multiply costs more than 8-bit math saves at this model size.</p></div>
+<div class="why-row"><p class="why-n">3</p><p class="note"><b class="ink">A cascade pays twice.</b> INT8 on every prompt, then strict FP32, the slowest option, on the 24% the gate selects.</p></div>
+</div>
+</div>
+<div class="spacer"></div>
+<p class="takeaway" style="transform:translate(-32px, 0)">The cascade’s INT8 pass (38.9 s) takes longer than FP16 needs for every prompt (33.4 s). Its FP32 pass on 24% of the prompts (42.7 s) takes nearly as long as FP32 with TF32 needs for all of them (44.1 s).</p>
+<p class="src">Test-B, 11,758 prompts · forward time; strict = TF32 disabled · INT8 alone is a separate run: 38.6 s · RES-021</p>
+<div class="pg"></div>
+</section>

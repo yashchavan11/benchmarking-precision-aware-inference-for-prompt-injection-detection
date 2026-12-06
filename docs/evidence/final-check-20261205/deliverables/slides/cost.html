@@ -36,10 +36,8 @@
 <p class="cg-c">33.4</p><p class="cg-c">0.25</p><p class="cg-c">none</p><p class="cg-c">352</p><p class="cg-c">3,609</p><p class="cg-c">5</p>
 </div>
 <div class="spacer"></div>
-<div class="facts">
-<p class="note"><b class="ink">Why 0.62, not development’s 0.39.</b> Test-B has about twice as many prompts near the threshold: the gate escalated 24.1% of them, against 12.4%.</p>
-<p class="note"><b class="ink">Two single models are cheaper.</b> FP32 with TF32 enabled (0.33) and FP16 (0.25) run faster and stay within 5 decisions of strict FP32.</p>
-<p class="note"><b class="ink">Where the cascade loses.</b> At batch one it takes 1.56 to 1.65 times strict FP32’s time (development), and it keeps both models in memory.</p>
+<div class="card">
+<p class="txt"><b class="ink">Two single models are cheaper.</b> FP32 with TF32 enabled (0.33) and FP16 (0.25) run faster and stay within 5 decisions of strict FP32.</p>
 </div>
 <p class="src">Forward time over 120 batches of up to 16,384 tokens, median of 4 trials; strict = TF32 disabled (RES-021)</p>
 <div class="pg"></div>

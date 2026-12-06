@@ -11,9 +11,7 @@
 </div>
 <div class="col fill">
 <div class="col-head"><x-icon name="Warning" class="ico"></x-icon><h3 class="col-title">Not established</h3></div>
-<div class="item"><p class="claim">That the cascade is the cheapest way to match FP32</p><p class="support">FP32 with TF32 enabled (0.33) and FP16 (0.25) are cheaper on this GPU.</p></div>
 <div class="item"><p class="claim">That a gate can beat FP32</p><p class="support">It copies FP32, errors included: both models are wrong on 19.8% of Test-B.</p></div>
-<div class="item"><p class="claim">That learning beats a simple confidence band</p><p class="support">Both leave 2 decisions different; the learned gate takes 0.62 of the time, the band 0.65.</p></div>
 <div class="item"><p class="claim">That it holds beyond this setup</p><p class="support">One model, one dataset, one GPU. At batch one the cascade takes 1.56 to 1.65 times strict FP32’s time in development.</p></div>
 </div>
 </div>

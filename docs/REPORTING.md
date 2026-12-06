@@ -114,15 +114,16 @@ is private until he shares or exports it (PowerPoint or PDF); it is not stored i
 repository. The cover lists the four authors (added December 5), and the deck has no
 speaker notes. The numbers on slides 7 and 8 were compared by script with the two tables above
 and the RES-021 cost table (no cell differs); the other slides were checked by reading
-them against the results they cite. No teammate has reviewed the deck.
+them against the results they cite. No teammate has reviewed the deck. Slides 3 to 5
+were rebuilt on December 5, and the table lists the deck as it stands.
 
 | Slide | Title | Source |
 |---|---|---|
 | 1 | Why INT8 was slow, and a gate that makes it useful | Cover |
 | 2 | Part 1 left INT8 as the slowest precision | RES-008, RES-009 |
-| 3 | The slowdown is a fixed cost in every quantized layer | RES-010, RES-011 |
-| 4 | The outlier path is a second, 16-bit multiply in each layer | RES-010 with its follow-up (V-060); the LLM.int8 paper in SOURCES |
-| 5 | Turning the outlier path off: faster, but further from FP32 | RES-018, RES-019, RES-020; D-017 |
+| 3 | Why INT8 was slow: a fixed cost in every quantized layer | RES-010 with its follow-up (V-060), RES-011, RES-018; the LLM.int8 paper in SOURCES |
+| 4 | The cascade matches FP32, but FP16 and TF32 are faster | RES-021, cost table and decisions differing from FP32 |
+| 5 | Why the gated cascade is still a good result | RES-021; the LLM.int8 paper in SOURCES |
 | 6 | A learned gate sends the uncertain prompts to FP32 | RES-019; D-018, D-019 |
 | 7 | On held-out Test-B, the gated cascade matches FP32 | RES-021, quality table and confusion counts |
 | 8 | The cascade takes 62% of strict FP32's time | RES-021, cost table; RES-020 for batch one |
@@ -135,7 +136,7 @@ stored in this repository. Its sections are: authors and repository link, summar
 architecture and method (with a diagram of the cascade), results (the Part 1 figures
 from RES-008 and RES-009, a chart of batch-one latency by prompt length from RES-010 and
 RES-011, the Test-B table from RES-021 and a short paragraph of limits), statement of
-contributions (from CONTRIBUTIONS) and ten references (from SOURCES and the pinned
+contributions (from CONTRIBUTIONS) and nine references (from SOURCES and the pinned
 requirements).
 
 The first draft exported to seven pages. On December 5 it was cut to four: the PDF
@@ -150,7 +151,8 @@ checked against the primary evidence files by script (113 claims, the charts' ge
 included), and all agree. The interval bar on slide 7 was redrawn about one pixel wider
 to match the exact bounds; no number changed. The checked text of the deck and the
 report, the check scripts and their outputs are in
-`docs/evidence/final-check-20261205/`. A timed speaker script for slides 3 to 9 exists
+`docs/evidence/final-check-20261205/`. It was rerun on the revised deck and report
+later that day (127 claims, none failed). A timed speaker script exists
 as a local file and is not in the repository.
 
 ## December 1 Part 1 evidence for presentation and final reporting
