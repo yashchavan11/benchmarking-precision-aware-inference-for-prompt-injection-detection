@@ -83,6 +83,17 @@ class VerifyAllTests(unittest.TestCase):
         self.assertIn('exit 7', self.output.getvalue())
         self.assertIn('specific failure', self.output.getvalue())
 
+    def test_main_propagates_comparison_failures_and_preserves_existing_work(self):
+        with patch.object(v, 'verify', side_effect=lambda: v.results.append(('bad', 'MISMATCH', 'hash'))):
+            self.assertEqual(v.main([str(self.root/'work')]), 1)
+        marker = self.root/'work/keep'; marker.write_text('retained')
+        with patch.object(v, 'verify') as verifier:
+            self.assertEqual(v.main([str(self.root/'work')]), 1)
+            verifier.assert_not_called()
+        self.assertEqual(marker.read_text(), 'retained')
+        with patch.object(v, 'verify', side_effect=lambda: v.results.append(('good', 'MATCH', 'hash'))):
+            self.assertEqual(v.main([str(self.root/'success')]), 0)
+
 
 if __name__ == '__main__':
     unittest.main()
