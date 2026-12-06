@@ -14,6 +14,11 @@ ok   report: 31.5, 31.3 and 9.3 requests per second                             
 ok   report: 2,483, 1,321 and 932 MiB                                                                                    shown True | evidence True
 ok   report: INT8 was 3.4 times slower                                                                                   shown True | evidence True
 ok   Test-A rows                                                                                                         shown 11758 | evidence 11758
+ok   FP16 has FP32's confusion counts on Test-A, so the same accuracy and macro-F1                                       shown ('7169', '1346', '1200', '2043') | evidence ('7169', '1346', '1200', '2043')
+ok   INT8 minus FP32 macro-F1 on Test-A: +0.06 points, interval -0.26 to +0.39, spanning zero                            shown ('+0.06', '-0.26', '+0.39') | evidence ('+0.06', '-0.26', '+0.39')
+ok   phrase present: 'its macro-F1 differed by +0.06 points with an interval spanning zero' (part1)                      shown True | evidence True
+ok   phrase present: "FP16 matched FP32's accuracy and macro-F1" (report)                                                shown True | evidence True
+ok   phrase present: '(+0.06 points, 95% interval −0.26 to +0.39)' (report)                                              shown True | evidence True
 ok   gap INT8 minus FP16 across lengths: 71 to 82 ms                                                                     shown (71, 82) | evidence (71, 82)
 ok   about 75 ms gap at 64 tokens (speaker script wording)                                                               shown 75 | evidence 74.36165679246187
 ok   slide 3 chart: three lines drawn                                                                                    shown ['fp16', 'fp32', 'int8'] | evidence ['fp16', 'fp32', 'int8']
@@ -49,6 +54,12 @@ ok   slide 6 chart: confidence band line against the gate study table (px off)  
 ok   slide 6 chart: learned gate line against the gate study table (px off)                                              shown 0.05 | evidence <= 0.6
 ok   232 of 18,909 training prompts differ without escalation                                                            shown (232, 18909) | evidence (232, 18909)
 ok   six gate features                                                                                                   shown 6 | evidence 6
+ok   gate features: absolute and signed distance, its square, log(1 + tokens), distance times that log, truncation       shown ['distance', 'signed', 'distance_squared', 'log_tokens', 'distance_x_log_tokens', 'truncated'] | evidence ['distance', 'signed', 'distance_squared', 'log_tokens', 'distance_x_log_tokens', 'truncated']
+ok   thresholds: FP32 0.011848; Part 2 INT8 0.021348, the label-free matched point of the batched analysis               shown ('0.011848', '0.021348', '0.021348') | evidence ('0.011848', '0.021348', '0.021348')
+ok   phrase present: 'signed distance from the INT8 threshold in logits' (gate)                                          shown True | evidence True
+ok   phrase present: 'signed distance from the INT8 threshold in logits' (report)                                        shown True | evidence True
+ok   phrase present: 'The decision threshold, 0.011848,' (report)                                                        shown True | evidence True
+ok   phrase present: 'uses 0.021348' (report)                                                                            shown True | evidence True
 ok   ROC-AUC 0.982 learned, 0.983 band                                                                                   shown True | evidence True
 ok   12.4% of training and 12.7% of validation rows escalated (D-019)                                                    shown True | evidence True
 ok   confirmatory estimate and interval: +0.000 [-0.024, +0.024]                                                         shown ('+0.000', '-0.024', '+0.024') | evidence ('+0.000', '-0.024', '+0.024')
@@ -81,6 +92,7 @@ ok   the INT8 pass, alone or inside the cascade, takes longer than all of FP16  
 ok   the FP32 pass on the escalated rows takes nearly as long as all of FP32 with TF32 (ratio)                           shown 0.97 | evidence >= 0.95 and < 1
 ok   38% less time than strict FP32                                                                                      shown 38 | evidence 38
 ok   the gate costs 5 ms for all 11,758 prompts (median of the four trials)                                              shown 5 | evidence 5
+ok   Test-B timings come from four trials; the gate's first call took 94 ms                                              shown (4, '94') | evidence (4, '94')
 ok   LLM.int8 paper: slowdowns below 6.7B parameters (verbatim in SOURCES); the model has 0.6B (DATA_REGISTRY)           shown True | evidence True
 ok   slide 8 bar widths proportional to measured seconds (px off)                                                        shown 0.4 | evidence <= 1.0
 ok   slide 8: FP32 with TF32 and FP16 stay within 5 decisions of strict FP32                                             shown 5 | evidence 5
@@ -97,7 +109,9 @@ ok   phrase present: '38% less time than strict FP32' (value)                   
 ok   phrase present: '352 of 354' (value)                                                                                shown True | evidence True
 ok   phrase present: '1.42 macro-F1 points' (value)                                                                      shown True | evidence True
 ok   phrase present: '116 more injections' (value)                                                                       shown True | evidence True
-ok   phrase present: '5 ms' (value)                                                                                      shown True | evidence True
+ok   phrase present: 'About 5 ms' (value)                                                                                shown True | evidence True
+ok   phrase present: '94 ms on its first call' (value)                                                                   shown True | evidence True
+ok   phrase present: 'medians of four trials' (value)                                                                    shown True | evidence True
 ok   phrase present: 'below 6.7B parameters, and ours has 0.6B' (value)                                                  shown True | evidence True
 ok   phrase present: '+0.000 points' (quality)                                                                           shown True | evidence True
 ok   phrase present: '2 of 11,758' (quality)                                                                             shown True | evidence True
@@ -120,6 +134,7 @@ ok   phrase present: '116 more injections' (report)                             
 ok   phrase present: '132.1 s' (report)                                                                                  shown True | evidence True
 ok   phrase present: '62% of the time of FP32 with TF32 disabled' (report)                                               shown True | evidence True
 ok   phrase present: '2 decisions' (report)                                                                              shown True | evidence True
+ok   phrase present: 'medians of four trials' (report)                                                                   shown True | evidence True
 ok   report table row: FP32, strict                                                                                      shown True | evidence True
 ok   report table row: INT8, path off                                                                                    shown True | evidence True
 ok   report table row: Gated, learned gate                                                                               shown True | evidence True
@@ -127,4 +142,4 @@ ok   report table row: Gated, confidence band                                   
 ok   report table row: FP32, TF32 enabled                                                                                shown True | evidence True
 ok   report table row: FP16                                                                                              shown True | evidence True
 
-claims checked: 127, failed: 0
+claims checked: 142, failed: 0

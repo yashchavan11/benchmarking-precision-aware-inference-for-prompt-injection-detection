@@ -102,6 +102,15 @@ check("report: 31.5, 31.3 and 9.3 requests per second", has("report", "31.5, 31.
 check("report: 2,483, 1,321 and 932 MiB", has("report", "2,483, 1,321 and 932"), True)
 check("report: INT8 was 3.4 times slower", has("report", "3.4 times slower"), True)
 check("Test-A rows", int(qual["fp32"]["n"]), 11758)
+counts = lambda p: tuple(qual[p][k] for k in ("tn", "fp", "fn", "tp"))
+check("FP16 has FP32's confusion counts on Test-A, so the same accuracy and macro-F1", counts("fp16"), counts("fp32"))
+pint = {(r["precision"], r["metric"]): r for r in csv.DictReader((E / "part1-20261201/paired_intervals.csv").open(encoding="utf-8"))}
+pi8 = pint[("int8", "macro_f1")]
+check("INT8 minus FP32 macro-F1 on Test-A: +0.06 points, interval -0.26 to +0.39, spanning zero", ("+0.06", "-0.26", "+0.39"),
+      ("%+.2f" % float(pi8["estimate_pp"]), "%.2f" % float(pi8["lower_pp"]), "%+.2f" % float(pi8["upper_pp"])))
+for phrase, where in (("its macro-F1 differed by +0.06 points with an interval spanning zero", "part1"), ("FP16 matched FP32's accuracy and macro-F1", "report"),
+                      ("(+0.06 points, 95% interval −0.26 to +0.39)", "report")):
+    check(f"phrase present: {phrase!r} ({where})", has(where, phrase), True)
 
 # ------------------------------------------------------------------ latency diagnostic (RES-010, RES-011)
 L = json.loads((E / "part2-20261203/latency/summary-01/latency_diagnostic.json").read_bytes())
@@ -181,6 +190,14 @@ for d, col in gp:
     check("slide 6 chart: %s line against the gate study table (px off)" % ("random", "confidence band", "learned gate")[which[col]], round(worst, 2), "<= 0.6", ok=worst <= 0.6 and len(pts) == 9)
 check("232 of 18,909 training prompts differ without escalation", (232, 18909), (none, int(re.search(r"\((\d+) rows\)", gmd).group(1))))
 check("six gate features", 6, len(G["features"]))
+check("gate features: absolute and signed distance, its square, log(1 + tokens), distance times that log, truncation", list(G["features"]),
+      ["distance", "signed", "distance_squared", "log_tokens", "distance_x_log_tokens", "truncated"])
+GJ = json.loads((E / "part2-20261203/batched/gate-study-t0/gate.json").read_bytes())
+check("thresholds: FP32 0.011848; Part 2 INT8 0.021348, the label-free matched point of the batched analysis", ("0.011848", "0.021348", "0.021348"),
+      (rnd(GJ["frozen_fp32_threshold"], 6), rnd(GJ["low_operating_threshold"], 6), rnd(r0["matched_threshold"], 6)))
+for phrase, where in (("signed distance from the INT8 threshold in logits", "gate"), ("signed distance from the INT8 threshold in logits", "report"),
+                      ("The decision threshold, 0.011848,", "report"), ("uses 0.021348", "report")):
+    check(f"phrase present: {phrase!r} ({where})", has(where, phrase), True)
 check("ROC-AUC 0.982 learned, 0.983 band", ("0.9824" in gmd and "0.9833" in gmd), True)
 D = (repo / "docs/DECISIONS.md").read_text(encoding="utf-8")
 check("12.4% of training and 12.7% of validation rows escalated (D-019)", "12.4% of training rows and" in D.replace("\n", " ") and "12.7% of validation rows" in D.replace("\n", " "), True)
@@ -253,6 +270,7 @@ check("the FP32 pass on the escalated rows takes nearly as long as all of FP32 w
 check("38% less time than strict FP32", "38", rnd(100 * (1 - g_c / high), 0))
 sel = statistics.median(t["bands"]["gate<=0"]["selection_seconds"] for t in tr)
 check("the gate costs 5 ms for all 11,758 prompts (median of the four trials)", "5", rnd(1000 * sel, 0))
+check("Test-B timings come from four trials; the gate's first call took 94 ms", (4, "94"), (len(tr), rnd(1000 * max(t["bands"]["gate<=0"]["selection_seconds"] for t in tr), 0)))
 SRC = re.sub(r"\s+", " ", (repo / "docs/SOURCES.md").read_text(encoding="utf-8"))
 REG = (repo / "docs/DATA_REGISTRY.md").read_text(encoding="utf-8")
 check("LLM.int8 paper: slowdowns below 6.7B parameters (verbatim in SOURCES); the model has 0.6B (DATA_REGISTRY)", "less than 6.7B parameters" in SRC and "596,051,968 parameters" in REG, True)
@@ -274,15 +292,15 @@ for where, phrase in (("result", "Scores every prompt: 38.9 s"), ("result", "Re-
                       ("result", "The cascade’s INT8 pass (38.9 s) takes longer than FP16 needs for every prompt (33.4 s)"),
                       ("result", "(42.7 s) takes nearly as long as FP32 with TF32 needs for all of them (44.1 s)"), ("result", "INT8 alone is a separate run: 38.6 s"),
                       ("value", "2 of 11,758"), ("value", "38% less time than strict FP32"), ("value", "352 of 354"), ("value", "1.42 macro-F1 points"), ("value", "116 more injections"),
-                      ("value", "5 ms"), ("value", "below 6.7B parameters, and ours has 0.6B"),
+                      ("value", "About 5 ms"), ("value", "94 ms on its first call"), ("value", "medians of four trials"), ("value", "below 6.7B parameters, and ours has 0.6B"),
                       ("quality", "+0.000 points"), ("quality", "2 of 11,758"), ("quality", "1.42 macro-F1 points below FP32 [−1.86, −0.99]"), ("quality", "352 of the 354"),
                       ("cost", "FP32 with TF32 enabled (0.33) and FP16 (0.25)"), ("cost", "within 5 decisions of strict FP32"),
                       ("claims", "+0.000 points [−0.024, +0.024]"), ("claims", "0.62 of strict FP32"), ("claims", "+1.42 macro-F1 points over INT8 [+1.00, +1.85]"),
                       ("claims", "352 of the 354"), ("claims", "About 80% of its gap to FP16"), ("claims", "19.8% of Test-B"), ("claims", "1.56 to 1.65 times"),
                       ("report", "+0.000 points (95% interval −0.024 to +0.024)"), ("report", "24.1% of prompts"),
                       ("report", "352 of the 354"), ("report", "1.42 macro-F1 points lower"), ("report", "116 more injections"), ("report", "132.1 s"), ("report", "62% of the time of FP32 with TF32 disabled"),
-                      ("report", "2 decisions"), ("script", "plus or minus 0.024"), ("script", "62 percent of strict FP32"), ("script", "24 percent of the prompts"),
-                      ("script", "232 decisions instead of 151"), ("script", "352 of the 354"), ("script", "116 more injections"), ("script", "It costs 5 milliseconds")):
+                      ("report", "2 decisions"), ("report", "medians of four trials"), ("script", "plus or minus 0.024"), ("script", "62 percent of strict FP32"), ("script", "24 percent of the prompts"),
+                      ("script", "232 decisions instead of 151"), ("script", "352 of the 354"), ("script", "116 more injections"), ("script", "It costs about 5 milliseconds")):
     if where == "script" and script is None:
         continue
     check(f"phrase present: {phrase!r} ({where})", has(where, phrase), True)

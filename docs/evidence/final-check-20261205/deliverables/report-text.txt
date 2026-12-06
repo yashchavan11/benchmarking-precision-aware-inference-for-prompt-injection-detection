@@ -10,10 +10,10 @@ with TF32 disabled.
 We studied how numerical precision changes the quality and cost of one frozen classifier,
 Sentinel v2 (0.6B parameters) [1, 2], on the PromptShield dataset [3], using one NVIDIA
 A100 GPU. Part 1 compared 32-bit (FP32), 16-bit (FP16) and 8-bit (INT8, LLM.int8 [4])
-execution: detection quality was equal, but INT8 was 3.4 times slower. Part 2 traced the
-slowdown to LLM.int8's outlier handling, turned it off, and added a gate that sends
-uncertain prompts to FP32. On 11,758 held-out prompts the gated detector differed from
-FP32 on 2 decisions.
+execution: detection quality did not differ measurably, but INT8 was 3.4 times slower. Part
+2 traced the slowdown to LLM.int8's outlier handling, turned it off, and added a gate that
+sends uncertain prompts to FP32. On 11,758 held-out prompts the gated detector differed
+from FP32 on 2 decisions.
 Architecture and method
 The system is a two-stage cascade: INT8 scores every prompt, a small learned gate picks
 the prompts where FP32 would probably decide differently, and FP32 scores only those.
@@ -21,9 +21,11 @@ The cascade: two stages and one gate
 Page 1 of 4
 Data. All development used PromptShield's official training and validation splits (18,909
 and 1,000 prompts). The official test split was divided by groups of identical text into Test-
-A for Part 1 and Test-B for Part 2, 11,758 prompts each. Each was scored once, after all
-settings were frozen. The decision threshold maximizes macro-F1, the primary metric, on
-the validation prompts.
+A for Part 1 and Test-B for Part 2, 11,758 prompts each. Each was evaluated in one release,
+after all settings were frozen; Test-B timings are medians of four trials within that release.
+The decision threshold, 0.011848, maximizes FP32's macro-F1, the primary metric, on the
+validation prompts. The INT8 first stage of Part 2 uses 0.021348, chosen without labels so
+that it flags as many validation prompts as FP32.
 Precision treatments. FP32 (TF32 disabled, called strict FP32), FP16 and INT8 run the
 same checkpoint with PyTorch and Transformers [6, 7]. INT8 is the bitsandbytes LLM.int8
 quantization [4, 5] of the model's 196 projection layers. LLM.int8 keeps weights in 8 bits
@@ -32,15 +34,16 @@ separately in 16-bit. Setting that threshold to 0 turns this outlier path off, a
 cascade's first stage uses that setting.
 Gate. A regularized logistic regression, fitted with NumPy [8] on the training prompts,
 predicts whether FP32 will decide differently from INT8. Its six features come from the
-INT8 pass: the score's distance from the threshold and its square, the signed score, log
-prompt length, distance times log length, and a truncation flag. Prompts above the gate
-threshold are re-scored in FP32, and FP32's decision replaces INT8's. All settings and one
-test were frozen before Test-B was read: the cascade matches FP32 if the 95% interval of
-their macro-F1 difference stays above −0.10 points.
+INT8 pass: the score's signed distance from the INT8 threshold in logits, its absolute value
+and square, log(1 + token count), absolute distance times that log, and a truncation flag.
+Prompts above the gate threshold are re-scored in FP32, and FP32's decision replaces
+INT8's. All settings and one test were frozen before Test-B was read: the cascade matches
+FP32 if the 95% interval of their macro-F1 difference stays above −0.10 points.
 Results
-Part 1. Quality was equal and INT8 was the slowest. FP32, FP16 and INT8 scored macro-F1
-0.7327, 0.7327 and 0.7333 on Test-A. On single requests they served 31.5, 31.3 and 9.3
-requests per second and used 2,483, 1,321 and 932 MiB of GPU memory.
+Part 1. FP16 matched FP32's accuracy and macro-F1, INT8's macro-F1 difference was small
+(+0.06 points, 95% interval −0.26 to +0.39), and INT8 was the slowest. FP32, FP16 and INT8
+scored macro-F1 0.7327, 0.7327 and 0.7333 on Test-A. On single requests they served 31.5,
+31.3 and 9.3 requests per second and used 2,483, 1,321 and 932 MiB of GPU memory.
 Why INT8 was slow. INT8 stayed 71 to 82 ms slower than FP16 at every prompt length from
 16 to 1,024 tokens, so the cost is fixed per layer and is not arithmetic. Outlier handling
 accounts for 50% of that gap, outlier detection for 29% and the plain 8-bit path for 20%;

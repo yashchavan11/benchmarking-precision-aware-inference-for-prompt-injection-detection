@@ -151,8 +151,8 @@ checked against the primary evidence files by script (113 claims, the charts' ge
 included), and all agree. The interval bar on slide 7 was redrawn about one pixel wider
 to match the exact bounds; no number changed. The checked text of the deck and the
 report, the check scripts and their outputs are in
-`docs/evidence/final-check-20261205/`. It was rerun on the revised deck and report
-later that day (127 claims, none failed). A timed speaker script exists
+`docs/evidence/final-check-20261205/`. It was rerun on the revised deck and report,
+last on December 6 (142 claims, none failed). A timed speaker script exists
 as a local file and is not in the repository.
 
 ## December 1 Part 1 evidence for presentation and final reporting

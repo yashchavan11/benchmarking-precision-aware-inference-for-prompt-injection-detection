@@ -18,7 +18,7 @@
 <p class="label">HOW THE GATE WAS TRAINED</p>
 <table class="tbl">
 <tr><td class="td key">Model</td><td>Logistic regression that predicts “FP32 will decide differently” (true for 232 of 18,909 training prompts)</td></tr>
-<tr><td class="td key">Inputs</td><td>Six features of the INT8 pass: the score’s distance from the threshold and its square, the signed score, log length, their product, truncation</td></tr>
+<tr><td class="td key">Inputs</td><td>Six features of the INT8 pass: the score’s signed distance from the INT8 threshold in logits, its absolute value and square, log(1 + tokens), distance × that log, truncation</td></tr>
 <tr><td class="td key">Threshold</td><td>The out-of-fold score that leaves 0 decisions different: 12.4% of training and 12.7% of validation prompts escalated</td></tr>
 <tr><td class="td key">Leakage</td><td>Test-A selected nothing. Test-B stayed unread until every setting was frozen by hash.</td></tr>
 </table>

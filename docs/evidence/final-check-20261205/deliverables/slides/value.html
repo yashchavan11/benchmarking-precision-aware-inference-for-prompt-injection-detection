@@ -4,8 +4,8 @@
 <div class="vgrid">
 <div class="tile"><p class="label">IT ANSWERS OUR QUESTION</p><p class="mid">2 of 11,758</p><p class="note">decisions differ from FP32 on held-out prompts, in 38% less time than strict FP32. The one test declared in advance passed.</p></div>
 <div class="tile"><p class="label">IT REMOVES INT8’S QUALITY LOSS</p><p class="mid">352 of 354</p><p class="note">prompts on which INT8 and FP32 disagree were sent to FP32 by the gate. INT8 alone lost 1.42 macro-F1 points and missed 116 more injections.</p></div>
-<div class="tile"><p class="label">THE GATE IS NOT THE LIMIT</p><p class="mid">5 ms</p><p class="note">is what the gate costs for all 11,758 prompts. The INT8 pass alone is slower than FP16, so even a perfect gate could not beat FP16 here.</p></div>
-<div class="tile"><p class="label">THE EVIDENCE IS CLEAN</p><p class="mid">Frozen, then run once</p><p class="note">The gate, its threshold and the test were fixed before the held-out prompts were read. Nothing was tuned or rerun, and the faster baselines sit in the same table.</p></div>
+<div class="tile"><p class="label">THE GATE IS NOT THE LIMIT</p><p class="mid">About 5 ms</p><p class="note">is what the gate costs for all 11,758 prompts (94 ms on its first call). The INT8 pass alone is slower than FP16, so even a perfect gate could not beat FP16 here.</p></div>
+<div class="tile"><p class="label">THE EVIDENCE IS CLEAN</p><p class="mid">Frozen, then one release</p><p class="note">The gate, its threshold and the test were fixed before the held-out prompts were read. Times are medians of four trials in that one release; nothing was tuned afterwards.</p></div>
 </div>
 <div class="spacer"></div>
 <p class="takeaway">The gate did its job on unseen data. What limits the saving is the INT8 pass, which is slower than FP16 for a model this small: the LLM.int8 paper reports slowdowns below 6.7B parameters, and ours has 0.6B.</p>
