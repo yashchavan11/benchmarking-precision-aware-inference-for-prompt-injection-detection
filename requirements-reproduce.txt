@@ -1,0 +1,18 @@
+# CPU reproduction only, Python 3.12–3.13. Includes all resolved runtime dependencies.
+# Independent of the frozen CUDA runtime; never install this into an inference venv.
+certifi==2026.11.20
+charset-normalizer==3.5.3
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.69.1
+idna==3.22
+kiwisolver==1.5.1
+matplotlib==3.10.3
+numpy==2.2.6
+packaging==26.4
+pillow==13.0.0
+pyparsing==3.3.3
+python-dateutil==4.0.0
+requests==2.32.4
+tzdata==2026.6
+urllib3==2.8.0

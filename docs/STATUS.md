@@ -1,13 +1,17 @@
 # Current project state and handoff
 
-## Verification maintenance — December 6
+## Phase F technology audit — December 14
 
-Shreyas's requested offline-check fixes are complete locally on
-`fix-offline-verification`: full development paths, meaningful failure status,
-missing-output guards and narrowly scoped numerical roundoff handling. V-071 records
-311 passing tests (no skips), all 44 replay checks and all 127 numerical claim checks.
-Original frozen code/results are unchanged. Changes are recorded in 15 local commits; nothing has been pushed. Report wording
-corrections and final submission remain outstanding.
+Shreyas's requested changes are local on `technology-reproducibility` from `e2cae53`.
+Run `python3 reproduce.py` from the repository root to check the saved evidence.
+The [audit](TECHNOLOGY_AUDIT.md) and [V-072](VALIDATION_LOG.md#v-072) record a
+successful CPU run and the limitations. No GPU job is active. To verify fresh inference,
+use the [validation rehearsal](USAGE.md#one-command-gpu-inference-and-reporting-rehearsal)
+on a provisioned A100 and inspect its status, validation report and both cost summaries.
+Test-A and Test-B remain closed. Hosted CI has been configured and awaits execution.
+
+The earlier V-071 changes reached main at `2243058`. The revised report and deck
+sources were included in the V-072 checks. Course submission status was not verified.
 
 ## Current state - both parts complete, Part 2 merged into `main`, December 5
 

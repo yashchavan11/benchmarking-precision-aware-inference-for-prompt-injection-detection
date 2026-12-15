@@ -779,3 +779,15 @@ independent automated review. Original frozen files/results remain unchanged; no
 execution or submission. At Shreyas's request, recorded the maintenance work as 15
 focused local commits; nothing pushed. Next: review/publish these maintenance changes;
 report wording corrections and final export/submission remain separate tasks.
+
+### S-20261214-01 — Phase F technology audit and automation
+
+Shreyas requested an audit and fixes against the technology rubric. Work on
+`technology-reproducibility` from `e2cae53` adds an isolated CPU reproduction command,
+a strict test entry point, CI configuration and a validation-only Slurm rehearsal.
+The claim checker now returns failure on disagreement and the plotting test discovers
+Matplotlib in the active environment. The [audit](TECHNOLOGY_AUDIT.md) maps the changes
+to the rubric. [V-072](VALIDATION_LOG.md#v-072) records the final checks and the
+temporary-directory fixture correction. Neither held-out release was repeated.
+The previous verification fixes reached main at `2243058`. This session did not publish
+changes or submit GPU work. Hosted CI and native A100 execution remain unverified.

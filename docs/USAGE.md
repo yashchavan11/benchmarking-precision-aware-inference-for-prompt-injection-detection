@@ -1,5 +1,101 @@
 # Tool usage
 
+## Automated reproduction
+
+From the checkout root, run `python3 reproduce.py`. For a named output directory:
+
+```sh
+python3 reproduce.py --output outputs/my-reproduction
+```
+
+The output must be a **new directory inside this checkout's `outputs/` tree**. This
+restriction prevents generated artifacts from being written into tracked source/evidence
+folders. A rerun uses a new directory; no partial result is silently resumed or overwritten.
+`--smoke` runs the same setup, complete unit suite, frozen-integrity check and synthetic
+report/PNG/SVG generation, but omits scientific evidence replay and report/deck claims.
+
+### One-command GPU inference and reporting rehearsal
+
+After the existing pinned inference environment, checkpoint and audited inputs are staged
+on Explorer, submit **one** job from the checkout root (replace the absolute example paths):
+
+```sh
+sbatch --wait --chdir="$PWD" scripts/rehearse_pipeline.sbatch \
+  /absolute/inference-env /absolute/checkpoint/model.safetensors /absolute/assets \
+  "$PWD/docs/evidence/p1a-development-access-20261117.json" /absolute/partitions /absolute/raw-dir \
+  /absolute/new-rehearsal-output
+```
+
+This **development rehearsal** produces fresh validation measurements. The historical GPU timings remain in the evidence archives.
+The wrapper runs the unchanged frozen measurement launcher in `rehearsal` mode, then
+quality/uncertainty analysis and both cascade cost summaries within the same compute
+allocation. It uses the fitted gate and frozen configuration; it does not train/select a
+new gate. All six measurements use eligible validation inputs. There is no Test-B release
+option. The output includes `measurements/`, `analysis/`, `cost/`, `cost-tf32/`, stage logs
+and `status.txt` (`complete` or a failure exit code). Measurement or analysis failure
+stops downstream stages; output must be new and its parent must already exist.
+
+Requirements are the historical **NVIDIA A100 80GB**, Explorer Slurm allocation/module
+access (`python/3.13.5`), a compatible CUDA driver, and the independently pinned inference
+environment in `requirements-inference.txt` (PyTorch 2.9.1+cu126, Transformers 4.57.1,
+bitsandbytes 0.48.2). The wrapper retains the original account/partition/resource defaults;
+use authorized Slurm submission options for your account. Changing hardware is a new
+measurement condition, not reproduction of the original cost result. The original
+launcher verifies the freeze, checkpoint, data identities, runtime and treatment checks.
+Pass the checkpoint file with its matching config in the same directory. Use the
+[verified development inputs](#verify-development-inputs-and-prepare-the-plan) for the
+tokenizer assets, partitions and raw validation directory. The access manifest above
+is the pinned project record and contains no account credentials.
+
+Initial cluster access and asset provisioning are prerequisites, not unattended downloads.
+The job runs without prompts after submission; `--wait` reports completion rather than
+just submission. To cancel a queued/running job use Slurm's `scancel JOB_ID`; disconnecting
+a waiting client is not a cancellation. Do not resubmit the historical Test-B release.
+Local tests cover this wrapper with stub measurements; actual GPU execution must be
+validated on Explorer. The CPU command above is the fully exercised reproduction path.
+
+### CPU prerequisites and outputs
+
+- Python **3.12–3.13** with `venv`/`ensurepip`, a writable checkout and network access to
+  install binary wheels. The tested Python/platform is recorded in the validation log.
+- POSIX Bash and `sha256sum` for the existing launcher regression tests. Linux normally
+  supplies both. On macOS install GNU coreutils if `sha256sum` is missing. Native Windows
+  is not a verified target for this wrapper; use a compatible Linux/WSL environment.
+- No model download, dataset download, GPU or authentication is used by CPU reproduction.
+  Allow room for an isolated environment and unpacked archives. Full replay includes the
+  independent bootstrap and takes several minutes; the runner prints each active stage.
+
+`requirements-reproduce.txt` pins the CPU packages and their transitive dependencies.
+The runner creates `<output>/.venv`, uses that interpreter for every command, disables
+user-site imports, removes inherited Python path overrides and runs `pip check`.
+The resolved environment is retained in `environment.log`. Wheel availability, operating
+system libraries and Python patch versions still matter; version pins do not promise
+bitwise equality across arbitrary machines. The narrow established numerical tolerances
+in the existing verifier are unchanged.
+
+The pipeline runs, in order: isolated setup → strict unit tests → frozen-artifact
+validation → synthetic report and plots → full evidence replay → report/deck claim checks.
+`tests.json` records the count and any failures/skips. `receipt.json` records mode, stage
+commands, exit codes, log hashes, Python/platform and whether protected files remained
+unchanged. `protected-inputs.json` fingerprints original package, scripts and evidence.
+The final `status: complete` means every requested stage passed; a smoke receipt is not a
+full scientific replay. Logs are retained on failure and no subsequent analysis runs.
+
+Main outputs:
+
+- `synthetic/report.md`, `synthetic/quality/`, `synthetic/reliability.png` and `.svg`:
+  invented examples, explicitly labeled **not model results**.
+- `replay/regen-analysis/`: rebuilt frozen Test-B quality/uncertainty tables.
+- `replay/regen-cost/`, `replay/regen-cost-tf32/`: rebuilt Test-B resource tables.
+- `replay/part1/report/`: rebuilt Part 1 analysis; other replay subfolders contain the
+  development summaries and recomputation inputs.
+- `evidence-replay.log`, `claims.log`: comparison and claim-check verdicts.
+
+The CPU pipeline starts from **saved predictions and timings**. It regenerates the
+development gate fit in the output directory for numerical comparison. It keeps the
+deployed gate and original evidence intact and never reruns Test-B inference.
+
+
 This guide describes the executable tools and their input contracts. Research methods
 belong in [RESEARCH_PROTOCOL](RESEARCH_PROTOCOL.md) and [EXTENSION](EXTENSION.md);
 registered asset/population identities belong in [DATA_REGISTRY](DATA_REGISTRY.md).
@@ -693,7 +789,9 @@ The commands are listed in the
 [Part 2 development evidence](evidence/part2-20261203/README.md#regenerating-the-tables).
 They cover the latency and mechanism summaries, the operating-point analysis, the
 development headroom, the batched scores, the gate study and the development cost
-summary. The gate study rewrites the frozen `gate.json` byte for byte.
+summary. The gate study recreates the fit in a new output directory. Platform roundoff can change
+serialized floats; the verifier compares approved numerical summaries within its existing
+1e-12 tolerance and separately checks the original frozen gate hash exactly.
 
 ### Scoring and timing on a GPU
 

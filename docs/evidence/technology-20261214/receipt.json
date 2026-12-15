@@ -1,0 +1,80 @@
+{
+  "status": "complete",
+  "mode": "full",
+  "started_utc": "2026-12-15T02:41:44.290926+00:00",
+  "python": "3.13.3 (main, Apr  8 2025, 13:54:08) [Clang 17.0.0 (clang-1700.0.13.3)]",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "model_execution": false,
+  "stages": [
+    {
+      "name": "install",
+      "log": "install.log",
+      "returncode": 0,
+      "log_sha256": "2e9d5e4e62ad585362d6e83301401f0e1981834ac46f082eb9af9000fda6d4fa"
+    },
+    {
+      "name": "dependencies",
+      "log": "dependencies.log",
+      "returncode": 0,
+      "log_sha256": "9261363b733079a641c2e4cc9bc46ffa1d8336945a87f807b6cf68847dbc9b09"
+    },
+    {
+      "name": "environment",
+      "log": "environment.log",
+      "returncode": 0,
+      "log_sha256": "10d8d499cc91c283e11590cbd8133bb72353ad9610f780b6bb975263e49df0c1"
+    },
+    {
+      "name": "unit-tests",
+      "log": "unit-tests.log",
+      "returncode": 0,
+      "log_sha256": "52670f6a9f5145d8e5cd3411ce58f625dae2c224d238497003c16c474eee166c"
+    },
+    {
+      "name": "freeze-integrity",
+      "log": "freeze-integrity.log",
+      "returncode": 0,
+      "log_sha256": "b978e74822659d83abbcec34c6eb6b430f4ea09bac1496b67d030e047ded611d"
+    },
+    {
+      "name": "synthetic-smoke",
+      "log": "synthetic-smoke.log",
+      "returncode": 0,
+      "log_sha256": "3653738bbf96ac1c0a9b2fb5e932fba104dde03e0c843e3f1b38a51fee5379e4"
+    },
+    {
+      "name": "evidence-replay",
+      "log": "evidence-replay.log",
+      "returncode": 0,
+      "log_sha256": "658a8b10e8702291a581e76b18adc7e9989133080fe7cf0d20c8a4c9d615c49b"
+    },
+    {
+      "name": "claims",
+      "log": "claims.log",
+      "returncode": 0,
+      "log_sha256": "861f7bec9ba3953b3ece038b619afab297cd8b938e701f86fbaec9a88e932c06"
+    }
+  ],
+  "requirements_sha256": "c36db8f3e84853a1f8b95f9ee0af9b359876b364f3e594d025b29a049f8a2add",
+  "runner_sha256": "baf6f73e9d0604a8dab1c0b1689eae9f4e1645d2142f1fd51408fa892704f79b",
+  "protected_inputs_unchanged": true,
+  "finished_utc": "2026-12-15T02:43:59.521054+00:00",
+  "command": "python3 reproduce.py --output outputs/rubric-final-20261214",
+  "description": "Portable summary of the local run. Absolute command paths omitted. Stage hashes identify the original local logs.",
+  "tests": {
+    "tests": 321,
+    "failures": 0,
+    "errors": 0,
+    "skipped": [],
+    "unexpected_successes": 0,
+    "status": "passed"
+  },
+  "replay_summary": "checks: 44, not clean: 0",
+  "claims_summary": "claims checked: 142, failed: 0",
+  "freeze_sha256": "7e2d1ae387be385d1bef382b2017a1016967f93cc8576bc95e44d080fbdb63b5",
+  "pip": "pip==25.1.1",
+  "limits": [
+    "GPU orchestration tested with stubs only",
+    "No native Slurm, CUDA or hosted CI execution"
+  ]
+}

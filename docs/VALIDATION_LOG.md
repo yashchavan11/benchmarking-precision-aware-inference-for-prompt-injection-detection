@@ -1624,3 +1624,29 @@ Independent automated review of the final changes passed; no human signoff is cl
 The freeze validator passed and Git comparison confirms no original package, scripts,
 Part 1/Part 2 result evidence or frozen gate changed. No new GPU run, gate selection,
 Test-B release, commit or push was performed in this maintenance task.
+
+## V-072
+
+**December 14, 2026 · Phase F · Technology and reproducibility audit**
+
+Ran `python3 reproduce.py --output outputs/rubric-final-20261214` on macOS arm64 with
+Python 3.13.3. The [portable receipt](evidence/technology-20261214/receipt.json) records
+the full run, stage exits, log hashes, dependency file digest and frozen configuration.
+The command exited 0 after a fresh package install and dependency check. All 321 tests
+passed with zero skips. The synthetic report and plots were explicitly labeled, and
+all 13 artifacts matched the hashes in the completion record.
+
+All 44 replay checks passed, including the independent bootstrap. The replay log matched
+the [prior verification output](evidence/verification-maintenance-20261206/replay.txt)
+byte for byte. All 142 checks of the revised report and slide sources passed, with
+output identical to the [stored claims log](evidence/final-check-20261205/claims-output.txt).
+No tolerance, frozen configuration, deployed gate, result or scientific implementation
+changed. The pre-run and post-run protected file hashes agreed.
+
+The first focused test run exposed unresolved temporary-directory aliases on macOS.
+Resolving the temporary fixture roots fixed the test setup without relaxing the output
+guard. Tests cover a modified report copy, skipped cases, failed stages and existing
+outputs. The validation wrapper passed Bash syntax checks and three tests with stub
+measurements and analysis. Independent automated review covered the orchestration and
+release boundary. No human signoff is implied. No native GPU job, new held-out release,
+Python 3.12 run or hosted CI execution was performed.

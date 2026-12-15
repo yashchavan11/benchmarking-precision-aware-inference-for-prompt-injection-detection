@@ -454,3 +454,19 @@ checks matched scientific execution conditions, and verifies the hash-bound huma
 Test-A loading depends on that check. Test-B remains outside all Part 1 execution paths.
 Move the complete study tree together for offline reanalysis. The earlier D-012 pilot
 retains its own artifact formats and valid results.
+
+
+## Reproduction orchestration
+
+`reproduce.py` is a standard-library entry point above the existing scientific modules.
+It creates an isolated CPU environment, invokes `scripts/run_tests.py`, the existing
+synthetic analysis pack, the full evidence verifier and the claim checker. Its receipt
+and per-stage logs describe execution; they do not replace scientific result records.
+It refuses output reuse and checks that protected inputs are unchanged. Tests run
+separately from model execution, and any skipped unit coverage fails strict reproduction.
+
+`scripts/rehearse_pipeline.sbatch` composes the unchanged frozen measurement launcher
+with the existing quality/cost analysis commands on the same GPU allocation. It supports
+validation rehearsal only. Asset provisioning, inference, selection and evidence analysis
+remain separate concerns; neither new orchestrator changes model loading, metrics, gate
+features, thresholds, batching, uncertainty or the frozen release code.

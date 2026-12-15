@@ -1,6 +1,7 @@
 """Presentation/guard checks using invented fixtures only; no real Test-A release."""
 import copy
 import csv
+import importlib.util
 from contextlib import redirect_stderr
 from io import StringIO
 import json
@@ -16,7 +17,6 @@ from scripts import part1_analysis_pack as target
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT/'tests/fixtures/synthetic'
-PLOT_PACKAGES = ROOT/'outputs/review-fixes-20261118/plot-packages'
 
 
 def read(path):
@@ -208,12 +208,12 @@ class AnalysisPackTests(unittest.TestCase):
                     target.build(fixture, root/'code-failure', plots=False)
             self.assertFalse((root/'code-failure/complete.json').exists())
 
-    @unittest.skipUnless(PLOT_PACKAGES.is_dir(), 'Optional plotting packages are unavailable')
+    @unittest.skipUnless(importlib.util.find_spec('matplotlib'), 'Optional matplotlib dependency is unavailable')
     def test_reliability_plot_has_three_treatments_and_explicit_synthetic_label(self):
         result = target.report.analyze(FIXTURE/'comparison.json')
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
-            target.plot_reliability(result, output, PLOT_PACKAGES)
+            target.plot_reliability(result, output)
             self.assertTrue((output/'reliability.png').read_bytes().startswith(b'\x89PNG\r\n\x1a\n'))
             svg = (output/'reliability.svg').read_text(encoding='utf-8')
             for phrase in ('SYNTHETIC FIXTURE - NOT MODEL RESULTS', 'FP32', 'FP16', 'INT8', 'n=8', 'Examples'):

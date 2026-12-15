@@ -325,3 +325,4 @@ width = max(len(r[1]) for r in rows_out)
 for flag, label, shown, source in rows_out:
     print("%s %-*s  shown %s | evidence %s" % (flag, width, label, shown, source))
 print("\nclaims checked: %d, failed: %d" % (sum(1 for r in rows_out if r[0].strip()), fails))
+raise SystemExit(1 if fails else 0)

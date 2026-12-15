@@ -198,40 +198,38 @@ The research deliverables are:
 Detailed methods and experimental settings are maintained in the protocol and
 [roadmap](docs/ROADMAP.md). Documented findings are collected in [RESULTS](docs/RESULTS.md).
 
-## Quickstart
+## Reproduce the results with one command
 
-Use Python 3.10 or newer. From the repository root:
-
-```sh
-python -m pip install numpy
-python -m unittest discover -s tests -v
-python -m precision_benchmark --manifest tests/fixtures/synthetic/comparison.json --output outputs/synthetic-demo
-```
-
-Use `python3` if that is your Python command. The second command runs the unit tests. The
-package and most tests need only the standard library; the Part 2 analysis modules need
-NumPy, and tests that depend on an optional package are skipped when it is missing. The
-third command runs the **offline evaluator**. It does not execute the detector or estimate
-Sentinel's performance: it reads eight invented examples and writes `report.md`,
-`quality.csv`, `paired.csv`, `error_analysis.csv` and `results.json`. Choose a new output
-directory for each invocation.
-
-The held-out Part 2 tables can be rebuilt from the committed, text-free records, without a
-GPU, model weights or the dataset:
+Run this command from the repository root with **Python 3.12 or 3.13**, Bash,
+`sha256sum` and internet access for package installation.
 
 ```sh
-mkdir -p outputs/test-b-replay
-tar -xzf docs/evidence/part2-freeze-20261204/release-01/release-01.tgz -C outputs/test-b-replay
-python scripts/analyze_test_b.py --freeze docs/evidence/part2-freeze-20261204/freeze-02.json --cascade outputs/test-b-replay/release-01/cascade-strict-fp32 --cascade-tf32 outputs/test-b-replay/release-01/cascade-fp32-tf32 --single outputs/test-b-replay/release-01/single-fp16 outputs/test-b-replay/release-01/single-fp32-tf32 outputs/test-b-replay/release-01/single-int8 outputs/test-b-replay/release-01/single-fp32 --role test_b --output outputs/test-b-analysis
+python3 reproduce.py
 ```
 
-This writes `frozen_evaluation.md` and `frozen_evaluation.json`, which match the copies in
-`docs/evidence/part2-freeze-20261204/release-01/analysis/`.
+The command creates an isolated environment, installs [pinned CPU dependencies](requirements-reproduce.txt),
+runs the test suite, verifies the frozen configuration and generates a synthetic report
+with plots. It then rebuilds both studies’ analyses from saved predictions and timings,
+checks the independent bootstrap and verifies claims in the report and slide sources.
+It runs without prompts and needs no GPU, credentials, model weights or raw dataset.
 
-See [USAGE](docs/USAGE.md) for dependencies, authentication, audit commands, input
-requirements and the Part 2 commands, and [ARCHITECTURE](docs/ARCHITECTURE.md) for the
-saved-prediction interface. Running the detector needs a CUDA GPU and the pinned
-environment of `requirements-inference.txt`; it is separate from the offline tools above.
+Open `outputs/reproduce-<timestamp>/receipt.json` for the outcome and per-stage log
+locations. Look in `replay/part1/report/` for Test-A and `replay/regen-analysis/` for
+Test-B. For a shorter run, `python3 reproduce.py --smoke` stops after the synthetic report.
+
+**Fresh inference** uses a separate [one-command validation rehearsal](docs/USAGE.md#one-command-gpu-inference-and-reporting-rehearsal)
+on an Explorer A100 80GB with staged assets and the pinned CUDA environment.
+The historical Test-A and Test-B releases remain closed. The CPU workflow verifies the
+saved measurements without timing the GPU again.
+
+## Engineering and verification
+
+- The [scientific modules](docs/ARCHITECTURE.md#reproduction-orchestration) exchange saved artifacts.
+  This lets the CPU runner recheck the analysis independently of GPU inference.
+- Each run gets a new output directory. Failed stages return a nonzero exit code and
+  preserve logs. Skipped tests, missing expected files and hash mismatches fail verification.
+- [GitHub Actions](.github/workflows/reproduce.yml) is configured to run the same CPU command.
+  The [technology audit](docs/TECHNOLOGY_AUDIT.md) links each rubric item to its checks and limits.
 
 ## Repository guide
 
@@ -239,6 +237,7 @@ environment of `requirements-inference.txt`; it is separate from the offline too
 |---|---|
 | `precision_benchmark/` | The Python package. It holds the Part 1 code: audits of the pinned model and dataset, population construction, input and tokenizer checks, batch-one inference and profiling, threshold selection, metrics, the paired bootstrap and reports. `python -m precision_benchmark` runs the offline evaluator. |
 | `scripts/` | The Part 2 modules and the job launchers. Batched scoring (`score_batched.py`), the gate study (`study_gate.py`), the integrated cost measurement (`measure_cascade_cost.py`), guarded Test-B access (`heldout.py`), the frozen analysis (`analyze_test_b.py`, `summarize_cascade_cost.py`), the INT8 latency diagnostics, and helpers that verify or replay Part 1 evidence. The `.sbatch` files are Slurm launchers. Part 2 code is kept here so that the package stays identical to the version that produced the Part 1 results. |
+| `reproduce.py`, `requirements-reproduce.txt` | Single-command isolated CPU reproduction and its pinned dependencies. |
 | `tests/` | Unit tests (`test_*.py`) and synthetic fixtures for the package and the main Part 2 modules. |
 | `docs/` | Methods, architecture, usage, provenance and research records. `docs/evidence/` holds the text-free result archives that the tables are built from. |
 | `requirements-audit.txt`, `requirements-inference.txt` | Pinned dependencies for the audits and for GPU inference. |
